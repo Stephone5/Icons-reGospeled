@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Contact, Icons reGospeled" description="Get in touch with Icons reGospeled, State College, PA. Email, phone, and where to find us online.">
 
-  <section class="hero" style="padding-bottom:0;">
+  <section class="hero">
     <div class="wrap">
       <h1 class="stitle">We'd love to hear from you</h1>
       <p class="lead">Questions, a story to share, or wondering where to start? Reach out, a real person reads these.</p>
@@ -12,7 +12,7 @@ import Base from '../layouts/Base.astro';
 
   <section data-reveal>
     <div class="wrap">
-      <div class="grid cols-2" style="max-width:900px;margin:0 auto;">
+      <div class="grid cols-2 grid-limit">
         <div class="card">
           <div class="tag">Get in touch</div>
           <h3>Email &amp; phone</h3>
@@ -37,9 +37,9 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section data-reveal>
-    <div class="wrap" style="text-align:center;">
-      <p class="eyebrow">The people</p>
-      <div class="hosts" style="justify-content:center;">
+    <div class="wrap center-text">
+      <p class="label">The people</p>
+      <div class="hosts hosts-center">
         <div class="host"><img src="/assets/photos/jeremy.jpg" alt="Jeremy Krider" loading="lazy"><div><b>Jeremy Krider</b><span>Founder</span></div></div>
         <div class="host"><img src="/assets/photos/stephen-barton.jpg" alt="Stephen Barton" loading="lazy"><div><b>Stephen Barton</b><span>Co-host</span></div></div>
         <div class="host"><img src="/assets/photos/stephen-thor.jpg" alt="Stephen Thor" loading="lazy"><div><b>Stephen Thor</b><span>Host</span></div></div>
@@ -55,7 +55,7 @@ import Base from '../layouts/Base.astro';
         <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
         <button class="btn btn-gold" type="submit">Subscribe</button>
       </form>
-      <p class="form-msg" style="text-align:center;"></p>
+      <p class="form-msg center-text"></p>
     </div>
   </section>
 

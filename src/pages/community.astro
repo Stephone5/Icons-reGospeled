@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Community, Icons reGospeled" description="Wings, Whiskey & the Word, Movies for Humans, men's retreats, and more, real table fellowship rooted in the hospitality of Christ.">
 
-  <section class="hero" style="padding-bottom:0;">
+  <section class="hero">
     <div class="wrap">
       <h1 class="stitle">Come to the table</h1>
       <p class="lead">Our gatherings are marked by grace, attentiveness, and real human connection, places to bring your questions, wounds, hopes, and stories, and be known without being shamed.</p>
@@ -20,17 +20,15 @@ import Base from '../layouts/Base.astro';
     <div class="narrow">
 
       <div class="program" data-reveal>
-        <div class="icon">🍗</div>
         <div class="body">
           <h3>Wings, Whiskey &amp; the Word</h3>
           <p>A bi-weekly gathering built on shared meals and meaningful conversation about theology, psychology, and the real stories we carry. More than a casual hangout, an invitation to belong, to be known, and to share in fellowship that's grounded and deeply human.</p>
-          <p style="font-size:14px;">BYOA (bring your own alcohol). The ministry does not provide or serve alcohol. Participants sign a release/waiver and agree to <em>Christlike</em> conduct. No underage drinking, ever.</p>
+          <p class="fine">BYOA (bring your own alcohol). The ministry does not provide or serve alcohol. Participants sign a release/waiver and agree to <em>Christlike</em> conduct. No underage drinking, ever.</p>
           <a class="textlink" href="https://docs.google.com/document/d/18SI8DOz77dfSzVqwzPy0CNh6n9pDS1uswxBLVPVIGPw/edit?usp=sharing">See upcoming gatherings →</a>
         </div>
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🎬</div>
         <div class="body">
           <h3>Movies for Humans: Cinema for the Common Good</h3>
           <p>A monthly gathering that uses film and conversation to cultivate Christlike awareness, honesty, and deeper connection. A thoughtful movie, a meal, and real discussion, an invitation to pay attention together and become more awake, compassionate, and human in one another's presence.</p>
@@ -38,7 +36,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🏕️</div>
         <div class="body">
           <h3>Men's Retreat</h3>
           <p>A gathering designed to help men slow down, breathe deeply, and reconnect with God, themselves, and one another. Set apart from the noise of everyday life, it makes room for worship, honest conversation, rest, and real brotherhood.</p>
@@ -46,7 +43,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">📖</div>
         <div class="body">
           <h3>The Icons reGospeled Theology Commons</h3>
           <p>Icons reGospeled's monthly Zoom reading and discussion group explores the Christian tradition of Ultimate Restoration through selected books, videos, conversation, and fellowship. New participants may join at the beginning of any month, with summaries of previous selections provided for context.</p>
@@ -55,7 +51,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🥃</div>
         <div class="body">
           <h3>Kentucky Gentlemen's Retreat, Theology. Worship. Whiskey.</h3>
           <p>Not our own event, but so aligned with our mission that we go every year, always a highlight. Trinitarian and Christological, with a heavy emphasis on fellowship. Featuring Dr. C. Baxter Kruger (Torrance scholar) and host John Crowder. <strong>Oct 1–3, 2026 · Bardstown, KY.</strong></p>
@@ -64,7 +59,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🌮</div>
         <div class="body">
           <h3>Rethinking God with Tacos</h3>
           <p>Another aligned gathering we love: Jason Clark, Baxter Kruger, John Crowder, and Justin &amp; Abi Stumvoll. <strong>Sept 24–26, 2026 · Charlotte, NC.</strong></p>
@@ -73,7 +67,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🎟️</div>
         <div class="body">
           <h3>Restoring the Icon on the reGospeled Way</h3>
           <p>We offer a $25 gift to individuals attending Christian conferences that align with the ministry's vision, a small gesture to help offset costs and encourage spiritual growth and community. As funds allow, it may be received more than once.</p>
@@ -82,7 +75,6 @@ import Base from '../layouts/Base.astro';
       </div>
 
       <div class="program" data-reveal>
-        <div class="icon">🤍</div>
         <div class="body">
           <h3>We support the State College Pregnancy Resource Clinic</h3>
           <p>Icons reGospeled financially supports the PRC, a local 501(c)(3) whose care for persons and families reflects what we hope to embody: the human person as an icon of God to be treated with dignity, patience, and reverence.</p>
@@ -95,8 +87,8 @@ import Base from '../layouts/Base.astro';
 
   <section data-reveal>
     <div class="wrap">
-      <p class="eyebrow" style="text-align:center;">From our gatherings</p>
-      <div class="gallery" style="margin-top:22px;">
+      <p class="label">From our gatherings</p>
+      <div class="gallery">
         <img src="/assets/photos/gathering-1.jpg" alt="An evening gathering around the table" loading="lazy">
         <img src="/assets/photos/gathering-2.jpg" alt="At a men's retreat" loading="lazy">
         <img src="/assets/photos/gathering-3.jpg" alt="Worship at a retreat" loading="lazy">
@@ -112,7 +104,7 @@ import Base from '../layouts/Base.astro';
         <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
         <button class="btn btn-gold" type="submit">Keep me posted</button>
       </form>
-      <p class="form-msg" style="text-align:center;"></p>
+      <p class="form-msg center-text"></p>
     </div>
   </section>
 

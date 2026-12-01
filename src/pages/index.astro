@@ -3,31 +3,45 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Icons reGospeled, a gospel that heals">
 
-  <section class="hero">
-    <div class="wrap">
+  <section class="hero-home" id="top">
+    <div class="hero-copy">
       <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
-      <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ. Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
-      <div class="cta-row center">
-        <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
-        <a class="btn btn-ghost btn-icon" href="#gatherings">Get connected today<svg class="btn-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></a>
+      <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>
+      <div class="cta-row">
+        <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
+        <a class="btn btn-ghost btn-icon" href="#gatherings">Get connected today<span class="icon icon-down" aria-hidden="true"></span></a>
       </div>
+    </div>
+    <div class="hero-stage glint">
+      <img
+        class="hero-photo"
+        data-parallax="0.94"
+        src="/assets/photos/feast-table.webp"
+        srcset="/assets/photos/feast-table-800.webp 800w, /assets/photos/feast-table.webp 1600w"
+        sizes="(max-width: 52rem) 100vw, 38vw"
+        alt="A long banquet table set with white linen in a historic hall"
+        width="1600"
+        height="1066"
+        fetchpriority="high"
+      >
+    </div>
+    <div class="hero-light" aria-hidden="true">
+      <span class="wake"><span class="wake-core"></span></span>
+      <img class="hero-cross" src="/assets/logo-icon-color.webp" alt="" width="895" height="599">
     </div>
   </section>
 
-  <section class="section-alt" data-reveal>
-    <div class="narrow" style="text-align:center;">
+  <section data-reveal>
+    <div class="narrow">
       <h2 class="stitle">If this is you</h2>
-      <div class="rule"></div>
       <p>You went looking for something both theologically serious <em>and</em> non-shaming, and couldn't find it. Underneath is the exhaustion, the disillusionment, and the quiet fear that maybe the problem is you.</p>
       <p>It isn't. Fear-based, shame-based religion has always struggled to tell the truth about a God who is, first and last, love. The gospel was supposed to be good news, a Physician, not a scorekeeper.</p>
     </div>
   </section>
 
-  <!-- before/after gospel contrast (drag to compare) -->
   <section data-reveal>
-    <div class="narrow" style="text-align:center;">
+    <div class="narrow center-text">
       <h2 class="stitle">Which gospel were you handed?</h2>
-      <div class="rule center"></div>
     </div>
     <div class="wrap">
       <div class="ba">
@@ -63,57 +77,17 @@ import Base from '../layouts/Base.astro';
             </div>
           </div>
         </div></div>
-        <div class="ba-divider"><span class="ba-knob" aria-label="Drag to reveal the Scriptures"><span class="ki">⟺</span></span></div>
+        <div class="ba-divider"><span class="ba-knob" aria-label="Drag to reveal the Scriptures"><span class="icon icon-leftright" aria-hidden="true"></span></span></div>
       </div>
       <p class="ba-hint">Drag the bar to reveal the Scriptures</p>
     </div>
   </section>
 
-  <section data-reveal>
-    <div class="narrow" style="text-align:center;">
-      <h2 class="stitle">You're not crazy for wanting more</h2>
-      <div class="rule center"></div>
-      <p>Icons reGospeled sits at the intersection of ancient theology, modern psychology, and relational presence. We read the Church Fathers and take the brain and the body seriously, because healing is a whole-person thing.</p>
-    </div>
-  </section>
-
-  <section class="fathers" data-reveal aria-label="Church Fathers we read with">
-    <p class="label">We read with the ancients</p>
-    <div class="fathers-track">
-      <span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span><span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span>
-    </div>
-  </section>
-
-  <section class="divine" data-reveal>
-    <div class="trinity" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3.4"><circle cx="100" cy="72" r="46"/><circle cx="76" cy="118" r="46"/><circle cx="124" cy="118" r="46"/></g></svg></div>
-    <div class="narrow" style="text-align:center;">
-      <h2 class="stitle">You are already beloved</h2>
-      <div class="rule center"></div>
-      <p class="lead">You were never the problem. In Christ you are being made whole, already held, already home. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
-    </div>
-  </section>
-
-  <section class="section-alt" id="begin" data-reveal>
-    <div class="wrap">
-      <h2 class="stitle" style="text-align:center;">Ways to begin</h2>
-      <div class="rule center"></div>
-      <div class="grid begin-grid">
-        <a class="card" href="/reading-finder/"><div class="tag">Free · start here</div><h3>The Book Finder</h3><p>Three questions, two books chosen for where you are, and a curated library of 60+ more.</p><span class="go">Find your book →</span></a>
-        <a class="card" href="/podcast/"><div class="tag">Podcast</div><h3>Less Heresy Than Expected</h3><p>Warm, witty, theologically serious conversation for believers, doubters, and the disillusioned.</p><span class="go">Listen →</span></a>
-        <a class="card" href="#gatherings"><div class="tag">Gatherings</div><h3>Come to the table</h3><p>Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</p><span class="go">See gatherings ↓</span></a>
-        <a class="card" href="/course/"><div class="tag">Course · $20</div><h3>The Gospel You Were Never Told</h3><p>What if the Good News is actually better than you were told? Five sessions to find out.</p><span class="go">Take the course →</span></a>
-        <a class="card" href="https://strengthenedbygrace.substack.com/"><div class="tag">Substack</div><h3>Strengthened by Grace</h3><p>Theological reflection, gospel interpretation, and spiritual restoration, free to read.</p><span class="go">Subscribe →</span></a>
-      </div>
-      <p class="lead begin-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
-    </div>
-  </section>
-
   <section class="whole-person" data-reveal aria-labelledby="whole-person-title">
     <div class="narrow">
-      <h2 class="stitle" id="whole-person-title" style="text-align:center;">The Whole Person</h2>
-      <div class="rule center"></div>
+      <h2 class="stitle" id="whole-person-title">The Whole Person</h2>
       <p>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
-      <ul class="features">
+      <ul class="value-stack">
         <li><h3>Dialogue groups</h3><p>Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p></li>
         <li><h3>Awareness practices</h3><p>Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p></li>
         <li><h3>Outreach</h3><p>Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p></li>
@@ -121,8 +95,79 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
+  <section data-reveal>
+    <div class="narrow">
+      <h2 class="stitle">You're not crazy for wanting more</h2>
+      <p>Icons reGospeled sits at the intersection of ancient theology, modern psychology, and relational presence. We read the Church Fathers and take the brain and the body seriously, because healing is a whole-person thing.</p>
+    </div>
+    <div class="fathers" aria-label="Church Fathers we read with">
+      <p class="label">We read with the ancients</p>
+      <div class="fathers-names">
+        <span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-alt" id="begin" data-reveal>
+    <div class="wrap">
+      <h2 class="stitle">Ways to begin</h2>
+      <ol class="plan">
+        <li>
+          <a class="card" href="/reading-finder/">
+            <span class="num" aria-hidden="true"></span>
+            <div class="tag"><span class="icon icon-search" aria-hidden="true"></span>Free · start here</div>
+            <h3>The Book Finder</h3>
+            <p>Three questions, two books chosen for where you are, and a curated library of 60+ more.</p>
+            <span class="go">Find your book →</span>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="#gatherings">
+            <span class="num" aria-hidden="true"></span>
+            <div class="tag">Gatherings</div>
+            <h3>Come to the table</h3>
+            <p>Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</p>
+            <span class="go">See gatherings ↓</span>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="/course/">
+            <span class="num" aria-hidden="true"></span>
+            <div class="tag">Course · $20</div>
+            <h3>The Gospel You Were Never Told</h3>
+            <p>What if the Good News is actually better than you were told? Five sessions to find out.</p>
+            <span class="go">Take the course →</span>
+          </a>
+        </li>
+      </ol>
+      <div class="grid begin-grid">
+        <a class="card" href="/podcast/">
+          <div class="tag">Podcast</div>
+          <h3>Less Heresy Than Expected</h3>
+          <p>Warm, witty, theologically serious conversation for believers, doubters, and the disillusioned.</p>
+          <span class="go">Listen →</span>
+        </a>
+        <a class="card" href="https://strengthenedbygrace.substack.com/">
+          <div class="tag">Substack</div>
+          <h3>Strengthened by Grace</h3>
+          <p>Theological reflection, gospel interpretation, and spiritual restoration, free to read.</p>
+          <span class="go">Subscribe →</span>
+        </a>
+      </div>
+      <p class="lead begin-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
+    </div>
+  </section>
+
+  <section data-reveal>
+    <div class="narrow prose">
+      <h2 class="stitle">You are already beloved</h2>
+      <p>Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
+      <p class="lead">You were never the problem. In Christ you are being made whole, already held, already home. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
+    </div>
+  </section>
+
   <section id="gatherings" class="gatherings" data-reveal aria-labelledby="gatherings-title">
-    <div class="wrap two-col">
+    <div class="wrap golden-flip">
       <div>
         <h2 class="stitle" id="gatherings-title">Come to the table</h2>
         <p>Grace, attentiveness, and real human connection. Bring your questions, wounds, hopes, and stories, and be known without being shamed. Belong before you believe it all.</p>
@@ -133,19 +178,20 @@ import Base from '../layouts/Base.astro';
           <li><h3>Men's Retreat</h3><p>Time set apart for worship, rest, and real brotherhood.</p></li>
         </ul>
         <div class="cta-row">
-          <a class="btn btn-gold" href="/community/">See all gatherings →</a>
+          <a class="btn btn-seal" href="/community/">See all gatherings →</a>
         </div>
       </div>
-      <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
+      <div class="glint">
+        <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
+      </div>
     </div>
   </section>
 
   <a class="to-top" slot="after-footer" href="#top" aria-label="Back to top">
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>
+    <span class="icon icon-up" aria-hidden="true"></span>
   </a>
 
   <script>
-    // Back-to-top: shows once the visitor is ~80% down the page.
     const btn = document.querySelector('.to-top');
     if (btn) {
       const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -160,7 +206,6 @@ import Base from '../layouts/Base.astro';
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
-        // move keyboard / screen reader focus back to the top of the page
         const top = document.getElementById('top-heading');
         if (top) top.focus({ preventScroll: true });
       });

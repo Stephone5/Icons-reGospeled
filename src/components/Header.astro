@@ -13,10 +13,11 @@ const active = (href) => path === href || path === href.replace(/\/$/, '');
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Icons reGospeled, home">
-      <img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled" width="1755" height="747">
+      <img class="brand-logo" src="/assets/logo-wordmark-color.webp" alt="Icons reGospeled" width="1755" height="747">
     </a>
     <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
-      <span></span><span></span><span></span>
+      <span class="icon icon-menu" aria-hidden="true"></span>
+      <span class="icon icon-close" aria-hidden="true"></span>
     </button>
     <nav class="nav" id="site-nav" aria-label="Primary">
       {links.map((l) => (
@@ -34,11 +35,13 @@ const active = (href) => path === href || path === href.replace(/\/$/, '');
     btn.addEventListener('click', () => {
       const open = document.body.classList.toggle('nav-open');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close' : 'Menu');
     });
     nav.querySelectorAll('a').forEach((a) =>
       a.addEventListener('click', () => {
         document.body.classList.remove('nav-open');
         btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Menu');
       })
     );
   }

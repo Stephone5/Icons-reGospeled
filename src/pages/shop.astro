@@ -33,7 +33,7 @@ const money = (n) => (n == null ? '' : `$${Number(n).toFixed(2)}`);
 ---
 <Base title="Shop, Icons reGospeled" description="Tees, dad hats, whiskey glasses, and more from Icons reGospeled. Every order supports the ministry.">
 
-  <section class="hero" style="padding-bottom:0;">
+  <section class="hero">
     <div class="wrap">
       <h1 class="stitle">Wear the good news</h1>
       <p class="lead">Tees, dad hats, beanies, and whiskey glasses, including "IrG Edition," "Apokatastasis," and "Live, Laugh, Apokatastasis." Every order helps support the ministry.</p>
@@ -56,13 +56,13 @@ const money = (n) => (n == null ? '' : `$${Number(n).toFixed(2)}`);
             </a>
           ))}
         </div>
-        <p style="text-align:center;color:var(--muted);font-size:15px;margin-top:32px;">
+        <p class="fine center-text cta-space">
           Fulfilled by Printful. Final prices and options shown at checkout.
         </p>
       ) : (
-        <div class="narrow" style="text-align:center;">
+        <div class="narrow center-text">
           <p class="lead">Our full store is over on Printful.</p>
-          <div class="cta-row center" style="margin-top:20px;">
+          <div class="cta-row center cta-space">
             <a class="btn btn-gold" href={STORE}>Browse the shop →</a>
           </div>
         </div>
@@ -74,7 +74,7 @@ const money = (n) => (n == null ? '' : `$${Number(n).toFixed(2)}`);
     <div class="narrow">
       <h2>Prefer to give directly?</h2>
       <p class="lead">Support the ministry with a one-time or recurring gift.</p>
-      <div class="cta-row center" style="margin-top:24px;">
+      <div class="cta-row center cta-space">
         <a class="btn btn-gold" href="/give/">Give a gift →</a>
       </div>
     </div>

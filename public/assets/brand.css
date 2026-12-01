@@ -1,55 +1,80 @@
 /* Icons reGospeled, shared brand layer.
-   Single source of truth for brand tokens + the ambient cloud background.
-   Linked by BOTH the Astro site and the Book Finder, so a change here flows
-   to both and the finder never falls out of date. */
+   Tokens, the title style, and the marble field.
+   Linked by BOTH the Astro site and the Book Finder.
+   The finder keeps its own layout and logic. These tokens are what it inherits.
+
+   Type scale is the golden ratio, fluid from one clamped body size:
+   subtitle = body * 1.618, title = subtitle * 1.618.
+   --sans is the body family. The name stays so the Book Finder keeps working. */
 
 :root{
-  --ground:#ECEEF2; --card:#F6F8FB; --white:#FFFFFF; --ink:#39342C; --muted:#867F73;
-  --line:#DDE1E8; --gold:#8A6413; --gold-fill:#C69430; --gold-line:#DCA537; --on-gold:#2C2620;
-  --shadow:0 10px 26px -18px rgba(90,96,110,.55);
-  --shadow-lg:0 22px 54px -30px rgba(60,66,80,.6);
-  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
-  --sans:'Epilogue',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --white:#FFFFFF;
+  --ground:#FFFFFF;
+  --card:#FFFFFF;
+  --raise:#FFFFFF;
+  --ink:#2B2B2B;
+  --muted:#5A5A5A;
+  --line:rgba(43,43,43,.16);
+  --line-2:rgba(43,43,43,.28);
+  --seal:#901818;
+  --flame:#F05020;
+  /* Finder and older rules read these names. They now point at the seal. */
+  --gold:var(--seal);
+  --gold-ink:var(--seal);
+  --gold-fill:var(--seal);
+  --gold-line:var(--seal);
+  --gold-glow:rgba(144,24,24,.22);
+  --on-gold:#FFFFFF;
+  --fill:#2B2B2B;
+  --on-fill:#FFFFFF;
+  --shadow:0 0.8rem 1.8rem -1.15rem rgba(43,43,43,.45);
+  --shadow-lg:0 1.5rem 3rem -1.6rem rgba(43,43,43,.5);
+  --shadow-sm:var(--shadow);
+  --serif:"Uncial Antiqua","Palatino Linotype",Palatino,serif;
+  --sans:"Author",Georgia,"Times New Roman",serif;
+  --body:clamp(1.0625rem, 0.94rem + 0.4vw, 1.25rem);
+  --sub:calc(var(--body) * 1.618);
+  --title:calc(var(--sub) * 1.618);
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
-/* unified section title: the eyebrow's font + gold color, at heading size */
-h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weight:700;
-  font-size:clamp(26px,4.7vw,43px);line-height:1.16;letter-spacing:0;text-transform:none;
-  text-wrap:balance;margin:0 0 18px;max-width:none;}
-
-/* ---- ethereal drifting color clouds (site-wide ambient background) ----
-   Soft, blurred, organic blobs that morph and stretch as they drift, like
-   slow-moving organisms. Barely more color than the ground. Behind everything. */
-.aurora{position:fixed;inset:-15%;z-index:0;overflow:hidden;pointer-events:none;
-  filter:blur(60px) saturate(128%);transform:translateZ(0);}
-.aurora span{position:absolute;display:block;will-change:transform,border-radius;
-  border-radius:42% 58% 63% 37% / 45% 42% 58% 55%;}
-.aurora .c1{width:48vw;height:44vw;left:2vw;top:-2vw;
-  background:radial-gradient(circle,rgba(198,148,48,.40),transparent 55%);animation:drift1 10s ease-in-out infinite;}
-.aurora .c2{width:44vw;height:48vw;right:0;top:8vw;
-  background:radial-gradient(circle,rgba(201,139,122,.34),transparent 55%);animation:drift2 12s ease-in-out infinite;}
-.aurora .c3{width:52vw;height:46vw;left:26vw;bottom:-10vw;
-  background:radial-gradient(circle,rgba(196,110,70,.32),transparent 55%);animation:drift3 14s ease-in-out infinite;}
-@keyframes drift1{
-  0%{transform:translate(0,0) rotate(0deg) scale(1,1);border-radius:42% 58% 63% 37% / 45% 42% 58% 55%;}
-  33%{transform:translate(18vw,14vw) rotate(50deg) scale(1.2,.82);border-radius:66% 34% 40% 60% / 55% 62% 38% 45%;}
-  66%{transform:translate(26vw,26vw) rotate(120deg) scale(.85,1.28);border-radius:38% 62% 55% 45% / 62% 40% 60% 38%;}
-  100%{transform:translate(0,0) rotate(360deg) scale(1,1);border-radius:42% 58% 63% 37% / 45% 42% 58% 55%;}}
-@keyframes drift2{
-  0%{transform:translate(0,0) rotate(0deg) scale(1,1);border-radius:60% 40% 45% 55% / 55% 45% 55% 45%;}
-  33%{transform:translate(-20vw,12vw) rotate(-60deg) scale(.82,1.24);border-radius:38% 62% 60% 40% / 45% 60% 40% 55%;}
-  66%{transform:translate(-30vw,24vw) rotate(-140deg) scale(1.26,.88);border-radius:58% 42% 38% 62% / 60% 42% 58% 40%;}
-  100%{transform:translate(0,0) rotate(-360deg) scale(1,1);border-radius:60% 40% 45% 55% / 55% 45% 55% 45%;}}
-@keyframes drift3{
-  0%{transform:translate(0,0) rotate(0deg) scale(1,1);border-radius:50% 50% 55% 45% / 48% 52% 48% 52%;}
-  33%{transform:translate(16vw,-12vw) rotate(70deg) scale(1.24,.86);border-radius:64% 36% 42% 58% / 58% 44% 56% 42%;}
-  66%{transform:translate(24vw,-6vw) rotate(150deg) scale(.88,1.22);border-radius:40% 60% 58% 42% / 44% 58% 42% 56%;}
-  100%{transform:translate(0,0) rotate(360deg) scale(1,1);border-radius:50% 50% 55% 45% / 48% 52% 48% 52%;}}
-@media(prefers-reduced-motion:reduce){.aurora span{animation:none;}}
-/* mobile: small viewports need bigger blobs + less blur, or the clouds vanish */
-@media(max-width:640px){
-  .aurora{filter:blur(40px) saturate(128%);inset:-8%;}
-  .aurora .c1{width:70vw;height:70vw;left:-14vw;right:auto;top:6vh;bottom:auto;}
-  .aurora .c2{width:70vw;height:70vw;right:-14vw;left:auto;top:44vh;bottom:auto;}
-  .aurora .c3{width:70vw;height:70vw;left:14vw;right:auto;top:78vh;bottom:auto;}
+h1.stitle,h2.stitle,.stitle{
+  font-family:var(--serif);
+  font-weight:400;
+  font-synthesis:none;
+  color:var(--ink);
+  font-size:var(--title);
+  line-height:1.12;
+  letter-spacing:0;
+  text-transform:none;
+  text-wrap:balance;
+  margin:0 0 0.75em;
 }
+
+/* Marble field. The old cloud blobs stay in the markup and are not drawn. */
+.aurora{
+  position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:#fff url("/assets/photos/marble.webp") center/cover no-repeat;
+  opacity:.72;
+}
+.aurora span{display:none;}
+
+/* Soft edge vignette and a still grain, about 5 percent. Neither moves. */
+body::before{
+  content:"";
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 58%, rgba(43,43,43,.16) 100%);
+}
+body::after{
+  content:"";
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  opacity:.055;
+  background-image:var(--grain);
+  background-size:9rem 9rem;
+  mix-blend-mode:multiply;
+}
+
+/* Book Finder: keep its words above the field, and the wordmark readable. */
+.rf{position:relative;z-index:1;}
+.rf-hdr{background:rgba(255,255,255,.92);}
+.brand-logo,.rf-brand .brand-logo{height:clamp(2.85rem, 5.2vw, 3.7rem);width:auto;}

@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="About, Icons reGospeled" description="Icons reGospeled: recovering a gospel rooted in familial love, not courtroom fear, the healing and restoration of the whole human person in Christ.">
 
-  <section class="hero" style="padding-bottom:0;">
+  <section class="hero">
     <div class="wrap">
       <h1 class="stitle">The gospel is better than you were told</h1>
       <p class="lead">A ministry of healing, recovery, and renewal for people learning to hear the good news again as truly good news.</p>
@@ -13,6 +13,9 @@ import Base from '../layouts/Base.astro';
   <section class="split-section">
     <div class="wrap split">
       <aside class="split-rail" data-reveal>
+        <div class="glint">
+          <img class="rail-photo" data-parallax="0.97" src="/assets/photos/library-hall.webp" srcset="/assets/photos/library-hall-800.webp 800w, /assets/photos/library-hall.webp 1600w" sizes="(max-width: 52rem) 100vw, 34vw" alt="The Long Room at Trinity College, a two-story hall of books" width="1600" height="1067" loading="lazy">
+        </div>
         <h2 class="stitle">What we're recovering</h2>
         <p>Icons reGospeled exists for those formed, wounded, or wearied by versions of Christianity that made fear more central than love, and shame more central than healing. Here is the gospel we're recovering.</p>
       </aside>
@@ -43,14 +46,14 @@ import Base from '../layouts/Base.astro';
 
       <h3>Our mission</h3>
       <p>Icons reGospeled, a 501(c)(3) Pennsylvania nonprofit, supports the spiritual and emotional well-being of individuals and communities by providing faith-based programming, including table fellowship gatherings, dialogue groups rooted in Christian teachings, outreach initiatives, and awareness practices.</p>
-      <p style="color:var(--muted);">Grace = peace. <br>Jeremy Krider, founder</p>
+      <p class="muted">Grace = peace. <br>Jeremy Krider, founder</p>
       </div>
     </div>
   </section>
 
   <section class="section-alt" data-reveal>
     <div class="wrap">
-      <h2 class="stitle" style="text-align:center;">Meet the board</h2>
+      <h2 class="stitle center-text">Meet the board</h2>
       <div class="board">
 
         <article class="board-member" id="jeremy-krider">
@@ -88,7 +91,7 @@ import Base from '../layouts/Base.astro';
     <div class="narrow">
       <h2>Ready to start?</h2>
       <p class="lead">Find the book most likely to meet you where you are.</p>
-      <div class="cta-row center" style="margin-top:24px;">
+      <div class="cta-row center cta-space">
         <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
         <a class="btn btn-ghost" href="/community/">Come to the table</a>
       </div>
@@ -99,28 +102,7 @@ import Base from '../layouts/Base.astro';
     (() => {
       const board = document.querySelector('.board');
       if (!board) return;
-      const members = [...board.querySelectorAll('.board-member')];
       const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
-
-      // Staggered scroll reveal (armed pattern: only hide once JS is running).
-      if (!reduce) {
-        board.classList.add('armed');
-        const io = new IntersectionObserver((entries, obs) => {
-          entries.forEach((en) => {
-            if (!en.isIntersecting) return;
-            const i = members.indexOf(en.target);
-            en.target.style.transitionDelay = (i * 0.12) + 's';
-            en.target.classList.add('in');
-            obs.unobserve(en.target);
-          });
-        }, { threshold: 0.28 });
-        members.forEach((m) => io.observe(m));
-        // failsafe: never leave a profile hidden
-        setTimeout(() => members.forEach((m) => m.classList.add('in')), 1600);
-        // if arriving via a host link, show that profile immediately
-        const target = location.hash && board.querySelector(location.hash);
-        if (target) { target.style.transitionDelay = '0s'; target.classList.add('in'); }
-      }
 
       // Subtle pointer tilt on the portraits (desktop, precise pointers only).
       if (!reduce && matchMedia('(hover:hover) and (pointer:fine)').matches) {
@@ -131,8 +113,8 @@ import Base from '../layouts/Base.astro';
             const px = (e.clientX - r.left) / r.width - 0.5;
             const py = (e.clientY - r.top) / r.height - 0.5;
             fig.classList.add('lift');
-            img.style.setProperty('--ry', (px * 18).toFixed(2) + 'deg');
-            img.style.setProperty('--rx', (-py * 18).toFixed(2) + 'deg');
+            img.style.setProperty('--ry', (px * 7).toFixed(2) + 'deg');
+            img.style.setProperty('--rx', (-py * 7).toFixed(2) + 'deg');
           });
           fig.addEventListener('pointerleave', () => {
             fig.classList.remove('lift');
