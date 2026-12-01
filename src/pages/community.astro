@@ -3,20 +3,24 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Community, Icons reGospeled" description="Wings, Whiskey & the Word, Movies for Humans, men's retreats, and more, real table fellowship rooted in the hospitality of Christ.">
 
-  <section class="hero">
+  <section class="hero" data-fx="depth">
     <div class="wrap">
       <h1 class="stitle">Come to the table</h1>
       <p class="lead">Our gatherings are marked by grace, attentiveness, and real human connection, places to bring your questions, wounds, hopes, and stories, and be known without being shamed.</p>
+      <figure class="stage">
+        <canvas data-world="parallax" aria-hidden="true"></canvas>
+        <img class="stage-still" src="/assets/photos/feast-table.webp" alt="">
+      </figure>
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="parallax">
     <div class="wrap">
       <img class="photo-hero" src="/assets/photos/gathering-4.jpg" alt="The crew at an Icons reGospeled gathering" loading="lazy" width="1600" height="1200">
     </div>
   </section>
 
-  <section>
+  <section data-fx="stack">
     <div class="narrow">
 
       <div class="program" data-reveal>
@@ -85,7 +89,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="fan">
     <div class="wrap">
       <p class="label">From our gatherings</p>
       <div class="gallery">
@@ -96,7 +100,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="band" data-reveal>
+  <section class="band" data-reveal data-fx="type">
     <div class="narrow">
       <h2>Want to know when we gather next?</h2>
       <p class="lead">Get occasional letters with upcoming gatherings and a good next book. No noise.</p>

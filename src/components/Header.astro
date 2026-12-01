@@ -10,7 +10,7 @@ const links = [
 const path = Astro.url.pathname;
 const active = (href) => path === href || path === href.replace(/\/$/, '');
 ---
-<header class="site-header">
+<header class="site-header" data-fx="logo">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Icons reGospeled, home">
       <img class="brand-logo" src="/assets/logo-wordmark-color.webp" alt="Icons reGospeled" width="1755" height="747">

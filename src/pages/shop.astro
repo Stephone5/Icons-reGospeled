@@ -33,14 +33,18 @@ const money = (n) => (n == null ? '' : `$${Number(n).toFixed(2)}`);
 ---
 <Base title="Shop, Icons reGospeled" description="Tees, dad hats, whiskey glasses, and more from Icons reGospeled. Every order supports the ministry.">
 
-  <section class="hero">
+  <section class="hero" data-fx="depth">
     <div class="wrap">
       <h1 class="stitle">Wear the good news</h1>
       <p class="lead">Tees, dad hats, beanies, and whiskey glasses, including "IrG Edition," "Apokatastasis," and "Live, Laugh, Apokatastasis." Every order helps support the ministry.</p>
+      <figure class="stage">
+        <canvas data-world="pedestal" aria-hidden="true"></canvas>
+        <img class="stage-still" src="/assets/logo-icon-color.webp" alt="">
+      </figure>
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="card-stack">
     <div class="wrap">
       {products.length ? (
         <div class="shop-grid">
@@ -70,7 +74,7 @@ const money = (n) => (n == null ? '' : `$${Number(n).toFixed(2)}`);
     </div>
   </section>
 
-  <section class="band" data-reveal>
+  <section class="band" data-reveal data-fx="depth">
     <div class="narrow">
       <h2>Prefer to give directly?</h2>
       <p class="lead">Support the ministry with a one-time or recurring gift.</p>

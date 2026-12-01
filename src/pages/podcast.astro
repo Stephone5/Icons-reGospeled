@@ -30,7 +30,7 @@ const latestUrl = latestId
 ---
 <Base title="Podcast, Less Heresy Than Expected | Icons reGospeled" description="Less Heresy Than Expected, a YouTube podcast for deeper, freer, more honest Christian conversation. Plus the Strengthened by Grace Substack.">
 
-  <section class="hero">
+  <section class="hero" data-fx="depth">
     <div class="wrap">
       <h1 class="stitle">The podcast</h1>
       <p class="lead">Deeper, freer, more honest Christian conversation, with warmth, wit, and theological depth. For thoughtful believers, doubters, and the disillusioned who suspect faith can be richer, stranger, and more beautiful than they were taught to expect.</p>
@@ -42,10 +42,14 @@ const latestUrl = latestId
         <a class="host" href="/about/#jeremy-krider"><img src="/assets/photos/jeremy.jpg" alt="Jeremy Krider" loading="lazy"><div><b>Jeremy Krider</b><span>Host</span></div></a>
         <a class="host" href="/about/#stephen-barton"><img src="/assets/photos/stephen-barton.jpg" alt="Stephen Barton" loading="lazy"><div><b>Stephen Barton</b><span>Co-host</span></div></a>
       </div>
+      <figure class="stage">
+        <canvas data-world="screen" aria-hidden="true"></canvas>
+        <img class="stage-still" src="/assets/photos/gathering-1.jpg" alt="">
+      </figure>
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="depth">
     <div class="narrow">
       <a class="poster" href={latestUrl} style={latestThumb ? `background-image:linear-gradient(rgba(20,16,12,.32),rgba(20,16,12,.6)), url('${latestThumb}');background-size:cover;background-position:center;` : undefined}>
         <div class="play"><span class="icon icon-clapper" aria-hidden="true"></span></div>
@@ -59,7 +63,7 @@ const latestUrl = latestId
     </div>
   </section>
 
-  <section class="section-alt" data-reveal>
+  <section class="section-alt" data-reveal data-fx="parallax">
     <div class="narrow">
       <h2 class="stitle">Strengthened by Grace</h2>
       <p>A Substack blog and podcast that helps Christians think more deeply, freely, and faithfully about God, the Church, and the human journey. Drawing from Scripture, Church history, theology, and lived experience, it opens space for honest reflection on faith, suffering, healing, and hope.</p>
@@ -70,7 +74,7 @@ const latestUrl = latestId
     </div>
   </section>
 
-  <section class="band" data-reveal>
+  <section class="band" data-reveal data-fx="type">
     <div class="narrow">
       <h2>Never miss an episode.</h2>
       <p class="lead">Get new conversations and a good next book in your inbox.</p>

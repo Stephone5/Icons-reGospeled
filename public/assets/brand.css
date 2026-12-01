@@ -38,17 +38,30 @@
   --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
-h1.stitle,h2.stitle,.stitle{
+/* Uncial is the one title face, and only at the primary title size. */
+h1.stitle{
   font-family:var(--serif);
   font-weight:400;
   font-synthesis:none;
   color:var(--ink);
   font-size:var(--title);
-  line-height:1.12;
+  line-height:1.08;
   letter-spacing:0;
   text-transform:none;
   text-wrap:balance;
-  margin:0 0 0.75em;
+  margin:0 0 0.55em;
+}
+h2.stitle{
+  font-family:var(--sans);
+  font-weight:500;
+  font-synthesis:none;
+  color:var(--ink);
+  font-size:var(--sub);
+  line-height:1.2;
+  letter-spacing:0;
+  text-transform:none;
+  text-wrap:balance;
+  margin:0 0 0.55em;
 }
 
 /* Marble field. The old cloud blobs stay in the markup and are not drawn. */

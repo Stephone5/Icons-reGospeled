@@ -1,191 +1,111 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Icons reGospeled, a gospel that heals">
+<Base cinematic title="Icons reGospeled, a gospel that heals">
 
-  <section class="hero-home" id="top">
-    <div class="hero-copy">
-      <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
-      <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>
-      <div class="cta-row">
-        <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
-        <a class="btn btn-ghost btn-icon" href="#gatherings">Get connected today<span class="icon icon-down" aria-hidden="true"></span></a>
-      </div>
-    </div>
-    <div class="hero-stage glint">
-      <img
-        class="hero-photo"
-        data-parallax="0.94"
-        src="/assets/photos/feast-table.webp"
-        srcset="/assets/photos/feast-table-800.webp 800w, /assets/photos/feast-table.webp 1600w"
-        sizes="(max-width: 52rem) 100vw, 38vw"
-        alt="A long banquet table set with white linen in a historic hall"
-        width="1600"
-        height="1066"
-        fetchpriority="high"
-      >
-    </div>
-    <div class="hero-light" aria-hidden="true">
-      <span class="wake"><span class="wake-core"></span></span>
-      <img class="hero-cross" src="/assets/logo-icon-color.webp" alt="" width="895" height="599">
-    </div>
-  </section>
+  <div class="film" id="top">
+    <div class="film-view">
+      <canvas data-world="film" aria-hidden="true"></canvas>
 
-  <section data-reveal>
-    <div class="narrow">
-      <h2 class="stitle">If this is you</h2>
-      <p>You went looking for something both theologically serious <em>and</em> non-shaming, and couldn't find it. Underneath is the exhaustion, the disillusionment, and the quiet fear that maybe the problem is you.</p>
-      <p>It isn't. Fear-based, shame-based religion has always struggled to tell the truth about a God who is, first and last, love. The gospel was supposed to be good news, a Physician, not a scorekeeper.</p>
-    </div>
-  </section>
-
-  <section data-reveal>
-    <div class="narrow center-text">
-      <h2 class="stitle">Which gospel were you handed?</h2>
-    </div>
-    <div class="wrap">
-      <div class="ba">
-        <div class="ba-after"><div class="ba-inner">
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">Closer to the Greek &amp; Hebrew</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>drag</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by the <em>faith of</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Grown together as <em>one</em> with Christ.</span></div>
-              <div class="v"><b>Isaiah 53:10 · LXX</b><span>The Lord willed to <em>cleanse</em> him.</span></div>
-              <div class="v"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
-            </div>
+      <article class="beat" data-beat="0">
+        <div class="beat-copy">
+          <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
+          <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>
+          <div class="cta-row">
+            <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
           </div>
-          <div class="ba-col ba-summary ba-summary-right">
-            <span class="ba-tag">The gospel that heals</span>
-            <ul><li>A Father, running toward you</li><li>A Physician, not a courtroom</li><li>Healing of the whole person</li><li>Love, first and last</li><li>You, a living icon, restored</li></ul>
-          </div>
-        </div></div>
-        <div class="ba-before"><div class="ba-inner">
-          <div class="ba-col ba-summary">
-            <span class="ba-tag">The God you were handed</span>
-            <ul><li>A scorekeeper, arms crossed</li><li>A courtroom, always in session</li><li>Fear as the engine</li><li>Wrath, first and last</li><li>You, a problem to manage</li></ul>
-          </div>
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">As it was handed</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>draw</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by your <em>faith in</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Planted together with him in death.</span></div>
-              <div class="v"><b>Isaiah 53:10</b><span>“It pleased the Lord to <em>crush</em> him.”</span></div>
-              <div class="v"><b>Romans 3:25</b><span>A <em>propitiation</em>, appeasing wrath.</span></div>
-            </div>
-          </div>
-        </div></div>
-        <div class="ba-divider"><span class="ba-knob" aria-label="Drag to reveal the Scriptures"><span class="icon icon-leftright" aria-hidden="true"></span></span></div>
-      </div>
-      <p class="ba-hint">Drag the bar to reveal the Scriptures</p>
-    </div>
-  </section>
-
-  <section class="whole-person" data-reveal aria-labelledby="whole-person-title">
-    <div class="narrow">
-      <h2 class="stitle" id="whole-person-title">The Whole Person</h2>
-      <p>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
-      <ul class="value-stack">
-        <li><h3>Dialogue groups</h3><p>Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p></li>
-        <li><h3>Awareness practices</h3><p>Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p></li>
-        <li><h3>Outreach</h3><p>Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section data-reveal>
-    <div class="narrow">
-      <h2 class="stitle">You're not crazy for wanting more</h2>
-      <p>Icons reGospeled sits at the intersection of ancient theology, modern psychology, and relational presence. We read the Church Fathers and take the brain and the body seriously, because healing is a whole-person thing.</p>
-    </div>
-    <div class="fathers" aria-label="Church Fathers we read with">
-      <p class="label">We read with the ancients</p>
-      <div class="fathers-names">
-        <span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="section-alt" id="begin" data-reveal>
-    <div class="wrap">
-      <h2 class="stitle">Ways to begin</h2>
-      <ol class="plan">
-        <li>
-          <a class="card" href="/reading-finder/">
-            <span class="num" aria-hidden="true"></span>
-            <div class="tag"><span class="icon icon-search" aria-hidden="true"></span>Free · start here</div>
-            <h3>The Book Finder</h3>
-            <p>Three questions, two books chosen for where you are, and a curated library of 60+ more.</p>
-            <span class="go">Find your book →</span>
-          </a>
-        </li>
-        <li>
-          <a class="card" href="#gatherings">
-            <span class="num" aria-hidden="true"></span>
-            <div class="tag">Gatherings</div>
-            <h3>Come to the table</h3>
-            <p>Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</p>
-            <span class="go">See gatherings ↓</span>
-          </a>
-        </li>
-        <li>
-          <a class="card" href="/course/">
-            <span class="num" aria-hidden="true"></span>
-            <div class="tag">Course · $20</div>
-            <h3>The Gospel You Were Never Told</h3>
-            <p>What if the Good News is actually better than you were told? Five sessions to find out.</p>
-            <span class="go">Take the course →</span>
-          </a>
-        </li>
-      </ol>
-      <div class="grid begin-grid">
-        <a class="card" href="/podcast/">
-          <div class="tag">Podcast</div>
-          <h3>Less Heresy Than Expected</h3>
-          <p>Warm, witty, theologically serious conversation for believers, doubters, and the disillusioned.</p>
-          <span class="go">Listen →</span>
-        </a>
-        <a class="card" href="https://strengthenedbygrace.substack.com/">
-          <div class="tag">Substack</div>
-          <h3>Strengthened by Grace</h3>
-          <p>Theological reflection, gospel interpretation, and spiritual restoration, free to read.</p>
-          <span class="go">Subscribe →</span>
-        </a>
-      </div>
-      <p class="lead begin-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
-    </div>
-  </section>
-
-  <section data-reveal>
-    <div class="narrow prose">
-      <h2 class="stitle">You are already beloved</h2>
-      <p>Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
-      <p class="lead">You were never the problem. In Christ you are being made whole, already held, already home. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
-    </div>
-  </section>
-
-  <section id="gatherings" class="gatherings" data-reveal aria-labelledby="gatherings-title">
-    <div class="wrap golden-flip">
-      <div>
-        <h2 class="stitle" id="gatherings-title">Come to the table</h2>
-        <p>Grace, attentiveness, and real human connection. Bring your questions, wounds, hopes, and stories, and be known without being shamed. Belong before you believe it all.</p>
-        <ul class="features">
-          <li><h3>Wings, Whiskey &amp; the Word</h3><p>Every other week. Shared meals and honest conversation about theology, psychology, and the stories we carry.</p></li>
-          <li><h3>Movies for Humans</h3><p>Monthly. A thoughtful film, a meal, and real discussion.</p></li>
-          <li><h3>Theology Commons</h3><p>Monthly on Zoom. A reading and discussion group on Ultimate Restoration.</p></li>
-          <li><h3>Men's Retreat</h3><p>Time set apart for worship, rest, and real brotherhood.</p></li>
-        </ul>
-        <div class="cta-row">
-          <a class="btn btn-seal" href="/community/">See all gatherings →</a>
         </div>
-      </div>
-      <div class="glint">
-        <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
-      </div>
+        <img class="beat-still" src="/assets/logo-icon-color.webp" alt="">
+      </article>
+
+      <article class="beat" data-beat="1">
+        <div class="beat-copy">
+          <h2>If this is you</h2>
+          <p data-line>You went looking for something both theologically serious <em>and</em> non-shaming, and couldn't find it.</p>
+          <p data-line>Underneath is the exhaustion, the disillusionment, and the quiet fear that maybe the problem is you. It isn't.</p>
+          <p data-line>Fear-based, shame-based religion has always struggled to tell the truth about a God who is, first and last, love. The gospel was supposed to be good news, a Physician, not a scorekeeper.</p>
+          <p data-line><strong>The God you were handed.</strong> A scorekeeper, arms crossed. A courtroom, always in session. Fear as the engine. Wrath, first and last. You, a problem to manage.</p>
+          <p data-line><strong>The gospel that heals.</strong> A Father, running toward you. A Physician, not a courtroom. Healing of the whole person. Love, first and last. You, a living icon, restored.</p>
+          <p class="fine" data-line>John 12:32, “I will draw all people to myself.” Closer to the Greek and Hebrew: “I will drag all people to myself.” Romans 3:25, a propitiation, appeasing wrath. The mercy seat, where God meets us.</p>
+        </div>
+        <img class="beat-still" src="/assets/photos/wax-seal.webp" alt="An oxblood wax seal on pale paper">
+      </article>
+
+      <article class="beat" data-beat="2">
+        <div class="beat-copy">
+          <h2 id="whole-person-title">The Whole Person</h2>
+          <p data-line>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
+          <p data-line><strong>Dialogue groups.</strong> Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p>
+          <p data-line><strong>Awareness practices.</strong> Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p>
+          <p data-line><strong>Outreach.</strong> Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p>
+          <div class="cta-row">
+            <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="beat" data-beat="3">
+        <div class="beat-copy">
+          <h2>You're not crazy for wanting more</h2>
+          <p data-line>Icons reGospeled sits at the intersection of ancient theology, modern psychology, and relational presence. We read the Church Fathers and take the brain and the body seriously, because healing is a whole-person thing.</p>
+          <p class="fine" data-line>We read with the ancients: Irenaeus of Lyons, Athanasius, Basil the Great, Gregory of Nyssa, Gregory Nazianzen, Maximus the Confessor, John Chrysostom, Origen.</p>
+        </div>
+        <img class="beat-still" src="/assets/photos/library-hall.webp" alt="The Long Room at Trinity College, a two-story hall of books">
+      </article>
+
+      <article class="beat" data-beat="4">
+        <div class="beat-copy">
+          <h2>Ways to begin</h2>
+          <ol class="plan-lines">
+            <li data-line><strong>1. The Book Finder.</strong> Three questions, two books chosen for where you are, and a curated library of 60+ more. <a href="/reading-finder/">Find your book →</a></li>
+            <li data-line><strong>2. Come to the table.</strong> Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</li>
+            <li data-line><strong>3. The Gospel You Were Never Told.</strong> What if the Good News is actually better than you were told? Five sessions to find out. Course · $20. <a href="/course/">Take the course →</a></li>
+          </ol>
+        </div>
+        <img class="beat-still" src="/assets/photos/feast-table.webp" alt="A long banquet table set with white linen in a historic hall">
+      </article>
+
+      <article class="beat" data-beat="5">
+        <div class="beat-copy">
+          <h2>You are already beloved</h2>
+          <p data-line>You were never the problem. In Christ you are being made whole, already held, already home. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
+          <p data-line>Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
+          <p data-line>Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
+          <div class="cta-row">
+            <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="beat" data-beat="6">
+        <div class="beat-copy">
+          <h2 id="gatherings-title">Come to the table</h2>
+          <p data-line>Grace, attentiveness, and real human connection. Bring your questions, wounds, hopes, and stories, and be known without being shamed. Belong before you believe it all.</p>
+          <div class="cta-row">
+            <a class="btn btn-ghost" href="/community/">Get connected today</a>
+          </div>
+        </div>
+        <img class="beat-still" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word">
+      </article>
+
+      <article class="beat" data-beat="7">
+        <div class="beat-copy">
+          <ul class="choice-lines">
+            <li data-line>Wings, Whiskey &amp; the Word. Every other week.</li>
+            <li data-line>Movies for Humans. Monthly.</li>
+            <li data-line>Theology Commons. Monthly on Zoom.</li>
+            <li data-line>Men's Retreat. Time set apart for worship, rest, and real brotherhood.</li>
+            <li data-line><a href="/podcast/">Less Heresy Than Expected</a>, warm, witty, theologically serious conversation.</li>
+            <li data-line><a href="https://strengthenedbygrace.substack.com/">Strengthened by Grace</a>, free to read.</li>
+          </ul>
+          <div class="cta-row">
+            <a class="btn btn-seal" href="/reading-finder/">Find your book →</a>
+            <a class="btn btn-ghost" href="/community/">See all gatherings →</a>
+          </div>
+        </div>
+      </article>
     </div>
-  </section>
+  </div>
 
   <a class="to-top" slot="after-footer" href="#top" aria-label="Back to top">
     <span class="icon icon-up" aria-hidden="true"></span>

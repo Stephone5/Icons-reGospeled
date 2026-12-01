@@ -3,14 +3,18 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Contact, Icons reGospeled" description="Get in touch with Icons reGospeled, State College, PA. Email, phone, and where to find us online.">
 
-  <section class="hero">
+  <section class="hero" data-fx="depth">
     <div class="wrap">
       <h1 class="stitle">We'd love to hear from you</h1>
       <p class="lead">Questions, a story to share, or wondering where to start? Reach out, a real person reads these.</p>
+      <figure class="stage">
+        <canvas data-world="embers" aria-hidden="true"></canvas>
+        <img class="stage-still" src="/assets/logo-icon-color.webp" alt="">
+      </figure>
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="stack">
     <div class="wrap">
       <div class="grid cols-2 grid-limit">
         <div class="card">
@@ -36,7 +40,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section data-reveal>
+  <section data-reveal data-fx="portraits">
     <div class="wrap center-text">
       <p class="label">The people</p>
       <div class="hosts hosts-center">
@@ -47,7 +51,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="band" data-reveal>
+  <section class="band" data-reveal data-fx="type">
     <div class="narrow">
       <h2>Stay in touch.</h2>
       <p class="lead">Occasional letters and a good next book. No noise, unsubscribe anytime.</p>

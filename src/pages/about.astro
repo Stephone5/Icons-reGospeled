@@ -3,14 +3,18 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="About, Icons reGospeled" description="Icons reGospeled: recovering a gospel rooted in familial love, not courtroom fear, the healing and restoration of the whole human person in Christ.">
 
-  <section class="hero">
+  <section class="hero" data-fx="depth">
     <div class="wrap">
       <h1 class="stitle">The gospel is better than you were told</h1>
       <p class="lead">A ministry of healing, recovery, and renewal for people learning to hear the good news again as truly good news.</p>
+      <figure class="stage">
+        <canvas data-world="gallery" aria-hidden="true"></canvas>
+        <img class="stage-still" src="/assets/photos/library-hall.webp" alt="">
+      </figure>
     </div>
   </section>
 
-  <section class="split-section">
+  <section class="split-section" data-fx="parallax">
     <div class="wrap split">
       <aside class="split-rail" data-reveal>
         <div class="glint">
@@ -51,7 +55,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="section-alt" data-reveal>
+  <section class="section-alt" data-reveal data-fx="portraits">
     <div class="wrap">
       <h2 class="stitle center-text">Meet the board</h2>
       <div class="board">
@@ -87,7 +91,7 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="band" data-reveal>
+  <section class="band" data-reveal data-fx="type">
     <div class="narrow">
       <h2>Ready to start?</h2>
       <p class="lead">Find the book most likely to meet you where you are.</p>

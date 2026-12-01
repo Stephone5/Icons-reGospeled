@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 const {
   title = 'Icons reGospeled, a gospel that heals',
   description = 'Icons reGospeled helps the wounded and the curious rediscover a gospel that heals, through honest theology, psychology, and real community. State College, PA · 501(c)(3) Pennsylvania nonprofit.',
+  cinematic = false,
 } = Astro.props;
 ---
 <!doctype html>
@@ -25,6 +26,13 @@ const {
   <link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap" rel="stylesheet" />
   <link href="https://api.fontshare.com/v2/css?f[]=author@400,500,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/brand.css" />
+  {cinematic && (
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('film-motion');
+      }
+    </script>
+  )}
 </head>
 <body>
   <div class="scroll-progress" aria-hidden="true"><i></i></div>
@@ -202,6 +210,66 @@ const {
       if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
       else { a.removeAttribute('target'); }
     });
+
+    if (!reduce) {
+      document.querySelectorAll('[data-fx]').forEach((section) => {
+        const kids = section.querySelectorAll('.card, .program, .product, .gallery img, .board-photo, .host img');
+        kids.forEach((el, i) => el.style.setProperty('--i', String(i)));
+        section.addEventListener('pointermove', (e) => {
+          const r = section.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          section.style.setProperty('--px', px.toFixed(3));
+          section.style.setProperty('--py', py.toFixed(3));
+          const kind = section.getAttribute('data-fx');
+          if (kind === 'logo') {
+            const logo = section.querySelector('.brand-logo');
+            if (logo) logo.style.transform = 'rotateY(' + (px * 22) + 'deg) rotateX(' + (-py * 12) + 'deg)';
+          } else if (kind === 'depth') {
+            const inner = section.querySelector('.wrap') || section;
+            inner.style.transform = 'rotateX(' + (-py * 7) + 'deg) rotateY(' + (px * 8) + 'deg) translateZ(1.25rem)';
+            inner.style.transformStyle = 'preserve-3d';
+          } else if (kind === 'type') {
+            section.querySelectorAll('h1,h2').forEach((h) => {
+              h.style.transform = 'perspective(40rem) rotateX(' + (14 - py * 12) + 'deg) rotateY(' + (px * 10) + 'deg)';
+            });
+          } else if (kind === 'stack' || kind === 'card-stack') {
+            kids.forEach((el, i) => {
+              el.style.transform = 'translateZ(' + (i * 18) + 'px) rotateY(' + (px * 14) + 'deg) rotateX(' + (-py * 8) + 'deg)';
+            });
+          } else if (kind === 'fan') {
+            section.querySelectorAll('.gallery img').forEach((img, i) => {
+              img.style.transform = 'rotateY(' + ((i - 1) * 18 + px * 16) + 'deg) translateZ(2.2rem)';
+            });
+          } else if (kind === 'parallax') {
+            section.querySelectorAll('img').forEach((img) => {
+              img.style.transform = 'translate3d(' + (px * 28) + 'px,' + (py * 18) + 'px,3rem) scale(1.05)';
+            });
+          } else if (kind === 'portraits') {
+            section.querySelectorAll('.board-photo, .host img').forEach((img) => {
+              img.style.transform = 'rotateY(' + (px * 20) + 'deg) rotateX(' + (-py * 14) + 'deg) translateZ(1.5rem)';
+            });
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (!a) return;
+        const h = a.getAttribute('href') || '';
+        if (h.startsWith('#') || h.startsWith('mailto:') || h.startsWith('tel:')) return;
+        if (a.target === '_blank') return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (a.origin !== location.origin) return;
+        e.preventDefault();
+        document.body.classList.add('leaving');
+        setTimeout(() => { location.href = a.href; }, 380);
+      });
+
+      if (document.querySelector('canvas[data-world]')) {
+        import('../world/mount.js').then((mod) => mod.mountAll());
+      }
+    }
   </script>
 </body>
 </html>
