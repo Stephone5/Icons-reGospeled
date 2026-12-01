@@ -56,6 +56,59 @@ const {
       <p class="fine">Your next book, occasional letters, and no noise. Unsubscribe anytime.</p>
     </div>
   </div>
+  <script is:inline>
+    (function () {
+      var pop = document.getElementById('finder-pop');
+      if (!pop || location.pathname.indexOf('reading-finder') !== -1) return;
+      var key = 'irg-finder-pop-dismissed';
+      var y = 0;
+      function lock() {
+        y = window.scrollY || 0;
+        document.documentElement.classList.add('popup-lock');
+        document.body.style.position = 'fixed';
+        document.body.style.top = (-y) + 'px';
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+      }
+      function unlock() {
+        document.documentElement.classList.remove('popup-lock');
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        window.scrollTo(0, y);
+        document.dispatchEvent(new Event('irg-popup-unlock'));
+      }
+      function hide() {
+        try { localStorage.setItem(key, '1'); } catch (e) {}
+        pop.hidden = true;
+        unlock();
+      }
+      window.__irgPopupDone = hide;
+      try { if (localStorage.getItem(key) === '1') return; } catch (e) {}
+      pop.hidden = false;
+      lock();
+      document.addEventListener('touchmove', function (e) {
+        if (!document.documentElement.classList.contains('popup-lock')) return;
+        if (e.target && e.target.closest && e.target.closest('.finder-pop-card')) return;
+        e.preventDefault();
+      }, { passive: false });
+      window.addEventListener('wheel', function (e) {
+        if (document.documentElement.classList.contains('popup-lock')) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('keydown', function (e) {
+        if (!document.documentElement.classList.contains('popup-lock')) return;
+        var tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') e.preventDefault();
+      });
+      var x = document.getElementById('finder-pop-x');
+      if (x) x.addEventListener('click', hide);
+      pop.addEventListener('click', function (e) { if (e.target === pop) hide(); });
+    })();
+  </script>
 
   <script>
     import gsap from 'gsap';
@@ -282,6 +335,9 @@ const {
       if (document.querySelector('canvas[data-world]')) {
         import('../world/mount.js').then((mod) => mod.mountAll());
       }
+      if (document.querySelector('[data-story]')) {
+        import('../world/story.js').then((mod) => mod.mountStory());
+      }
     }
 
     const FINDER_SHEET_WEBHOOK = '';
@@ -291,14 +347,6 @@ const {
       try { localStorage.setItem(popKey, '1'); } catch (err) {}
       if (pop) pop.hidden = true;
     };
-    if (pop && !location.pathname.includes('reading-finder')) {
-      let seen = false;
-      try { seen = localStorage.getItem(popKey) === '1'; } catch (err) {}
-      if (!seen) setTimeout(() => { pop.hidden = false; }, 12000);
-    }
-    const popX = document.getElementById('finder-pop-x');
-    if (popX) popX.addEventListener('click', hidePop);
-    if (pop) pop.addEventListener('click', (e) => { if (e.target === pop) hidePop(); });
     const popForm = document.getElementById('finder-pop-form');
     if (popForm) {
       popForm.addEventListener('submit', (e) => {
@@ -332,7 +380,8 @@ const {
             }).catch(() => {});
           } catch (err) {}
         }
-        hidePop();
+        if (window.__irgPopupDone) window.__irgPopupDone();
+        else hidePop();
         location.href = '/reading-finder/';
       });
     }

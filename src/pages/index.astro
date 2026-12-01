@@ -28,9 +28,17 @@ const latestUrl = latestId
 
   <div class="film" id="top">
     <div class="film-view">
-      <canvas data-world="film" aria-hidden="true"></canvas>
+      <div class="story-frames" data-story>
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <figure class="story-frame" data-story-frame={n - 1} data-scene={n}>
+            <div class="story-inner">
+              <img class="story-fallback" src={`/assets/story/scene-${n}.svg`} alt="" width="1200" height="800" loading={n === 1 ? 'eager' : 'lazy'} />
+            </div>
+          </figure>
+        ))}
+      </div>
 
-      <article class="beat" data-beat="0">
+      <article class="beat is-on" data-beat="0">
         <div class="beat-copy">
           <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
           <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>

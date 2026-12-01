@@ -551,26 +551,62 @@ a.card:hover{border-color:var(--seal);}
 .beat-still{width:min(36rem,92%);margin:var(--f3) 0 0 clamp(1.25rem,8vw,10vw);border-radius:0.4rem;max-height:22rem;object-fit:cover;}
 .plan-lines,.choice-lines{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.8rem;}
 .plan-lines a,.choice-lines a{color:var(--seal);}
-html.film-motion .film{height:640vh;}
-html.film-motion .film-view{position:sticky;top:0;height:100svh;overflow:hidden;background:#f7f4ef;}
+html.film-motion .film{height:720vh;height:720dvh;}
+html.film-motion .film-view{
+  position:sticky;
+  top:var(--header-h);
+  height:calc(100svh - var(--header-h));
+  height:calc(100dvh - var(--header-h));
+  overflow:hidden;
+  background:#f7f4ef;
+}
+.story-frames{position:relative;height:42dvh;}
+.story-frame{margin:0;height:100%;}
+.story-frame:not(:first-child){display:none;}
+.story-inner{position:relative;height:100%;}
+.story-inner img,.story-svg,.reveal-svg{width:100%;height:100%;object-fit:contain;display:block;}
+.story-fallback[hidden]{display:none !important;}
+.story-photo{position:absolute;inset:0;opacity:0;}
+.story-photo.is-ready{opacity:1;}
+html.film-motion .story-frames{
+  position:absolute;left:0;right:0;top:0;height:54%;z-index:0;pointer-events:none;overflow:hidden;
+}
+html.film-motion .story-frame{
+  display:block;position:absolute;inset:0;opacity:0;visibility:hidden;
+}
+html.film-motion .story-frame:first-child{opacity:1;visibility:visible;}
+html.film-motion .story-inner{height:100%;transform-origin:center center;}
 html.film-motion .film canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0;}
-html.film-motion .beat{position:absolute;inset:0;min-height:0;padding:0;opacity:0;}
-html.film-motion .beat[data-beat="0"]{opacity:1;}
+html.film-motion .beat{
+  position:absolute;inset:0;min-height:0;padding:0.75rem 0;
+  display:flex;align-items:center;
+  opacity:0;visibility:hidden;pointer-events:none;
+}
+html.film-motion .beat.is-on{opacity:1;visibility:visible;pointer-events:auto;}
 html.film-motion .beat-copy{
-  width:min(34rem,86vw);
-  margin-left:clamp(1.25rem,7vw,9vw);
-  margin-top:calc(var(--header-h) + 0.5rem);
+  width:min(32rem,46vw);
+  margin:0 0 0 clamp(1.25rem,7vw,9vw);
   padding:1.15rem 1.3rem 1.25rem;
-  background:rgba(255,255,255,.94);
+  background:#fff;
   border-radius:0.4rem;
-  max-height:calc(100svh - var(--header-h) - 1.5rem);
+  box-shadow:0 0.7rem 1.6rem -0.9rem rgba(43,43,43,.4);
+  max-height:calc(100dvh - var(--header-h) - 1.4rem);
   overflow:auto;
+  -webkit-overflow-scrolling:touch;
 }
 html.film-motion .beat-still{display:none;}
-html.film-motion .beat [data-line]{transition:opacity .45s var(--ease),transform .45s var(--ease);}
-html.film-motion .beat[data-beat="0"] [data-line]{opacity:1;transform:none;}
+html.film-motion .beat [data-line]{opacity:1;transform:none;transition:none;}
+@media(min-width:52.01rem){
+  html.film-motion .story-frames{left:36%;height:100%;}
+}
 @media(max-width:52rem){
-  html.film-motion .film{height:460vh;}
+  html.film-motion .film{height:860vh;height:860dvh;}
+  html.film-motion .beat{align-items:flex-end;padding:0.7rem;}
+  html.film-motion .beat-copy{
+    width:100%;
+    margin:0;
+    max-height:44dvh;
+  }
 }
 
 .stage{position:relative;height:clamp(16rem,48vw,32rem);margin-top:var(--f3);touch-action:none;}
@@ -592,7 +628,8 @@ html.film-motion .beat[data-beat="0"] [data-line]{opacity:1;transform:none;}
 [data-fx="parallax"] img{transition:transform .45s var(--ease);}
 [data-fx="portraits"] .board-photo,[data-fx="portraits"] .host img{transition:transform .45s var(--ease);transform-style:preserve-3d;}
 body.leaving main{transform:perspective(80rem) rotateX(12deg) translateY(-4vh) scale(.96);opacity:0;transform-origin:center top;transition:transform .38s var(--ease),opacity .38s var(--ease);}
-.finder-pop{position:fixed;inset:0;z-index:80;background:rgba(43,43,43,.46);display:grid;place-items:center;padding:1.25rem;}
+html.popup-lock,html.popup-lock body{overflow:hidden;touch-action:none;overscroll-behavior:none;}
+.finder-pop{position:fixed;inset:0;z-index:200;background:rgba(43,43,43,.46);display:grid;place-items:center;padding:1.25rem;height:100dvh;}
 .finder-pop[hidden]{display:none;}
 .finder-pop-card{background:#fff;color:#2b2b2b;width:min(28rem,100%);padding:1.4rem 1.3rem 1.2rem;border-radius:0.4rem;position:relative;}
 .finder-pop-x{position:absolute;top:0.45rem;right:0.55rem;background:none;border:0;cursor:pointer;font:inherit;color:#2b2b2b;}

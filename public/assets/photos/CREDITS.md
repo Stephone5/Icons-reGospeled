@@ -31,3 +31,5 @@ Ministry photographs already on the site (`jeremy.jpg`, `stephen-thor.jpg`, `ste
   - https://pixabay.com/photos/marble-texture-white-pattern-2362267/
 
 Licenses: [Pixabay Content License](https://pixabay.com/service/license-summary/) and [Pexels License](https://www.pexels.com/license/).
+
+The home story drawings are credited in `public/assets/story/CREDITS.md`. Stephen approved those generated scenes.

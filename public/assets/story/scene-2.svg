@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#f7f4ef"/>
+  <path data-live="sway" d="M80 640 C 280 600, 520 680, 760 620 C 920 590, 1040 650, 1120 630" fill="none" stroke="#2B2B2B" stroke-width="8" stroke-linecap="round"/>
+  <path data-live="flame" d="M120 180 C 200 120, 280 220, 360 160" fill="none" stroke="#2B2B2B" stroke-width="6" stroke-linecap="round"/>
+</svg>
