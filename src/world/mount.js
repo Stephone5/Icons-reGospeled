@@ -278,81 +278,81 @@ function mountStudio(canvas, build) {
   };
 }
 
+function makeFigure() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 1 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.55, 3, 6), mat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), mat);
+  head.position.y = 0.5;
+  g.add(body, head);
+  return g;
+}
+
 function mountFilm(canvas) {
   const phone = PHONE();
   const renderer = rendererFor(canvas);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf7f4ef);
-  scene.fog = new THREE.Fog(0xf7f4ef, 8, phone ? 28 : 42);
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
-  lights(scene, phone);
+  scene.background = new THREE.Color(0x1a1816);
+  scene.fog = new THREE.FogExp2(0x1a1816, 0.08);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
+  scene.add(new THREE.AmbientLight(0x2b241c, 0.25));
+  const fire = new THREE.PointLight(0xf05020, 8, 14, 2);
+  fire.position.set(0, 1.6, -6);
+  scene.add(fire);
+  const sun = new THREE.DirectionalLight(0xfff6ea, 0);
+  sun.position.set(0, 8, -12);
+  scene.add(sun);
+
+  const wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 8),
+    new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.95 })
+  );
+  wall.position.set(0, 2, -8);
+  scene.add(wall);
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(16, 70),
-    new THREE.MeshStandardMaterial({ color: 0xf4f1ec, roughness: 0.9 })
+    new THREE.PlaneGeometry(14, 22),
+    new THREE.MeshStandardMaterial({ color: 0x241f1c, roughness: 1 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, -1.45, -18);
+  floor.position.set(0, -0.2, -2);
   scene.add(floor);
 
-  const count = phone ? 6 : 12;
-  for (let i = 0; i < count; i++) {
-    const col = makeColumn();
-    const z = -6 - i * 4.4;
-    const side = i % 2 === 0 ? -3.3 : 3.1;
-    col.position.set(side, 0.1, z);
-    col.scale.setScalar(phone ? 0.85 : 1);
-    scene.add(col);
+  const figures = [];
+  const nFig = phone ? 4 : 7;
+  for (let i = 0; i < nFig; i++) {
+    const fig = makeFigure();
+    fig.position.set((i - (nFig - 1) / 2) * 0.7, 0.35, -5.2);
+    fig.lookAt(0, 1.2, -8);
+    scene.add(fig);
+    figures.push(fig);
   }
 
-  const cross = makeCross();
-  cross.position.set(1.85, 0.15, -2.6);
-  scene.add(cross);
-
-  const seal = makeSeal();
-  seal.position.set(2.4, -0.4, -16);
-  seal.scale.setScalar(0.15);
-  scene.add(seal);
-
-  const candles = [-0.45, 0, 0.45].map((x, i) => {
-    const c = makeCandle();
-    c.position.set(x, 0.15, -14 - i * 0.15);
-    scene.add(c);
-    return c;
-  });
-
-  const column = makeColumn();
-  column.position.set(1.5, 0.15, -20);
-  scene.add(column);
-
-  const table = makeTable();
-  table.position.set(0, -0.7, -28);
-  scene.add(table);
-
-  const scroll = makeScroll();
-  scroll.position.set(-0.2, 0.2, -34);
-  scene.add(scroll);
-
-  const photoGroup = new THREE.Group();
-  photoGroup.position.set(1.2, 0.2, -40);
-  scene.add(photoGroup);
-  new THREE.TextureLoader().load('/assets/photos/gathering-1.jpg', (tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.2, 1.45),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })
+  const steps = [];
+  const nStep = phone ? 6 : 9;
+  for (let i = 0; i < nStep; i++) {
+    const step = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.18, 0.7),
+      new THREE.MeshStandardMaterial({ color: 0x3a342e, roughness: 0.9 })
     );
-    photoGroup.add(plane);
-  });
+    step.position.set(0, i * 0.28, -1.2 - i * 0.85);
+    scene.add(step);
+    steps.push(step);
+  }
+
+  const mouth = new THREE.Mesh(
+    new THREE.CircleGeometry(2.4, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff8f0 })
+  );
+  mouth.position.set(0, 4.2, -9.2);
+  scene.add(mouth);
 
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.55, 6.2),
-    new THREE.Vector3(0.35, 0.45, 1.4),
-    new THREE.Vector3(-0.8, 0.35, -6.5),
-    new THREE.Vector3(0.2, 0.5, -13.5),
-    new THREE.Vector3(0.8, 0.4, -19.5),
-    new THREE.Vector3(0, 0.7, -26.5),
-    new THREE.Vector3(-0.3, 0.45, -33.2),
-    new THREE.Vector3(0.4, 0.8, -39.5),
+    new THREE.Vector3(0.15, 0.7, 3.4),
+    new THREE.Vector3(0.05, 0.85, 1.2),
+    new THREE.Vector3(-0.1, 1.3, -0.6),
+    new THREE.Vector3(0, 2.1, -2.6),
+    new THREE.Vector3(0.1, 3.2, -4.8),
+    new THREE.Vector3(0, 4.4, -7.2),
   ]);
   const look = new THREE.Vector3();
   const pointer = { x: 0, y: 0 };
@@ -360,26 +360,18 @@ function mountFilm(canvas) {
 
   const setProgress = (p) => {
     progress = p;
-    const fog = 0xf7f4ef;
-    const dark = p > 0.12 && p < 0.3;
-    scene.fog.color.set(dark ? 0x2b2b2b : fog);
-    scene.background.set(dark ? 0x3a3330 : fog);
-    const wake = Math.min(1, p / 0.1);
-    cross.userData.glow.intensity = 1.5 + wake * 8;
-    cross.userData.mat.emissiveIntensity = 0.08 + wake * 0.7;
-    const split = THREE.MathUtils.smoothstep(p, 0.14, 0.32);
-    seal.scale.setScalar(0.15 + split * 0.95);
-    seal.position.set(2.4 - split * 3.2, -0.4 + split * 0.35, -16 + split * 7);
-    seal.userData.left.position.x = -split * 0.42;
-    seal.userData.right.position.x = split * 0.42;
-    seal.userData.left.rotation.z = split * 0.4;
-    seal.userData.right.rotation.z = -split * 0.4;
-    seal.userData.disc.position.y = split * 0.3;
-    const flame = THREE.MathUtils.smoothstep(p, 0.3, 0.46);
-    candles.forEach((c) => { c.userData.light.intensity = 0.3 + flame * 2.4; });
-    const open = THREE.MathUtils.smoothstep(p, 0.7, 0.86);
-    scroll.userData.paper.scale.x = 0.35 + open * 0.9;
-    scroll.userData.rodB.position.x = 0.2 + open * 0.7;
+    const climb = THREE.MathUtils.smoothstep(p, 0.08, 0.92);
+    const dark = new THREE.Color(0x1a1816);
+    const light = new THREE.Color(0xf7f4ef);
+    scene.background.copy(dark).lerp(light, climb);
+    scene.fog.color.copy(scene.background);
+    scene.fog.density = 0.09 - climb * 0.06;
+    fire.intensity = 9 * (1 - climb * 0.85);
+    sun.intensity = climb * 2.4;
+    mouth.material.color.set(climb > 0.55 ? 0xffffff : 0xf0d2b0);
+    figures.forEach((fig, i) => {
+      fig.position.y = 0.35 + Math.sin(progress * 6 + i) * 0.02;
+    });
   };
 
   const onMove = (e) => {
@@ -440,10 +432,8 @@ function mountFilm(canvas) {
     camera.position.x += pointer.x * 0.35;
     camera.position.y += -pointer.y * 0.18;
     camera.lookAt(look);
-    cross.rotation.y = pointer.x * 0.45 + Math.sin(s * 0.6) * 0.08;
-    cross.rotation.x = pointer.y * 0.12;
-    candles.forEach((c) => {
-      if (c.userData.flame) c.userData.flame.scale.y = 1.45 + Math.sin(s * 8 + c.position.x) * 0.3;
+    figures.forEach((fig, i) => {
+      fig.rotation.y += Math.sin(s * 0.4 + i) * 0.002;
     });
     renderer.render(scene, camera);
   });
@@ -509,7 +499,13 @@ const builders = {
     root.add(col, seal);
   },
   embers(root) {
-    root.add(makeCross());
+    const flame = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf05020 })
+    );
+    flame.scale.set(0.7, 1.4, 0.7);
+    const glow = new THREE.PointLight(0xf05020, 3, 6, 2);
+    root.add(flame, glow);
     const positions = new Float32Array(180 * 3);
     for (let i = 0; i < 180; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 3;

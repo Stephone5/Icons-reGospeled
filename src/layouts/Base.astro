@@ -37,13 +37,25 @@ const {
 <body>
   <div class="scroll-progress" aria-hidden="true"><i></i></div>
   <div class="aurora" aria-hidden="true"></div>
-  <img class="ambient-cross" src="/assets/logo-icon-color.webp" alt="" width="895" height="599">
   <Header />
   <main>
     <slot />
   </main>
   <Footer />
   <slot name="after-footer" />
+
+  <div class="finder-pop" id="finder-pop" hidden>
+    <div class="finder-pop-card" role="dialog" aria-modal="true" aria-labelledby="finder-pop-title">
+      <button type="button" class="finder-pop-x" id="finder-pop-x">Close</button>
+      <p id="finder-pop-title" class="finder-pop-title">Find your book</p>
+      <p>Three questions, two books chosen for where you are, and a curated library of 60+ more.</p>
+      <form class="signup" id="finder-pop-form">
+        <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+        <button class="btn btn-seal" type="submit">Find your book</button>
+      </form>
+      <p class="fine">Your next book, occasional letters, and no noise. Unsubscribe anytime.</p>
+    </div>
+  </div>
 
   <script>
     import gsap from 'gsap';
@@ -173,6 +185,7 @@ const {
 
     const KIT = 'https://app.kit.com/forms/9754678/subscriptions';
     document.querySelectorAll('form.signup').forEach((f) => {
+      if (f.id === 'finder-pop-form') return;
       const input = f.querySelector('input[type=email]');
       const msg =
         (f.parentNode && f.parentNode.querySelector('.form-msg')) ||
@@ -269,6 +282,59 @@ const {
       if (document.querySelector('canvas[data-world]')) {
         import('../world/mount.js').then((mod) => mod.mountAll());
       }
+    }
+
+    const FINDER_SHEET_WEBHOOK = '';
+    const pop = document.getElementById('finder-pop');
+    const popKey = 'irg-finder-pop-dismissed';
+    const hidePop = () => {
+      try { localStorage.setItem(popKey, '1'); } catch (err) {}
+      if (pop) pop.hidden = true;
+    };
+    if (pop && !location.pathname.includes('reading-finder')) {
+      let seen = false;
+      try { seen = localStorage.getItem(popKey) === '1'; } catch (err) {}
+      if (!seen) setTimeout(() => { pop.hidden = false; }, 12000);
+    }
+    const popX = document.getElementById('finder-pop-x');
+    if (popX) popX.addEventListener('click', hidePop);
+    if (pop) pop.addEventListener('click', (e) => { if (e.target === pop) hidePop(); });
+    const popForm = document.getElementById('finder-pop-form');
+    if (popForm) {
+      popForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const input = popForm.querySelector('input[type=email]');
+        const v = (input && input.value || '').trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return;
+        try {
+          fetch(KIT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'email_address=' + encodeURIComponent(v),
+          }).catch(() => {});
+        } catch (err) {}
+        if (FINDER_SHEET_WEBHOOK) {
+          try {
+            fetch(FINDER_SHEET_WEBHOOK, {
+              method: 'POST',
+              mode: 'no-cors',
+              keepalive: true,
+              headers: { 'Content-Type': 'text/plain' },
+              body: JSON.stringify({
+                email: v,
+                answers: null,
+                books: [],
+                timestamp: new Date().toISOString(),
+                page: location.pathname,
+                source: 'popup',
+              }),
+            }).catch(() => {});
+          } catch (err) {}
+        }
+        hidePop();
+        location.href = '/reading-finder/';
+      });
     }
   </script>
 </body>
