@@ -550,7 +550,10 @@ a.card:hover{border-color:var(--seal);}
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;object-position:center center;
 }
-.story-bg .story-poster{display:none;}
+.story-bg .story-poster{display:block;}
+.story-bg video{visibility:hidden;}
+.story-bg.is-ready video{visibility:visible;}
+.story-bg.is-ready .story-poster{display:none;}
 @media(max-width:45rem) and (orientation:portrait){
   .story-bg video,.story-bg .story-poster{object-position:55% center;}
 }
@@ -592,6 +595,16 @@ html.film-motion .beat [data-line]{opacity:1;transform:none;transition:none;}
     padding-bottom:clamp(0.8rem,3vh,1.4rem);
   }
   .beat-copy{width:calc(100% - 1.4rem);}
+  .beat[data-beat="0"] .beat-copy{
+    width:min(78%, 20rem);
+    padding:0.7rem 0.85rem 0.8rem;
+  }
+  .beat[data-beat="0"] h1.stitle{
+    font-size:clamp(1.35rem, 5.6vw, 1.85rem);
+    line-height:1.08;
+    margin-bottom:0.35em;
+  }
+  .beat[data-beat="0"] .lead{font-size:clamp(0.9rem, 3.4vw, 1.05rem);}
 }
 
 .stage{position:relative;height:clamp(16rem,48vw,32rem);margin-top:var(--f3);touch-action:none;}
