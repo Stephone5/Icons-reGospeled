@@ -26,18 +26,15 @@ const latestUrl = latestId
 ---
 <Base cinematic title="Icons reGospeled, a gospel that heals">
 
+  <div class="story-bg" aria-hidden="true">
+    <img class="story-poster" src="/assets/story/story-proof-poster.jpg" alt="">
+    <video class="story-video" data-story-video muted playsinline preload="auto" poster="/assets/story/story-proof-poster.jpg">
+      <source src="/assets/story/story-proof.mp4" type="video/mp4">
+    </video>
+  </div>
+
   <div class="film" id="top">
     <div class="film-view">
-      <div class="story-frames" data-story>
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-          <figure class="story-frame" data-story-frame={n - 1} data-scene={n}>
-            <div class="story-inner">
-              <img class="story-fallback" src={`/assets/story/scene-${n}.svg`} alt="" width="1200" height="800" loading={n === 1 ? 'eager' : 'lazy'} />
-            </div>
-          </figure>
-        ))}
-      </div>
-
       <article class="beat is-on" data-beat="0">
         <div class="beat-copy">
           <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
