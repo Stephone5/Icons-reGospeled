@@ -1,9 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+
+// Photographs: public/assets/photos/CREDITS.md and public/assets/pixabay/CREDITS.md
 
 const CHANNEL_ID = 'UCvNaXQd1dsCEpZyagTL9URQ';
 const HANDLE = 'LessHeresyThanExpected';
+
+function cleanTitle(raw) {
+  if (!raw) return '';
+  return raw
+    .replace(/<!\[CDATA\[|\]\]>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .trim();
+}
+
 let latestId = null;
+let latestTitle = '';
 try {
   const shorts = new Set();
   try {
@@ -16,115 +33,448 @@ try {
   const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`);
   if (res.ok) {
     const xml = await res.text();
-    const ids = (xml.match(/<yt:videoId>[^<]+<\/yt:videoId>/g) || []).map((m) => m.replace(/<\/?yt:videoId>/g, ''));
-    latestId = ids.find((id) => !shorts.has(id)) || ids[0] || null;
+    const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1]);
+    let fallbackId = null;
+    let fallbackTitle = '';
+    for (const entry of entries) {
+      const id = (entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1];
+      if (!id) continue;
+      const title = cleanTitle((entry.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
+      if (!fallbackId) {
+        fallbackId = id;
+        fallbackTitle = title;
+      }
+      if (!shorts.has(id)) {
+        latestId = id;
+        latestTitle = title;
+        break;
+      }
+    }
+    if (!latestId && fallbackId) {
+      latestId = fallbackId;
+      latestTitle = fallbackTitle;
+    }
   }
 } catch (e) {}
+
+const latestThumb = latestId ? `https://i.ytimg.com/vi/${latestId}/hqdefault.jpg` : null;
 const latestUrl = latestId
   ? `https://www.youtube.com/watch?v=${latestId}`
   : 'https://www.youtube.com/@LessHeresyThanExpected/videos';
+
+const fathers = [
+  'Irenaeus of Lyons',
+  'Athanasius',
+  'Basil the Great',
+  'Gregory of Nyssa',
+  'Gregory Nazianzen',
+  'Maximus the Confessor',
+  'John Chrysostom',
+  'Origen',
+];
+
+const voices = [
+  '"an answer to my many prayers." (@joa...)',
+  '"the authentic humility and tenderness in how this was all hosted." (@cor...)',
+  '"So stoked to come across your channel." (@cor...)',
+  '"Totally changed my view on the Bible." (@pau...)',
+  '"More crucial than this, one cannot get!" (@Mar...)',
+  '"Excellent synopsis of the doctrine of UR. I hope this video gets a wide circulation." (@war...)',
+];
 ---
-<Base cinematic title="Icons reGospeled, a gospel that heals">
+<Base home title="Icons reGospeled, a gospel that heals">
 
-  <div class="story-bg" aria-hidden="true">
-    <img class="story-poster" src="/assets/story/story-proof-poster.jpg" alt="">
-    <video class="story-video" data-story-video data-src="/assets/story/story-proof.mp4" muted playsinline preload="auto" poster="/assets/story/story-proof-poster.jpg"></video>
-  </div>
+  <div class="home" id="top">
 
-  <div class="film" id="top">
-    <div class="film-view">
-      <article class="beat is-on" data-beat="0">
-        <div class="beat-copy">
-          <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
-          <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>
-          <div class="cta-row">
-            <a class="btn btn-seal" href="/community/">Get connected today</a>
-            <a class="btn btn-ghost" href="/reading-finder/">Find your book</a>
+    <section class="home-hero">
+      <div class="home-hero-copy">
+        <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
+        <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ.</p>
+        <div class="cta-row">
+          <a class="btn btn-seal" href="/community/">Get connected today</a>
+          <a class="btn btn-ghost" href="/reading-finder/">Find your book</a>
+        </div>
+      </div>
+      <figure class="home-hero-photo">
+        <Photo
+          name="01-retreat-group-staircase"
+          alt="Men from a retreat gathered by a wooden staircase in a cabin, some seated on the floor, all facing the camera"
+          width={2000}
+          height={1500}
+          widths={[640, 1024, 1600, 2000]}
+          sizes="(max-width: 64rem) 100vw, 38vw"
+          loading="eager"
+          fetchpriority="high"
+          imgClass="pos-group"
+        />
+      </figure>
+    </section>
+
+    <section class="stakes" aria-labelledby="stakes-title">
+      <div class="stakes-thread" aria-hidden="true"></div>
+      <article class="stake">
+        <div class="stake-inner">
+          <h2 class="stitle" id="stakes-title">If this is you</h2>
+          <p>There's a lot of people that go about asking the right questions in the wrong environment.</p>
+        </div>
+      </article>
+      <article class="stake">
+        <div class="stake-inner">
+          <p>We start deconstructing and then we never end up reconstructing.</p>
+        </div>
+      </article>
+      <article class="stake">
+        <div class="stake-inner">
+          <p>Most of us were handed a Western evangelical script: you're a sinner at the core, God only tolerates you for Jesus' sake, and you perform your way into belonging.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <div class="mosaic-row">
+        <Photo
+          folder="pixabay"
+          name="06-byzantine-christ-mosaic"
+          alt="A weathered gold and blue mosaic of Christ, one hand raised, a book in the other"
+          width={1280}
+          height={854}
+          widths={[640, 1024, 1280]}
+          sizes="(max-width: 40rem) 100vw, 50vw"
+        />
+        <Photo
+          folder="pixabay"
+          name="09-gold-apse-mosaic"
+          alt="A golden apse mosaic of Christ enthroned among saints, with sheep along the band below"
+          width={1280}
+          height={985}
+          widths={[640, 1024, 1280]}
+          sizes="(max-width: 40rem) 100vw, 50vw"
+        />
+      </div>
+      <div class="wrap guide-copy" data-reveal>
+        <h2 class="stitle" id="guide-title">You're not crazy for wanting more</h2>
+        <div class="voice-row">
+          <button type="button" class="voice-nav prev" aria-label="Previous comments">
+            <span class="icon icon-left" aria-hidden="true"></span>
+          </button>
+          <div class="voice-scroller" tabindex="0">
+            {voices.map((line) => <blockquote class="voice">{line}</blockquote>)}
+          </div>
+          <button type="button" class="voice-nav next" aria-label="Next comments">
+            <span class="icon icon-right" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="ancients">We read with the ancients. Nearly 40 years of ministry experience. A registered 501(c)(3) Pennsylvania nonprofit.</p>
+      </div>
+      <div class="fathers-band">
+        <div class="fathers-photo">
+          <Photo
+            folder="pixabay"
+            name="14-library-hall-statue"
+            alt="A long library hall with tall bookshelves, a painted ceiling, and a statue on a pedestal"
+            width={1280}
+            height={853}
+            widths={[640, 1024, 1280]}
+            sizes="100vw"
+            imgClass="fathers-img"
+            parallax="0.94"
+          />
+        </div>
+        <div class="fathers-marquee">
+          <div class="fathers-track">
+            <p class="fathers-names">
+              {fathers.map((name) => <span>{name}</span>)}
+            </p>
+            <p class="fathers-names" aria-hidden="true">
+              {fathers.map((name) => <span>{name}</span>)}
+            </p>
           </div>
         </div>
-      </article>
+      </div>
+    </section>
 
-      <article class="beat" data-beat="1">
-        <div class="beat-copy">
-          <h2>If this is you</h2>
-          <p data-line>There's a lot of people that go about asking the right questions in the wrong environment.</p>
-          <p data-line>We start deconstructing and then we never end up reconstructing.</p>
-          <p data-line>Most of us were handed a Western evangelical script: you're a sinner at the core, God only tolerates you for Jesus' sake, and you perform your way into belonging.</p>
-        </div>
-      </article>
+    <section id="begin" aria-labelledby="begin-title">
+      <div class="wrap">
+        <h2 class="stitle" id="begin-title">Ways to begin</h2>
+        <ol class="plan-grid" data-reveal data-reveal-kids>
+          <li>
+            <a class="plan-card" href="/podcast/">
+              <Photo
+                folder="pixabay"
+                name="03-open-antique-bible"
+                alt="An open antique Bible on a pale cloth"
+                width={1280}
+                height={775}
+                widths={[640, 1024, 1280]}
+                sizes="(max-width: 48rem) 100vw, 30vw"
+              />
+              <div class="plan-body">
+                <span class="num">1</span>
+                <p><strong>Less Heresy Than Expected and Strengthened by Grace.</strong> Warm, witty, theologically serious conversation, and theological reflection you can read free.</p>
+                <span class="go">Watch on YouTube</span>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a class="plan-card" href="/reading-finder/">
+              <Photo
+                folder="pixabay"
+                name="14-library-hall-statue"
+                alt="A long library hall with tall bookshelves, a painted ceiling, and a statue on a pedestal"
+                width={1280}
+                height={853}
+                widths={[640, 1024, 1280]}
+                sizes="(max-width: 48rem) 100vw, 30vw"
+                imgClass="pos-library"
+              />
+              <div class="plan-body">
+                <span class="num">2</span>
+                <p><strong>The Book Finder.</strong> Three questions, two books chosen for where you are, and a curated library of 60+ more.</p>
+                <span class="go">Find your book</span>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a class="plan-card" href="/community/">
+              <Photo
+                name="13-patio-gathering-bunting"
+                alt="Friends seated along a patio table under blue and white bunting"
+                width={1500}
+                height={2000}
+                widths={[640, 1024, 1500]}
+                sizes="(max-width: 48rem) 100vw, 30vw"
+                imgClass="pos-people"
+              />
+              <div class="plan-body">
+                <span class="num">3</span>
+                <p><strong>Come to the table.</strong> Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</p>
+                <span class="go">Get connected today</span>
+              </div>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
 
-      <article class="beat" data-beat="2">
-        <div class="beat-copy">
-          <h2>The Whole Person</h2>
-          <p data-line>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
-          <ul class="choice-lines">
-            <li data-line><strong>Dialogue groups.</strong> Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</li>
-            <li data-line><strong>Awareness practices.</strong> Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</li>
-            <li data-line><strong>Outreach.</strong> Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</li>
-          </ul>
-        </div>
-      </article>
+    <section class="invite" data-reveal>
+      <div class="wrap">
+        <a class="btn btn-seal" href="/community/">Get connected today</a>
+      </div>
+    </section>
 
-      <article class="beat" data-beat="3">
-        <div class="beat-copy">
-          <h2>You're not crazy for wanting more</h2>
-          <ul class="choice-lines">
-            <li data-line>"an answer to my many prayers." (@joa...)</li>
-            <li data-line>"the authentic humility and tenderness in how this was all hosted." (@cor...)</li>
-            <li data-line>"So stoked to come across your channel." (@cor...)</li>
-            <li data-line>"Totally changed my view on the Bible." (@pau...)</li>
-            <li data-line>"More crucial than this, one cannot get!" (@Mar...)</li>
-            <li data-line>"Excellent synopsis of the doctrine of UR. I hope this video gets a wide circulation." (@war...)</li>
-          </ul>
-          <p class="fine" data-line>We read with the ancients. Nearly 40 years of ministry experience. A registered 501(c)(3) Pennsylvania nonprofit.</p>
-        </div>
-      </article>
-
-      <article class="beat" data-beat="4">
-        <div class="beat-copy">
-          <h2>Ways to begin</h2>
-          <ol class="plan-lines">
-            <li data-line><strong>1. Less Heresy Than Expected and Strengthened by Grace.</strong> Warm, witty, theologically serious conversation, and theological reflection you can read free. <a href="/podcast/">Watch on YouTube</a></li>
-            <li data-line><strong>2. The Book Finder.</strong> Three questions, two books chosen for where you are, and a curated library of 60+ more. <a href="/reading-finder/">Find your book</a></li>
-            <li data-line><strong>3. Come to the table.</strong> Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group. <a href="/community/">Get connected today</a></li>
-          </ol>
-        </div>
-      </article>
-
-      <article class="beat" data-beat="5">
-        <div class="beat-copy">
-          <h2>You are already beloved</h2>
+    <section class="beloved" aria-labelledby="beloved-title">
+      <div class="wrap beloved-grid" data-reveal>
+        <div>
+          <h2 class="stitle" id="beloved-title">You are already beloved</h2>
           <p>You sense faith should be deeper, kinder, and more honest than what you've often been given. But a lot of people go about asking the right questions in the wrong environment. They pull on a loose thread, and because no one taught them how to read the early church or weave it back together, they start deconstructing and never end up reconstructing. You're not crazy for wanting more. Icons reGospeled works at the intersection of ancient theology, modern psychology, and relational presence, and we read with the ancients. Here's how to begin: listen to Less Heresy Than Expected and read Strengthened by Grace, find your book with the free Book Finder, then come to the table at one of our gatherings. Get connected today. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
         </div>
-      </article>
+        <Photo
+          folder="pixabay"
+          name="08-sunrise-path-walker"
+          alt="A person walking a dirt path through green fields toward a bright, hazy sun"
+          width={1280}
+          height={754}
+          widths={[640, 1024, 1280]}
+          sizes="(max-width: 64rem) 100vw, 38vw"
+        />
+      </div>
+    </section>
 
-      <article class="beat" data-beat="6">
-        <div class="beat-copy">
-          <h2>Watch the latest episode</h2>
-          <p data-line>Deeper, freer, more honest Christian conversation, with warmth, wit, and theological depth.</p>
-          <div class="cta-row">
-            <a class="btn btn-seal" href={latestUrl}>Watch on YouTube</a>
+    <section class="latest" aria-labelledby="latest-title">
+      <div class="wrap" data-reveal>
+        <h2 class="stitle" id="latest-title">Watch the latest episode</h2>
+        <p>Deeper, freer, more honest Christian conversation, with warmth, wit, and theological depth.</p>
+        <a class="episode" href={latestUrl}>
+          {latestThumb && (
+            <img src={latestThumb} alt={latestTitle || 'Latest episode on YouTube'} width="480" height="360" loading="lazy" decoding="async" />
+          )}
+          <span class="btn btn-seal">Watch on YouTube</span>
+        </a>
+      </div>
+    </section>
+
+    <figure class="seal-break">
+      <Photo
+        folder="pixabay"
+        name="13-oxblood-wax-seal"
+        alt="An oxblood wax seal on pale paper, the stamp resting beside it"
+        width={1280}
+        height={853}
+        widths={[640, 1024, 1280]}
+        sizes="10rem"
+      />
+    </figure>
+
+    <section class="table-story" id="gatherings" aria-labelledby="table-title">
+      <div class="table-pin">
+        <div class="wrap table-grid">
+          <div class="table-copy">
+            <h2 class="stitle" id="table-title">Come to the table</h2>
+            <div class="table-steps">
+              <article class="table-step is-active" data-step="0">
+                <p><strong>Wings, Whiskey &amp; the Word.</strong> Every other week. Shared meals and honest conversation.</p>
+                <div class="table-photos">
+                  <Photo
+                    name="15-restaurant-booth-friends"
+                    alt="Four friends in a green restaurant booth, sharing a meal and smiling toward the camera"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                  <Photo
+                    name="13-patio-gathering-bunting"
+                    alt="Friends seated along a patio table under blue and white bunting"
+                    width={1500}
+                    height={2000}
+                    widths={[640, 1024, 1500]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                    imgClass="pos-people"
+                  />
+                </div>
+              </article>
+              <article class="table-step" data-step="1">
+                <p><strong>Movies for Humans.</strong> Monthly. A thoughtful film, a meal, and real discussion.</p>
+                <div class="table-photos">
+                  <Photo
+                    folder="pixabay"
+                    name="10-communion-chalices-candles"
+                    alt="Silver communion chalices and two candles on a white linen cloth in daylight"
+                    width={1280}
+                    height={730}
+                    widths={[640, 1024, 1280]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                </div>
+              </article>
+              <article class="table-step" data-step="2">
+                <p><strong>Theology Commons.</strong> Monthly on Zoom. A reading and discussion group on Ultimate Restoration.</p>
+                <div class="table-photos">
+                  <Photo
+                    folder="pixabay"
+                    name="03-open-antique-bible"
+                    alt="An open antique Bible on a pale cloth"
+                    width={1280}
+                    height={775}
+                    widths={[640, 1024, 1280]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                </div>
+              </article>
+              <article class="table-step" data-step="3">
+                <p><strong>Men's Retreat.</strong> Time set apart for worship, rest, and real brotherhood.</p>
+                <Photo
+                  class="tiny-friends"
+                  name="12-retreat-two-friends"
+                  alt="Two men from the retreat smiling at the camera, one with an arm around the other"
+                  width={640}
+                  height={640}
+                  widths={[320, 640]}
+                  sizes="4.5rem"
+                />
+                <div class="table-photos">
+                  <Photo
+                    name="01-retreat-group-staircase"
+                    alt="Men from a retreat gathered by a wooden staircase in a cabin, some seated on the floor, all facing the camera"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                    imgClass="pos-group"
+                  />
+                  <Photo
+                    name="02-retreat-guitars"
+                    alt="Two men playing acoustic guitars in a cabin living room while others listen"
+                    width={1500}
+                    height={2000}
+                    widths={[640, 1024, 1500]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                    imgClass="pos-people"
+                  />
+                  <Photo
+                    name="03-retreat-conversation-circle"
+                    alt="Men seated in a loose circle around a coffee table, talking in a cabin living room"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                  <Photo
+                    name="04-retreat-long-table"
+                    alt="Men gathered along a long cloth-covered table in a wood-paneled cabin"
+                    width={1500}
+                    height={2000}
+                    widths={[640, 1024, 1500]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                    imgClass="pos-people"
+                  />
+                  <Photo
+                    name="06-retreat-camp-cookout"
+                    alt="A group around a camp skillet under an awning, one man holding up a peace sign"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                  <Photo
+                    name="10-retreat-kayaks-river"
+                    alt="Three men in red and orange kayaks on a calm green river"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                  <Photo
+                    name="11-retreat-kayak-paddle"
+                    alt="A man in a blue cap paddling a red kayak, the water reflecting the boat"
+                    width={2000}
+                    height={1500}
+                    widths={[640, 1024, 1600, 2000]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                  />
+                  <Photo
+                    name="09-retreat-whiteboard-love-protects"
+                    alt="A cabin whiteboard that reads LOVE PROTECTS, with a teaching diagram and trees outside the window"
+                    width={1500}
+                    height={2000}
+                    widths={[640, 1024, 1500]}
+                    sizes="(max-width: 64rem) 92vw, 58vw"
+                    imgClass="pos-people"
+                  />
+                </div>
+              </article>
+            </div>
+            <div class="cta-row table-cta">
+              <a class="btn btn-seal" href="/community/">Get connected today</a>
+              <a class="btn btn-ghost" href="/reading-finder/">Find your book</a>
+            </div>
           </div>
         </div>
-        <img class="beat-still" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table">
-      </article>
+      </div>
+    </section>
 
-      <article class="beat" data-beat="7">
-        <div class="beat-copy">
-          <h2>Come to the table</h2>
-          <ul class="choice-lines">
-            <li data-line>Wings, Whiskey &amp; the Word. Every other week. Shared meals and honest conversation.</li>
-            <li data-line>Movies for Humans. Monthly. A thoughtful film, a meal, and real discussion.</li>
-            <li data-line>Theology Commons. Monthly on Zoom. A reading and discussion group on Ultimate Restoration.</li>
-            <li data-line>Men's Retreat. Time set apart for worship, rest, and real brotherhood.</li>
-          </ul>
-          <div class="cta-row">
-            <a class="btn btn-seal" href="/community/">Get connected today</a>
-            <a class="btn btn-ghost" href="/reading-finder/">Find your book</a>
-          </div>
-        </div>
-      </article>
-    </div>
+    <section class="whole" aria-labelledby="whole-title">
+      <div class="wrap" data-reveal>
+        <h2 class="stitle" id="whole-title">The Whole Person</h2>
+        <p>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
+        <ul class="value-stack">
+          <li>
+            <h3>Dialogue groups</h3>
+            <p>Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p>
+          </li>
+          <li>
+            <h3>Awareness practices</h3>
+            <p>Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p>
+          </li>
+          <li>
+            <h3>Outreach</h3>
+            <p>Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <a class="phone-cta is-hidden" href="/community/">Get connected today</a>
   </div>
 
   <a class="to-top" slot="after-footer" href="#top" aria-label="Back to top">
@@ -149,6 +499,162 @@ const latestUrl = latestId
         const top = document.getElementById('top-heading');
         if (top) top.focus({ preventScroll: true });
       });
+    }
+  </script>
+
+  <script>
+    import gsap from 'gsap';
+    import ScrollTrigger from 'gsap/ScrollTrigger';
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const scroller = document.querySelector('.voice-scroller');
+    if (scroller) {
+      const step = () => {
+        const card = scroller.querySelector('.voice');
+        return (card ? card.getBoundingClientRect().width : scroller.clientWidth * 0.8) + 16;
+      };
+      document.querySelector('.voice-nav.next')?.addEventListener('click', () => {
+        scroller.scrollBy({ left: step(), behavior: reduce ? 'auto' : 'smooth' });
+      });
+      document.querySelector('.voice-nav.prev')?.addEventListener('click', () => {
+        scroller.scrollBy({ left: -step(), behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+
+    const bar = document.querySelector('.phone-cta');
+    const heroCta = document.querySelector('.home-hero .cta-row');
+    if (bar && heroCta && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([en]) => {
+        bar.classList.toggle('is-hidden', en.isIntersecting);
+      }, { threshold: 0.2 });
+      io.observe(heroCta);
+    } else if (bar) {
+      bar.classList.remove('is-hidden');
+    }
+
+    const pin = document.querySelector('.table-pin');
+    const steps = pin ? [...pin.querySelectorAll('.table-step')] : [];
+    if (!reduce && pin && steps.length) {
+      gsap.registerPlugin(ScrollTrigger);
+
+      gsap.utils.toArray('[data-reveal]').forEach((el) => {
+        const targets = el.hasAttribute('data-reveal-kids') ? [...el.children] : [el];
+        gsap.from(targets, {
+          y: '0.8rem',
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power2.out',
+          stagger: 0.08,
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 88%',
+            toggleActions: 'play none none none',
+          },
+        });
+      });
+
+      const thread = document.querySelector('.stakes-thread');
+      if (thread) {
+        gsap.fromTo(thread, { scaleY: 0 }, {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.stakes',
+            start: 'top 75%',
+            end: 'bottom 70%',
+            scrub: 0.4,
+          },
+        });
+      }
+
+      const groups = steps.map((step) => [...step.querySelectorAll(':scope > .table-photos picture')]);
+      const stage = document.createElement('div');
+      stage.className = 'table-stage';
+      stage.setAttribute('aria-hidden', 'true');
+      groups.forEach((pics, i) => {
+        pics.forEach((pic) => {
+          pic.dataset.step = String(i);
+          stage.appendChild(pic);
+        });
+      });
+      const grid = pin.querySelector('.table-grid');
+      if (grid) grid.appendChild(stage);
+      pin.classList.add('is-motion');
+
+      const weights = groups.map((pics) => Math.max(0.85, pics.length * 0.45));
+      const total = weights.reduce((sum, n) => sum + n, 0);
+      let cursor = 0;
+      const ranges = weights.map((n) => {
+        const start = cursor;
+        cursor += n;
+        return [start, cursor];
+      });
+
+      const flat = groups.flat();
+      gsap.set(flat, { opacity: 0 });
+      gsap.set(steps, { opacity: 0 });
+      if (flat[0]) gsap.set(flat[0], { opacity: 1 });
+      gsap.set(steps[0], { opacity: 1 });
+
+      const activate = (idx) => {
+        steps.forEach((step, i) => {
+          const on = i === idx;
+          step.classList.toggle('is-active', on);
+          step.setAttribute('aria-hidden', on ? 'false' : 'true');
+        });
+      };
+      activate(0);
+
+      let current = 0;
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: pin,
+          start: 'top top',
+          end: () => '+=' + window.innerHeight * total,
+          pin: true,
+          scrub: 0.5,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const t = self.progress * total;
+            let idx = 0;
+            ranges.forEach(([start], i) => {
+              if (t >= start) idx = i;
+            });
+            if (idx !== current) {
+              current = idx;
+              activate(idx);
+            }
+          },
+        },
+      });
+
+      groups.forEach((pics, i) => {
+        const [start] = ranges[i];
+        const span = ranges[i][1] - start;
+        if (i > 0) {
+          const prev = groups[i - 1];
+          const lastPrev = prev[prev.length - 1];
+          tl.to(steps[i - 1], { opacity: 0, duration: 0.18 }, start);
+          tl.to(steps[i], { opacity: 1, duration: 0.18 }, start);
+          if (lastPrev && pics[0]) {
+            tl.to(lastPrev, { opacity: 0, duration: 0.22 }, start);
+            tl.to(pics[0], { opacity: 1, duration: 0.22 }, start);
+          }
+        }
+        if (pics.length > 1) {
+          const slice = span / pics.length;
+          for (let k = 1; k < pics.length; k++) {
+            const at = start + k * slice;
+            tl.to(pics[k - 1], { opacity: 0, duration: slice * 0.45 }, at);
+            tl.to(pics[k], { opacity: 1, duration: slice * 0.45 }, at);
+          }
+        }
+      });
+
+      document.addEventListener('irg-popup-unlock', () => ScrollTrigger.refresh());
+      window.addEventListener('load', () => ScrollTrigger.refresh());
     }
   </script>
 
