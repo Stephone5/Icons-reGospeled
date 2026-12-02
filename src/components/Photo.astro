@@ -1,0 +1,36 @@
+---
+const {
+  folder = 'photos',
+  name,
+  alt,
+  width,
+  height,
+  widths,
+  sizes = '100vw',
+  loading = 'lazy',
+  fetchpriority,
+  class: className,
+  imgClass,
+  parallax,
+} = Astro.props;
+
+const sorted = [...widths].sort((a, b) => a - b);
+const srcset = (ext) => sorted.map((w) => `/assets/${folder}/${name}-${w}.${ext} ${w}w`).join(', ');
+const fallbackW = sorted.find((w) => w >= 1024) || sorted[sorted.length - 1];
+---
+<picture class={className}>
+  <source type="image/webp" srcset={srcset('webp')} sizes={sizes} />
+  <img
+    class={imgClass}
+    src={`/assets/${folder}/${name}-${fallbackW}.jpg`}
+    srcset={srcset('jpg')}
+    sizes={sizes}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={loading}
+    decoding="async"
+    fetchpriority={fetchpriority}
+    data-parallax={parallax}
+  />
+</picture>
