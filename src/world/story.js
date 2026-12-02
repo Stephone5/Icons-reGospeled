@@ -7,10 +7,13 @@ function mountStory() {
   if (!video || !film) return () => {};
 
   const coarse = matchMedia('(pointer: coarse)').matches;
-  let primed = !coarse;
+  let primed = false;
   let want = 0;
   let queued = false;
   let duration = 10;
+  let objectUrl = '';
+  const bg = video.closest('.story-bg');
+  const fileUrl = video.dataset.src || '';
 
   const seek = (time) => {
     if (!primed) return;
@@ -47,11 +50,27 @@ function mountStory() {
     window.addEventListener('pointerdown', prime, { once: true, passive: true });
   }
 
-  video.addEventListener('loadedmetadata', () => {
+  const onReady = () => {
     readDuration();
+    primed = true;
+    if (bg) bg.classList.add('is-ready');
     requestSeek(want);
-  });
-  readDuration();
+  };
+  video.addEventListener('loadedmetadata', onReady);
+
+  if (fileUrl) {
+    fetch(fileUrl)
+      .then((res) => {
+        if (!res.ok) throw new Error('video');
+        return res.blob();
+      })
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        video.src = objectUrl;
+        video.load();
+      })
+      .catch(() => {});
+  }
 
   gsap.registerPlugin(ScrollTrigger);
   const trigger = ScrollTrigger.create({
@@ -96,6 +115,7 @@ function mountStory() {
     window.removeEventListener('scroll', onScroll);
     document.removeEventListener('irg-popup-unlock', onUnlock);
     trigger.kill();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
   };
 }
 
