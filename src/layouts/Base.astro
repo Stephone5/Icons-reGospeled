@@ -335,7 +335,7 @@ const {
       if (document.querySelector('canvas[data-world]')) {
         import('../world/mount.js').then((mod) => mod.mountAll());
       }
-      if (document.querySelector('[data-story]')) {
+      if (document.querySelector('[data-story-video]')) {
         import('../world/story.js').then((mod) => mod.mountStory());
       }
     }
