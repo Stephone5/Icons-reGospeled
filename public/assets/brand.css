@@ -1,19 +1,82 @@
 /* Icons reGospeled, shared brand layer.
    Single source of truth for brand tokens + the ambient cloud background.
    Linked by BOTH the Astro site and the Book Finder, so a change here flows
-   to both and the finder never falls out of date. */
+   to both and the finder never falls out of date.
+
+   Fonts (self-hosted):
+   Uncial Antiqua (Google Fonts, SIL OFL, see fonts/uncial-antiqua-OFL.txt)
+   for titles and headings. Author (Fontshare, https://www.fontshare.com/fonts/author)
+   for body and UI. */
+
+/* Uncial Antiqua is a single cut. Register it at the heading weights the
+   pages already request so the browser uses these outlines, not a fake bold. */
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:400;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:400;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:600;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:600;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:700;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:normal;font-weight:700;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:400;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:400;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:600;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:600;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:700;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin-ext.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Uncial Antiqua";font-style:italic;font-weight:700;font-display:swap;
+  src:url("fonts/uncial-antiqua-latin.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+
+@font-face{font-family:"Author";font-style:normal;font-weight:400;font-display:swap;
+  src:url("fonts/author-400.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:italic;font-weight:400;font-display:swap;
+  src:url("fonts/author-400-italic.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:normal;font-weight:500;font-display:swap;
+  src:url("fonts/author-500.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:italic;font-weight:500;font-display:swap;
+  src:url("fonts/author-500-italic.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:normal;font-weight:600;font-display:swap;
+  src:url("fonts/author-600.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:italic;font-weight:600;font-display:swap;
+  src:url("fonts/author-600-italic.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:normal;font-weight:700;font-display:swap;
+  src:url("fonts/author-700.woff2") format("woff2");}
+@font-face{font-family:"Author";font-style:italic;font-weight:700;font-display:swap;
+  src:url("fonts/author-700-italic.woff2") format("woff2");}
 
 :root{
   --ground:#ECEEF2; --card:#F6F8FB; --white:#FFFFFF; --ink:#39342C; --muted:#867F73;
   --line:#DDE1E8; --gold:#8A6413; --gold-fill:#C69430; --gold-line:#DCA537; --on-gold:#2C2620;
   --shadow:0 10px 26px -18px rgba(90,96,110,.55);
   --shadow-lg:0 22px 54px -30px rgba(60,66,80,.6);
-  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
-  --sans:'Epilogue',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:"Uncial Antiqua",Palatino,"Palatino Linotype",Georgia,"Times New Roman",serif;
+  --sans:"Author","Iowan Old Style",Palatino,Georgia,"Times New Roman",serif;
 }
 
-/* unified section title: the eyebrow's font + gold color, at heading size */
-h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weight:700;
+button,input,textarea,select{font-family:var(--sans);}
+
+/* section titles: Uncial Antiqua, gold, at heading size */
+h1.stitle,h2.stitle,.stitle{font-family:var(--serif);color:var(--gold);font-weight:700;
   font-size:clamp(26px,4.7vw,43px);line-height:1.16;letter-spacing:0;text-transform:none;
   text-wrap:balance;margin:0 0 18px;max-width:none;}
 
