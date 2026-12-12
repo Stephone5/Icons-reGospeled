@@ -104,6 +104,8 @@ main,.site-footer{position:relative;z-index:1;}
 /* ---- Fathers marquee, a slow "communion of the ancients" band ---- */
 .fathers{overflow:hidden;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
   background:rgba(246,248,251,.5);}
+/* The fathers band already draws the shared edge when Ways to begin follows it. */
+.fathers + .section-alt{border-top:0;}
 .fathers .label{text-align:center;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 14px;}
 .fathers-track{display:flex;width:max-content;animation:fathers 52s linear infinite;}
 .fathers-track span{font-family:var(--sans);font-style:italic;font-size:clamp(17px,2.3vw,24px);color:var(--muted);white-space:nowrap;padding:0 4px;}
