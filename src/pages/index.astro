@@ -42,49 +42,62 @@ const fathers = [
     </div>
   </section>
 
-  <!-- before/after gospel contrast (drag to compare) -->
   <section data-reveal>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">Which gospel were you handed?</h2>
       <div class="rule center"></div>
     </div>
     <div class="wrap">
-      <div class="ba">
-        <div class="ba-after"><div class="ba-inner">
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">Closer to the Greek &amp; Hebrew</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>drag</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by the <em>faith of</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Grown together as <em>one</em> with Christ.</span></div>
-              <div class="v"><b>Isaiah 53:10 · LXX</b><span>The Lord willed to <em>cleanse</em> him.</span></div>
-              <div class="v"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
-            </div>
-          </div>
-          <div class="ba-col ba-summary ba-summary-right">
-            <span class="ba-tag">The gospel that heals</span>
-            <ul><li>A Father, running toward you</li><li>A Physician, not a courtroom</li><li>Healing of the whole person</li><li>Love, first and last</li><li>You, a living icon, restored</li></ul>
-          </div>
-        </div></div>
-        <div class="ba-before"><div class="ba-inner">
-          <div class="ba-col ba-summary">
-            <span class="ba-tag">The God you were handed</span>
-            <ul><li>A scorekeeper, arms crossed</li><li>A courtroom, always in session</li><li>Fear as the engine</li><li>Wrath, first and last</li><li>You, a problem to manage</li></ul>
-          </div>
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">As it was handed</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>draw</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by your <em>faith in</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Planted together with him in death.</span></div>
-              <div class="v"><b>Isaiah 53:10</b><span>“It pleased the Lord to <em>crush</em> him.”</span></div>
-              <div class="v"><b>Romans 3:25</b><span>A <em>propitiation</em>, appeasing wrath.</span></div>
-            </div>
-          </div>
-        </div></div>
-        <div class="ba-divider"><span class="ba-knob" aria-label="Drag to reveal the Scriptures"><span class="ki">⟺</span></span></div>
+      <div class="gospel-compare">
+        <div class="gospel-compare-heads">
+          <p class="gospel-tag gospel-tag-handed">The God you were handed</p>
+          <p class="gospel-tag gospel-tag-heals">The gospel that heals</p>
+        </div>
+        <div class="gospel-pair">
+          <p class="gospel-handed">A scorekeeper, arms crossed</p>
+          <p class="gospel-heals">A Father, running toward you</p>
+        </div>
+        <div class="gospel-pair">
+          <p class="gospel-handed">A courtroom, always in session</p>
+          <p class="gospel-heals">A Physician, not a courtroom</p>
+        </div>
+        <div class="gospel-pair">
+          <p class="gospel-handed">Fear as the engine</p>
+          <p class="gospel-heals">Healing of the whole person</p>
+        </div>
+        <div class="gospel-pair">
+          <p class="gospel-handed">Wrath, first and last</p>
+          <p class="gospel-heals">Love, first and last</p>
+        </div>
+        <div class="gospel-pair">
+          <p class="gospel-handed">You, a problem to manage</p>
+          <p class="gospel-heals">You, a living icon, restored</p>
+        </div>
+        <div class="gospel-compare-heads gospel-compare-heads-scripture">
+          <p class="gospel-tag gospel-tag-handed">As it was handed</p>
+          <p class="gospel-tag gospel-tag-heals">Closer to the Greek &amp; Hebrew</p>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>John 12:32</b><span>“I will <em>draw</em> all people to myself.”</span></div>
+          <div class="gospel-heals gospel-verse"><b>John 12:32</b><span>“I will <em>drag</em> all people to myself.”</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Galatians 2:16</b><span>Freed by your <em>faith in</em> Christ.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Galatians 2:16</b><span>Freed by the <em>faith of</em> Christ.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Romans 6:5</b><span>Planted together with him in death.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Romans 6:5</b><span>Grown together as <em>one</em> with Christ.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Isaiah 53:10</b><span>“It pleased the Lord to <em>crush</em> him.”</span></div>
+          <div class="gospel-heals gospel-verse"><b>Isaiah 53:10 · LXX</b><span>The Lord willed to <em>cleanse</em> him.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Romans 3:25</b><span>A <em>propitiation</em>, appeasing wrath.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
+        </div>
       </div>
-      <p class="ba-hint">Drag the bar to reveal the Scriptures</p>
     </div>
   </section>
 
@@ -103,7 +116,7 @@ const fathers = [
         {fathers.map((father) => (
           <span class="fathers-item">
             <span class="fathers-frame">
-              <img src={father.src} alt={father.name} width="256" height="256" loading="lazy" decoding="async">
+              <img src={father.src} alt={father.name} width="256" height="256" loading="lazy" decoding="async" draggable="false">
             </span>
             {father.name}
           </span>
@@ -113,7 +126,7 @@ const fathers = [
         {fathers.map((father) => (
           <span class="fathers-item">
             <span class="fathers-frame">
-              <img src={father.src} alt="" width="256" height="256" loading="lazy" decoding="async">
+              <img src={father.src} alt="" width="256" height="256" loading="lazy" decoding="async" draggable="false">
             </span>
             {father.name}
           </span>
@@ -219,6 +232,141 @@ const fathers = [
   </a>
 
   <script>
+    // Ancients marquee: drag or swipe to scrub, then resume the slow loop.
+    (() => {
+      const band = document.querySelector('.fathers');
+      const track = band && band.querySelector('.fathers-track');
+      if (!band || !track) return;
+
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const LOOP_SECONDS = 98;
+      const RESUME_MS = 1000;
+      const DRAG_THRESHOLD = 6;
+
+      let half = 0;
+      let offset = 0;
+      let lastTs = 0;
+      let paused = false;
+      let resumeTimer = 0;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let startOffset = 0;
+      let pending = false;
+      let dragging = false;
+
+      const wrap = (value) => {
+        if (half <= 0) return 0;
+        const wrapped = value % half;
+        return wrapped < 0 ? wrapped + half : wrapped;
+      };
+
+      const apply = () => {
+        track.style.transform = 'translate3d(' + (-offset) + 'px,0,0)';
+      };
+
+      const measure = () => {
+        const next = track.scrollWidth / 2;
+        if (next > 0 && half > 0) offset = wrap(offset * (next / half));
+        half = next;
+        offset = wrap(offset);
+        apply();
+      };
+
+      const tick = (ts) => {
+        requestAnimationFrame(tick);
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.064, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (!paused && !dragging && !reduceMotion.matches && half > 0) {
+          offset = wrap(offset + (half / LOOP_SECONDS) * dt);
+          apply();
+        }
+      };
+
+      const scheduleResume = () => {
+        clearTimeout(resumeTimer);
+        resumeTimer = window.setTimeout(() => {
+          paused = false;
+          lastTs = 0;
+        }, RESUME_MS);
+      };
+
+      const endDrag = (e) => {
+        if (e && e.type === 'lostpointercapture' && e.target !== band) return;
+        if (e && pointerId !== null && e.pointerId !== pointerId) return;
+        if (!pending && !dragging) return;
+        const wasDragging = dragging;
+        pending = false;
+        dragging = false;
+        pointerId = null;
+        band.classList.remove('is-dragging');
+        if (wasDragging) {
+          paused = true;
+          scheduleResume();
+        } else {
+          paused = false;
+          lastTs = 0;
+        }
+      };
+
+      band.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        startOffset = offset;
+        pending = true;
+        dragging = false;
+        paused = true;
+        clearTimeout(resumeTimer);
+        if (e.pointerType === 'mouse') {
+          dragging = true;
+          pending = false;
+          band.classList.add('is-dragging');
+          band.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        }
+      });
+
+      band.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (pending) {
+          if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+          if (Math.abs(dy) > Math.abs(dx)) {
+            pending = false;
+            pointerId = null;
+            paused = false;
+            lastTs = 0;
+            return;
+          }
+          dragging = true;
+          pending = false;
+          band.classList.add('is-dragging');
+          try { band.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        if (!dragging) return;
+        e.preventDefault();
+        offset = wrap(startOffset - dx);
+        apply();
+      }, { passive: false });
+
+      band.addEventListener('pointerup', endDrag);
+      band.addEventListener('pointercancel', endDrag);
+      band.addEventListener('lostpointercapture', endDrag);
+      band.addEventListener('dragstart', (e) => e.preventDefault());
+
+      measure();
+      addEventListener('resize', measure);
+      track.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', measure, { once: true });
+      });
+      reduceMotion.addEventListener('change', () => { lastTs = 0; });
+      requestAnimationFrame(tick);
+    })();
+
     // Back-to-top: shows once the visitor is ~80% down the page.
     const btn = document.querySelector('.to-top');
     if (btn) {
