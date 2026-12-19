@@ -313,3 +313,206 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   pointer-events:none;
   -webkit-user-drag:none;
 }
+
+/* ---- community gathering calendar ---- */
+.cal-view{
+  max-width:100%;
+  overflow-x:clip;
+}
+.cal-view-lead{
+  max-width:62ch;
+  margin:0 0 1.15rem;
+}
+.cal-view-fallback{
+  margin:0 0 1rem;
+  color:var(--muted);
+}
+.cal-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.65rem;
+  align-items:center;
+  margin:0 0 1rem;
+}
+.cal-nav{
+  font-family:var(--sans);
+  font-size:0.95rem;
+  padding:0.7rem 1.1rem;
+}
+.cal-month-label{
+  margin:0 0 0 auto;
+  font-family:var(--sans);
+  font-weight:700;
+  color:var(--gold);
+  font-size:clamp(1.05rem,2.4vw,1.3rem);
+}
+.cal-weekdays,
+.cal-grid{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:0.3rem;
+  width:100%;
+}
+.cal-weekdays{
+  margin:0 0 0.35rem;
+  font-family:var(--sans);
+  font-size:clamp(0.68rem,1.8vw,0.8rem);
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+  text-align:center;
+}
+.cal-day{
+  min-width:0;
+  min-height:clamp(3.4rem,12vw,6.4rem);
+  padding:0.35rem 0.28rem 0.4rem;
+  border:0.0625rem solid var(--line);
+  border-radius:0.7rem;
+  background:rgba(246,248,251,.72);
+  color:var(--ink);
+  font-family:var(--sans);
+  text-align:left;
+  cursor:pointer;
+}
+.cal-day.is-empty{
+  border-color:transparent;
+  background:transparent;
+  min-height:0;
+  cursor:default;
+}
+.cal-day.is-today{
+  border-color:var(--gold-fill);
+  box-shadow:inset 0 0 0 0.0625rem var(--gold-fill);
+}
+.cal-day-num{
+  display:block;
+  font-weight:700;
+  font-size:clamp(0.78rem,2vw,0.95rem);
+  margin:0 0 0.2rem;
+}
+.cal-pills{
+  display:flex;
+  flex-direction:column;
+  gap:0.18rem;
+  min-width:0;
+}
+.cal-pill{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  border-radius:999px;
+  padding:0.12rem 0.38rem;
+  font-size:clamp(0.58rem,1.7vw,0.72rem);
+  font-weight:700;
+  line-height:1.3;
+}
+.cal-pill.is-gathering{
+  background:var(--brand-red);
+  color:#F8F0EA;
+}
+.cal-pill.is-holiday{
+  background:#EFE4D6;
+  color:#6A5644;
+}
+.cal-detail{
+  margin:1rem 0 0;
+  padding:clamp(0.95rem,2.6vw,1.25rem);
+  background:var(--card);
+  border:0.0625rem solid var(--line);
+  border-radius:1rem;
+}
+.cal-detail h3{
+  margin:0 0 0.4rem;
+  font-size:clamp(1.05rem,2.3vw,1.25rem);
+}
+.cal-detail p{margin:0 0 0.4rem;}
+.cal-upcoming{margin:1.5rem 0 0;}
+.cal-upcoming h3{margin:0 0 0.75rem;}
+.cal-upcoming-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:0.55rem;
+}
+.cal-upcoming-item{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:0.15rem;
+  text-align:left;
+  padding:0.85rem 1rem;
+  border:0.0625rem solid var(--line);
+  border-radius:0.9rem;
+  background:rgba(246,248,251,.8);
+  color:var(--ink);
+  font-family:var(--sans);
+  cursor:pointer;
+}
+.cal-upcoming-title{
+  font-weight:700;
+  color:var(--brand-red);
+}
+.cal-upcoming-meta{
+  color:var(--muted);
+  font-size:0.95rem;
+}
+.cal-upcoming-empty{color:var(--muted);}
+@media(max-width:40rem){
+  .cal-month-label{margin-left:0;width:100%;}
+  .cal-pill{padding:0.1rem 0.28rem;}
+}
+
+/* ---- connect dialog ---- */
+.connect-modal[hidden]{display:none;}
+.connect-modal{
+  position:fixed;
+  inset:0;
+  z-index:80;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(1rem,4vw,2rem);
+}
+.connect-backdrop{
+  position:absolute;
+  inset:0;
+  background:rgba(44,38,32,.48);
+}
+.connect-dialog{
+  position:relative;
+  z-index:1;
+  width:min(32rem,100%);
+  background:var(--card);
+  color:var(--ink);
+  border:0.0625rem solid var(--line);
+  border-radius:1.15rem;
+  box-shadow:var(--shadow-lg);
+  padding:clamp(1.25rem,3.5vw,1.85rem);
+}
+.connect-dialog h2{margin-bottom:0.7rem;}
+.connect-close{
+  position:absolute;
+  top:0.75rem;
+  right:0.75rem;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-family:var(--sans);
+  font-weight:700;
+  font-size:0.9rem;
+  cursor:pointer;
+}
+body.connect-open{overflow:hidden;}
+.cal-day:focus-visible,
+.cal-upcoming-item:focus-visible,
+.connect-close:focus-visible,
+.connect-dialog:focus-visible{
+  outline:0.1875rem solid var(--gold-fill);
+  outline-offset:0.1875rem;
+}
