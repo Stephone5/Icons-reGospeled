@@ -95,7 +95,7 @@ const {
     if (!reduce) {
       gsap.registerPlugin(ScrollTrigger);
       // the Trinity motif turns + grows gently as you scroll through its section
-      // Trinity motif: rotate + grow on scroll — plain calc so the pin can't throw it off.
+      // Trinity motif: rotate + grow on scroll, plain calc so the pin can't throw it off.
       const trin = document.querySelector('.trinity svg');
       const trinSec = trin && trin.closest('section');
       if (trin && trinSec) {
@@ -177,11 +177,47 @@ const {
     });
 
     // Open only EXTERNAL links in a new tab; force internal links to same-tab.
+    // Leave webcal links alone so phones can hand them to the calendar app.
     document.querySelectorAll('a[href]').forEach((a) => {
       const h = a.getAttribute('href') || '';
-      if (h.startsWith('#') || h.startsWith('mailto:') || h.startsWith('tel:')) return;
-      if (a.hostname && a.hostname !== location.hostname) { a.target = '_blank'; a.rel = 'noopener'; }
-      else { a.removeAttribute('target'); }
+      if (h.startsWith('#') || h.startsWith('mailto:') || h.startsWith('tel:') || h.startsWith('webcal:')) return;
+      if (a.hostname && a.hostname !== location.hostname) {
+        a.target = '_blank';
+        if (!a.getAttribute('rel')) a.rel = 'noopener noreferrer';
+      } else { a.removeAttribute('target'); }
+    });
+
+    // Copy the public calendar feed URL, with brief Copied feedback.
+    document.querySelectorAll('[data-copy-cal]').forEach((btn) => {
+      const original = btn.textContent;
+      const status = btn.closest('.cal-subscribe') && btn.closest('.cal-subscribe').querySelector('.cal-copy-status');
+      btn.addEventListener('click', async () => {
+        const url = btn.getAttribute('data-copy-cal') || '';
+        let ok = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          }
+        } catch (err) {}
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch (err) {}
+          ta.remove();
+        }
+        btn.textContent = ok ? 'Copied' : original;
+        if (status) status.textContent = ok ? 'Copied' : '';
+        window.setTimeout(() => {
+          btn.textContent = original;
+          if (status) status.textContent = '';
+        }, 2000);
+      });
     });
   </script>
 </body>
