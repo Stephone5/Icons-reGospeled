@@ -259,13 +259,32 @@ a.card:hover{transform:translateY(-3px);border-color:var(--gold-fill);}
   background:var(--card);border-radius:0 12px 12px 0;font-family:var(--serif);font-size:19px;color:var(--ink);}
 .prose blockquote cite{display:block;font-family:var(--sans);font-size:14px;color:var(--muted);font-style:normal;margin-top:8px;}
 
-/* ---- program blocks (Community), flex ---- */
-.program{display:flex;gap:22px;align-items:flex-start;padding:26px 0;border-top:1px solid var(--line);}
-.program:first-of-type{border-top:none;}
-.program .icon{font-size:56px;line-height:1;flex:0 0 auto;}
-.program .body{flex:1 1 auto;min-width:0;}
-.program h3{margin-bottom:6px;}
-.program p{color:var(--muted);margin-bottom:0.4rem;}
+/* ---- program rows (Community): open editorial photo + text ---- */
+.program-list{display:flex;flex-direction:column;gap:clamp(2.25rem,6vw,3.75rem);}
+.program-row{
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+  gap:clamp(1.25rem,3.5vw,2.5rem);
+  align-items:center;
+}
+.program-row:nth-child(even) .program-photo{order:2;}
+.program-photo{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:3 / 2;
+  object-fit:cover;
+  object-position:center 20%;
+  border-radius:1rem;
+}
+.program-body{min-width:0;}
+.program-body h3{margin:0 0 0.5rem;}
+.program-body p{color:var(--muted);margin:0 0 0.55rem;}
+.program-body .cta-row{margin-top:clamp(0.85rem,2vw,1.15rem);}
+@media(max-width:40rem){
+  .program-row{grid-template-columns:minmax(0,1fr);}
+  .program-row:nth-child(even) .program-photo{order:0;}
+}
 
 /* ---- podcast poster ---- */
 .poster{display:block;text-decoration:none;border-radius:18px;overflow:hidden;border:1px solid var(--line);
@@ -339,3 +358,7 @@ a.card:hover{transform:translateY(-3px);border-color:var(--gold-fill);}
 @media(prefers-reduced-motion:reduce){.to-top,.to-top.show{transition:none;transform:none;}}
 .whole-person .features{margin-top:clamp(1rem,3vw,1.5rem);}
 .whole-person .features h3{font-size:clamp(1.1rem,2vw,1.25rem);}
+
+/* Keep one full-width edge when bordered sections sit next to each other. */
+.fathers + .section-alt{border-top:0;}
+.section-alt + .section-alt{border-top:0;}

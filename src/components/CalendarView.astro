@@ -1,0 +1,194 @@
+---
+import type { SiteCalendar } from '../lib/calendar';
+
+const { calendar } = Astro.props as { calendar: SiteCalendar };
+const payload = JSON.stringify({
+  events: calendar.events,
+  feedOk: calendar.feedOk,
+}).replace(/</g, '\\u003c');
+---
+<div class="cal-view" data-cal-view>
+  <h2 class="stitle" id="calendar-title">Gathering calendar</h2>
+  <p class="cal-view-lead">Icons reGospeled gatherings from Jeremy Krider's public calendar, with US holidays and Christian feast days. Times are Eastern.</p>
+  {!calendar.feedOk && (
+    <p class="cal-view-fallback">Gathering dates could not be loaded just now. Holidays still appear below, and the subscribe buttons still work.</p>
+  )}
+  <div class="cal-toolbar">
+    <button class="btn btn-ghost cal-nav" type="button" data-cal-prev>Previous</button>
+    <button class="btn btn-ghost cal-nav" type="button" data-cal-today>Today</button>
+    <button class="btn btn-ghost cal-nav" type="button" data-cal-next>Next</button>
+    <p class="cal-month-label" data-cal-month aria-live="polite"></p>
+  </div>
+  <div class="cal-weekdays" aria-hidden="true">
+    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+  </div>
+  <div class="cal-grid" data-cal-grid role="grid" aria-labelledby="calendar-title"></div>
+  <div class="cal-detail" data-cal-detail hidden>
+    <h3 data-cal-detail-title></h3>
+    <p data-cal-detail-when></p>
+    <p data-cal-detail-location hidden></p>
+    <p data-cal-detail-description hidden></p>
+  </div>
+  <div class="cal-upcoming">
+    <h3>Upcoming gatherings</h3>
+    <ol class="cal-upcoming-list" data-cal-upcoming></ol>
+    <p class="cal-upcoming-empty" data-cal-upcoming-empty hidden>No upcoming gatherings are listed right now. Subscribe below to catch the next date.</p>
+  </div>
+  <script type="application/json" data-cal-data set:html={payload} />
+</div>
+
+<script>
+  (() => {
+    const root = document.querySelector('[data-cal-view]');
+    if (!root) return;
+    const dataEl = root.querySelector('[data-cal-data]');
+    const grid = root.querySelector('[data-cal-grid]');
+    const monthLabel = root.querySelector('[data-cal-month]');
+    const detail = root.querySelector('[data-cal-detail]');
+    const upcomingList = root.querySelector('[data-cal-upcoming]');
+    const upcomingEmpty = root.querySelector('[data-cal-upcoming-empty]');
+    if (!dataEl || !grid || !monthLabel || !detail || !upcomingList) return;
+
+    let payload = { events: [], feedOk: true };
+    try { payload = JSON.parse(dataEl.textContent || '{}'); } catch (err) {}
+    const events = Array.isArray(payload.events) ? payload.events : [];
+    const TZ = 'America/New_York';
+
+    const todayKey = () => {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+      }).formatToParts(new Date());
+      const map = {};
+      parts.forEach((p) => { if (p.type !== 'literal') map[p.type] = p.value; });
+      return map.year + '-' + map.month + '-' + map.day;
+    };
+
+    const nowMs = () => Date.now();
+    const today = todayKey();
+    let viewYear = +today.slice(0, 4);
+    let viewMonth = +today.slice(5, 7);
+
+    const eventsOn = (dateKey) => events.filter((ev) => (ev.dates || []).includes(dateKey));
+
+    const monthName = (year, month) => new Intl.DateTimeFormat('en-US', {
+      month: 'long', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(Date.UTC(year, month - 1, 1)));
+
+    const showEvents = (list, emptyLabel) => {
+      detail.hidden = false;
+      const titleEl = detail.querySelector('[data-cal-detail-title]');
+      const whenEl = detail.querySelector('[data-cal-detail-when]');
+      const loc = detail.querySelector('[data-cal-detail-location]');
+      const desc = detail.querySelector('[data-cal-detail-description]');
+      if (!list.length) {
+        titleEl.textContent = 'No events';
+        whenEl.textContent = emptyLabel || '';
+        loc.hidden = true;
+        desc.hidden = true;
+        loc.textContent = '';
+        desc.textContent = '';
+        return;
+      }
+      titleEl.textContent = list.map((ev) => ev.title).join(' · ');
+      whenEl.textContent = list.map((ev) => ev.allDay ? ev.dateLabel + ', all day' : ev.dateLabel + ', ' + ev.timeLabel).join(' | ');
+      const locations = list.map((ev) => ev.location).filter(Boolean);
+      const descriptions = list.map((ev) => ev.description).filter(Boolean);
+      if (locations.length) { loc.hidden = false; loc.textContent = locations.join(' | '); }
+      else { loc.hidden = true; loc.textContent = ''; }
+      if (descriptions.length) { desc.hidden = false; desc.textContent = descriptions.join(' '); }
+      else { desc.hidden = true; desc.textContent = ''; }
+    };
+
+    const renderUpcoming = () => {
+      const upcoming = events
+        .filter((ev) => ev.kind === 'gathering' && ev.gathering && new Date(ev.end).getTime() >= nowMs())
+        .slice(0, 8);
+      upcomingList.innerHTML = '';
+      upcoming.forEach((ev) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-upcoming-item';
+        const title = document.createElement('span');
+        title.className = 'cal-upcoming-title';
+        title.textContent = ev.title;
+        const meta = document.createElement('span');
+        meta.className = 'cal-upcoming-meta';
+        meta.textContent = ev.allDay ? ev.dateLabel : ev.dateLabel + ', ' + ev.timeLabel;
+        btn.append(title, meta);
+        btn.addEventListener('click', () => {
+          const key = ev.dates[0];
+          viewYear = +key.slice(0, 4);
+          viewMonth = +key.slice(5, 7);
+          renderMonth();
+          showEvents([ev]);
+          detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+        li.append(btn);
+        upcomingList.append(li);
+      });
+      if (upcomingEmpty) upcomingEmpty.hidden = upcoming.length > 0;
+    };
+
+    const renderMonth = () => {
+      monthLabel.textContent = monthName(viewYear, viewMonth);
+      grid.innerHTML = '';
+      const firstWeekday = new Date(Date.UTC(viewYear, viewMonth - 1, 1)).getUTCDay();
+      const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
+      for (let i = 0; i < firstWeekday; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'cal-day is-empty';
+        blank.setAttribute('aria-hidden', 'true');
+        grid.append(blank);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = viewYear + '-' + String(viewMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const dayEvents = eventsOn(dateKey);
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cal-day';
+        if (dateKey === today) cell.classList.add('is-today');
+        if (dayEvents.some((ev) => ev.kind === 'gathering')) cell.classList.add('has-gathering');
+        if (dayEvents.some((ev) => ev.kind === 'holiday')) cell.classList.add('has-holiday');
+        cell.setAttribute('aria-label', dateKey + (dayEvents.length ? ', ' + dayEvents.map((ev) => ev.title).join(', ') : ''));
+        const num = document.createElement('span');
+        num.className = 'cal-day-num';
+        num.textContent = String(day);
+        cell.append(num);
+        const pills = document.createElement('span');
+        pills.className = 'cal-pills';
+        dayEvents.slice(0, 3).forEach((ev) => {
+          const pill = document.createElement('span');
+          pill.className = 'cal-pill' + (ev.kind === 'holiday' ? ' is-holiday' : ' is-gathering');
+          pill.textContent = ev.title;
+          pills.append(pill);
+        });
+        cell.append(pills);
+        cell.addEventListener('click', () => {
+          showEvents(dayEvents, dateKey);
+        });
+        grid.append(cell);
+      }
+    };
+
+    root.querySelector('[data-cal-prev]')?.addEventListener('click', () => {
+      viewMonth -= 1;
+      if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
+      renderMonth();
+    });
+    root.querySelector('[data-cal-next]')?.addEventListener('click', () => {
+      viewMonth += 1;
+      if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
+      renderMonth();
+    });
+    root.querySelector('[data-cal-today]')?.addEventListener('click', () => {
+      const key = todayKey();
+      viewYear = +key.slice(0, 4);
+      viewMonth = +key.slice(5, 7);
+      renderMonth();
+    });
+
+    renderMonth();
+    renderUpcoming();
+  })();
+</script>
