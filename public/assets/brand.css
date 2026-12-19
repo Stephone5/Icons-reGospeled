@@ -10,7 +10,13 @@
   --shadow-lg:0 22px 54px -30px rgba(60,66,80,.6);
   --serif:'Playfair Display',Georgia,'Times New Roman',serif;
   --sans:'Epilogue',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body-leading:1.5;
+  --para-gap:0.7em;
 }
+
+/* tighter body rhythm for the Astro site and the Book Finder */
+body{line-height:var(--body-leading);}
+p{margin:0 0 var(--para-gap);}
 
 /* unified section title: the eyebrow's font + gold color, at heading size */
 h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weight:700;
@@ -73,7 +79,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   margin:0 0 0.75rem;
 }
 .cal-subscribe p{
-  margin:0 0 1.15rem;
+  margin:0 0 0.75rem;
   max-width:62ch;
 }
 .cal-actions{
@@ -121,8 +127,8 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 .testimonial blockquote p{
   font-family:var(--serif);
   font-size:clamp(1.05rem,2vw,1.2rem);
-  line-height:1.45;
-  margin:0 0 0.85rem;
+  line-height:1.4;
+  margin:0 0 0.6rem;
   color:var(--ink);
 }
 .testimonial figcaption{
