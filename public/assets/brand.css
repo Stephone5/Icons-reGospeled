@@ -140,3 +140,82 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 @media(max-width:40rem){
   .testimonial{flex-basis:100%;}
 }
+
+/* ---- Fathers marquee, a slow communion of the ancients ---- */
+.fathers{
+  overflow:hidden;
+  padding:clamp(1.15rem,2.6vw,1.5rem) 0;
+  border-top:0.0625rem solid var(--line);
+  border-bottom:0.0625rem solid var(--line);
+  background:rgba(246,248,251,.5);
+}
+.fathers .label{
+  text-align:center;
+  font-size:0.6875rem;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-weight:700;
+  margin:0 0 0.875rem;
+}
+.fathers-track{
+  display:flex;
+  width:max-content;
+  align-items:center;
+  animation:fathers 98s linear infinite;
+}
+.fathers:hover .fathers-track,
+.fathers:focus-within .fathers-track{
+  animation-play-state:paused;
+}
+.fathers-set{
+  display:flex;
+  align-items:center;
+}
+.fathers-item{
+  display:inline-flex;
+  align-items:center;
+  gap:0.55rem;
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:clamp(1.0625rem,2.3vw,1.5rem);
+  color:var(--muted);
+  white-space:nowrap;
+  padding:0 0.25rem;
+}
+.fathers-item::before{
+  content:"\271B";
+  color:var(--gold-line);
+  margin:0 1.35rem 0 1.1rem;
+  font-style:normal;
+  font-size:.72em;
+  line-height:1;
+}
+.fathers-frame{
+  display:block;
+  flex:0 0 auto;
+  width:clamp(2.25rem,3.2vw,3rem);
+  height:clamp(2.25rem,3.2vw,3rem);
+  padding:0.14rem;
+  border-radius:0.28rem;
+  background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(220,165,55,.58) 40%,rgba(138,100,19,.78));
+  box-shadow:
+    inset 0.0625rem 0.0625rem 0 rgba(255,255,255,.78),
+    inset -0.0625rem -0.0625rem 0 rgba(90,68,22,.42),
+    0 0.08rem 0.22rem rgba(57,52,44,.16);
+}
+.fathers-frame img{
+  width:100%;
+  height:100%;
+  max-width:none;
+  object-fit:cover;
+  object-position:center top;
+  border-radius:0.16rem;
+  display:block;
+}
+@keyframes fathers{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+@media(prefers-reduced-motion:reduce){
+  .fathers-track{animation:none;flex-wrap:wrap;justify-content:center;width:auto;}
+  .fathers-set{flex-wrap:wrap;justify-content:center;}
+  .fathers-set[aria-hidden="true"]{display:none;}
+}
