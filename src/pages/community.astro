@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import CalendarSubscribe from '../components/CalendarSubscribe.astro';
 ---
 <Base title="Community, Icons reGospeled" description="Wings, Whiskey & the Word, Movies for Humans, men's retreats, and more, real table fellowship rooted in the hospitality of Christ.">
 
@@ -94,12 +95,18 @@ import Base from '../layouts/Base.astro';
   </section>
 
   <section data-reveal>
+    <div class="narrow">
+      <CalendarSubscribe heading="h2" />
+    </div>
+  </section>
+
+  <section data-reveal>
     <div class="wrap">
       <p class="eyebrow" style="text-align:center;">From our gatherings</p>
       <div class="gallery" style="margin-top:22px;">
         <img src="/assets/photos/gathering-1.jpg" alt="An evening gathering around the table" loading="lazy">
-        <img src="/assets/photos/gathering-2.jpg" alt="At a men's retreat" loading="lazy">
-        <img src="/assets/photos/gathering-3.jpg" alt="Worship at a retreat" loading="lazy">
+        <img class="gallery-portrait gallery-woods" src="/assets/photos/gathering-2.jpg" alt="At a men's retreat" loading="lazy" width="958" height="1642">
+        <img class="gallery-portrait gallery-player" src="/assets/photos/gathering-3.jpg" alt="Worship at a retreat" loading="lazy" width="852" height="1846">
       </div>
     </div>
   </section>

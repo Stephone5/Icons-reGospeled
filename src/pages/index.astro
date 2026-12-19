@@ -1,5 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
+import CalendarSubscribe from '../components/CalendarSubscribe.astro';
+
+const fathers = [
+  { name: 'Irenaeus of Lyons', src: '/assets/fathers/irenaeus.jpg' },
+  { name: 'Athanasius', src: '/assets/fathers/athanasius.jpg' },
+  { name: 'Basil the Great', src: '/assets/fathers/basil.jpg' },
+  { name: 'Gregory of Nyssa', src: '/assets/fathers/gregory-nyssa.jpg' },
+  { name: 'Gregory Nazianzen', src: '/assets/fathers/gregory-nazianzen.jpg' },
+  { name: 'Maximus the Confessor', src: '/assets/fathers/maximus.jpg' },
+  { name: 'John Chrysostom', src: '/assets/fathers/chrysostom.jpg' },
+  { name: 'Origen', src: '/assets/fathers/origen.jpg' },
+  { name: 'Clement of Alexandria', src: '/assets/fathers/clement-alexandria.jpg' },
+  { name: 'Isaac of Nineveh', src: '/assets/fathers/isaac-nineveh.jpg' },
+  { name: 'Macrina the Younger', src: '/assets/fathers/macrina.jpg' },
+  { name: 'Ephrem the Syrian', src: '/assets/fathers/ephrem.jpg' },
+  { name: 'Didymus the Blind', src: '/assets/fathers/didymus.jpg' },
+  { name: 'John of Damascus', src: '/assets/fathers/john-damascus.jpg' },
+  { name: 'Julian of Norwich', src: '/assets/fathers/julian-norwich.jpg' },
+];
 ---
 <Base title="Icons reGospeled, a gospel that heals">
 
@@ -23,49 +42,38 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <!-- before/after gospel contrast (drag to compare) -->
   <section data-reveal>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">Which gospel were you handed?</h2>
       <div class="rule center"></div>
     </div>
     <div class="wrap">
-      <div class="ba">
-        <div class="ba-after"><div class="ba-inner">
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">Closer to the Greek &amp; Hebrew</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>drag</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by the <em>faith of</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Grown together as <em>one</em> with Christ.</span></div>
-              <div class="v"><b>Isaiah 53:10 · LXX</b><span>The Lord willed to <em>cleanse</em> him.</span></div>
-              <div class="v"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
-            </div>
-          </div>
-          <div class="ba-col ba-summary ba-summary-right">
-            <span class="ba-tag">The gospel that heals</span>
-            <ul><li>A Father, running toward you</li><li>A Physician, not a courtroom</li><li>Healing of the whole person</li><li>Love, first and last</li><li>You, a living icon, restored</li></ul>
-          </div>
-        </div></div>
-        <div class="ba-before"><div class="ba-inner">
-          <div class="ba-col ba-summary">
-            <span class="ba-tag">The God you were handed</span>
-            <ul><li>A scorekeeper, arms crossed</li><li>A courtroom, always in session</li><li>Fear as the engine</li><li>Wrath, first and last</li><li>You, a problem to manage</li></ul>
-          </div>
-          <div class="ba-col ba-scripture">
-            <span class="ba-tag">As it was handed</span>
-            <div class="ba-verses">
-              <div class="v"><b>John 12:32</b><span>“I will <em>draw</em> all people to myself.”</span></div>
-              <div class="v"><b>Galatians 2:16</b><span>Freed by your <em>faith in</em> Christ.</span></div>
-              <div class="v"><b>Romans 6:5</b><span>Planted together with him in death.</span></div>
-              <div class="v"><b>Isaiah 53:10</b><span>“It pleased the Lord to <em>crush</em> him.”</span></div>
-              <div class="v"><b>Romans 3:25</b><span>A <em>propitiation</em>, appeasing wrath.</span></div>
-            </div>
-          </div>
-        </div></div>
-        <div class="ba-divider"><span class="ba-knob" aria-label="Drag to reveal the Scriptures"><span class="ki">⟺</span></span></div>
+      <div class="gospel-compare">
+        <div class="gospel-compare-heads">
+          <p class="gospel-tag gospel-tag-handed">As it was handed</p>
+          <p class="gospel-tag gospel-tag-heals">Closer to the Greek &amp; Hebrew</p>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>John 12:32</b><span>“I will <em>draw</em> all people to myself.”</span></div>
+          <div class="gospel-heals gospel-verse"><b>John 12:32</b><span>“I will <em>drag</em> all people to myself.”</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Galatians 2:16</b><span>Freed by your <em>faith in</em> Christ.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Galatians 2:16</b><span>Freed by the <em>faith of</em> Christ.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Romans 6:5</b><span>Planted together with him in death.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Romans 6:5</b><span>Grown together as <em>one</em> with Christ.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Isaiah 53:10</b><span>“It pleased the Lord to <em>crush</em> him.”</span></div>
+          <div class="gospel-heals gospel-verse"><b>Isaiah 53:10 · LXX</b><span>The Lord willed to <em>cleanse</em> him.</span></div>
+        </div>
+        <div class="gospel-pair gospel-pair-verse">
+          <div class="gospel-handed gospel-verse"><b>Romans 3:25</b><span>A <em>propitiation</em>, appeasing wrath.</span></div>
+          <div class="gospel-heals gospel-verse"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
+        </div>
       </div>
-      <p class="ba-hint">Drag the bar to reveal the Scriptures</p>
     </div>
   </section>
 
@@ -80,7 +88,59 @@ import Base from '../layouts/Base.astro';
   <section class="fathers" data-reveal aria-label="Church Fathers we read with">
     <p class="label">We read with the ancients</p>
     <div class="fathers-track">
-      <span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span><span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span>
+      <div class="fathers-set">
+        {fathers.map((father) => (
+          <span class="fathers-item">
+            <span class="fathers-frame">
+              <img src={father.src} alt={father.name} width="256" height="256" loading="lazy" decoding="async" draggable="false">
+            </span>
+            {father.name}
+          </span>
+        ))}
+      </div>
+      <div class="fathers-set" aria-hidden="true">
+        {fathers.map((father) => (
+          <span class="fathers-item">
+            <span class="fathers-frame">
+              <img src={father.src} alt="" width="256" height="256" loading="lazy" decoding="async" draggable="false">
+            </span>
+            {father.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section-alt testimonials" data-reveal aria-labelledby="listeners-title">
+    <div class="wrap">
+      <h2 class="stitle" id="listeners-title" style="text-align:center;">What listeners are saying</h2>
+      <div class="rule center"></div>
+      <div class="testimonial-grid">
+        <figure class="testimonial">
+          <blockquote>
+            <p>"So stoked to come across your channel."</p>
+          </blockquote>
+          <figcaption>@coreyryan9703, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"What a gift this is, thrilling."</p>
+          </blockquote>
+          <figcaption>@MaryEllenBryngelson, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"Excellent synopsis of the doctrine of UR. I hope this video gets a wide circulation."</p>
+          </blockquote>
+          <figcaption>@warrenroby6907, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"Totally changed my view on the Bible."</p>
+          </blockquote>
+          <figcaption>@paulaatcompassion, YouTube</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -138,6 +198,9 @@ import Base from '../layouts/Base.astro';
       </div>
       <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
     </div>
+    <div class="wrap">
+      <CalendarSubscribe heading="h3" />
+    </div>
   </section>
 
   <a class="to-top" slot="after-footer" href="#top" aria-label="Back to top">
@@ -145,6 +208,178 @@ import Base from '../layouts/Base.astro';
   </a>
 
   <script>
+    // Ancients marquee: drag or flick, then coast back into the slow loop.
+    (() => {
+      const band = document.querySelector('.fathers');
+      const track = band && band.querySelector('.fathers-track');
+      if (!band || !track) return;
+
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const LOOP_SECONDS = 98;
+      const DRAG_THRESHOLD = 6;
+      const SAMPLE_WINDOW_MS = 90;
+      const PAUSE_RELEASE_MS = 70;
+      const MAX_VELOCITY = 4000;
+      const DECAY_RATE = 1.5;
+      const SETTLE_EPS = 0.75;
+
+      let half = 0;
+      let offset = 0;
+      let velocity = 0;
+      let lastTs = 0;
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let startOffset = 0;
+      let pending = false;
+      let dragging = false;
+      let samples = [];
+
+      const wrap = (value) => {
+        if (half <= 0) return 0;
+        let wrapped = value % half;
+        if (wrapped < 0) wrapped += half;
+        if (wrapped >= half) wrapped -= half;
+        return wrapped;
+      };
+
+      const apply = () => {
+        track.style.transform = 'translate3d(' + (-offset) + 'px,0,0)';
+      };
+
+      const baseVelocity = () => {
+        if (reduceMotion.matches || half <= 0) return 0;
+        return half / LOOP_SECONDS;
+      };
+
+      const measure = () => {
+        const next = track.scrollWidth / 2;
+        if (next > 0 && half > 0) offset = wrap(offset * (next / half));
+        half = next;
+        offset = wrap(offset);
+        apply();
+      };
+
+      const pruneSamples = (now) => {
+        const cutoff = now - SAMPLE_WINDOW_MS;
+        while (samples.length > 1 && samples[1].t < cutoff) samples.shift();
+      };
+
+      const pushSample = (x, t) => {
+        samples.push({ x: x, t: t });
+        pruneSamples(t);
+      };
+
+      const releaseVelocity = (now) => {
+        pruneSamples(now);
+        if (samples.length < 2) return 0;
+        const newest = samples[samples.length - 1];
+        if (now - newest.t > PAUSE_RELEASE_MS) return 0;
+        const oldest = samples[0];
+        const dt = (newest.t - oldest.t) / 1000;
+        if (dt < 0.008) return 0;
+        let next = -(newest.x - oldest.x) / dt;
+        if (next > MAX_VELOCITY) next = MAX_VELOCITY;
+        if (next < -MAX_VELOCITY) next = -MAX_VELOCITY;
+        return next;
+      };
+
+      const tick = (ts) => {
+        requestAnimationFrame(tick);
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.064, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (dragging || pending || half <= 0) return;
+        if (reduceMotion.matches) {
+          velocity = 0;
+          return;
+        }
+        const target = baseVelocity();
+        velocity += (target - velocity) * (1 - Math.exp(-DECAY_RATE * dt));
+        if (Math.abs(velocity - target) < SETTLE_EPS) velocity = target;
+        offset = wrap(offset + velocity * dt);
+        apply();
+      };
+
+      const endDrag = (e) => {
+        if (e && e.type === 'lostpointercapture' && e.target !== band) return;
+        if (e && pointerId !== null && e.pointerId !== pointerId) return;
+        if (!pending && !dragging) return;
+        const wasDragging = dragging;
+        pending = false;
+        dragging = false;
+        pointerId = null;
+        band.classList.remove('is-dragging');
+        if (wasDragging && !reduceMotion.matches) {
+          velocity = releaseVelocity(performance.now());
+        } else {
+          velocity = wasDragging ? 0 : baseVelocity();
+        }
+        samples = [];
+      };
+
+      band.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        startOffset = offset;
+        pending = true;
+        dragging = false;
+        velocity = 0;
+        samples = [];
+        pushSample(e.clientX, performance.now());
+        if (e.pointerType === 'mouse') {
+          dragging = true;
+          pending = false;
+          band.classList.add('is-dragging');
+          band.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        }
+      });
+
+      band.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (pending) {
+          if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+          if (Math.abs(dy) > Math.abs(dx)) {
+            pending = false;
+            pointerId = null;
+            samples = [];
+            velocity = baseVelocity();
+            return;
+          }
+          dragging = true;
+          pending = false;
+          band.classList.add('is-dragging');
+          try { band.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        if (!dragging) return;
+        e.preventDefault();
+        pushSample(e.clientX, performance.now());
+        offset = wrap(startOffset - dx);
+        apply();
+      }, { passive: false });
+
+      band.addEventListener('pointerup', endDrag);
+      band.addEventListener('pointercancel', endDrag);
+      band.addEventListener('lostpointercapture', endDrag);
+      band.addEventListener('dragstart', (e) => e.preventDefault());
+
+      measure();
+      addEventListener('resize', measure);
+      track.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', measure, { once: true });
+      });
+      reduceMotion.addEventListener('change', () => {
+        if (reduceMotion.matches) velocity = 0;
+      });
+      velocity = baseVelocity();
+      requestAnimationFrame(tick);
+    })();
+
     // Back-to-top: shows once the visitor is ~80% down the page.
     const btn = document.querySelector('.to-top');
     if (btn) {
