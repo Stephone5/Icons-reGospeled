@@ -539,28 +539,58 @@ section{padding:clamp(2rem,5.4vw,3.65rem) 0;}
 .footer-bottom{margin-top:clamp(1.15rem,2.8vw,1.6rem);padding-top:clamp(0.85rem,2vw,1.1rem);}
 .features li{padding:0.85rem 0;}
 .board{gap:clamp(1.75rem,4vw,2.35rem);margin-top:clamp(1.35rem,3.2vw,2rem);}
-.begin-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:clamp(0.55rem,1.8vw,0.85rem);
-  margin-top:clamp(0.85rem,2.4vw,1.2rem);
+/* ---- home: open 3-step Plan, no cards or per-step buttons ---- */
+.plan-steps{
+  list-style:none;
+  margin:clamp(0.85rem,2.4vw,1.2rem) 0 0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(1.25rem,3.4vw,1.85rem);
 }
-.begin-grid > *{min-width:0;}
-.begin-grid .card{
-  padding:clamp(0.7rem,2vw,0.95rem) clamp(0.75rem,2.2vw,1rem);
-  border-radius:0.85rem;
+.plan-step{
+  flex:1 1 14rem;
+  min-width:0;
+  margin:0;
+  padding:0;
+  background:none;
+  border:0;
+  box-shadow:none;
 }
-.begin-grid .card .tag{
-  font-size:0.65rem;
-  margin-bottom:0.35rem;
+.plan-num{
+  display:block;
+  font-family:var(--sans);
+  font-weight:700;
+  color:var(--gold);
+  font-size:clamp(1.85rem,4.6vw,2.65rem);
+  line-height:1;
+  letter-spacing:0.04rem;
+  margin:0 0 0.45rem;
 }
-.begin-grid .card h3{
-  font-size:clamp(0.95rem,2.3vw,1.15rem);
+.plan-step h3{
+  color:var(--ink);
+  font-size:clamp(1.05rem,2.2vw,1.25rem);
   line-height:1.25;
-  margin-bottom:0.4rem;
+  margin:0 0 0.35rem;
 }
-.begin-grid .card .go{font-size:0.85rem;}
-.begin-promise{margin:clamp(0.85rem,2.4vw,1.15rem) auto 0;}
-@media(min-width:64rem){
-  .begin-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+.plan-step p{
+  margin:0;
+  max-width:22rem;
+  color:var(--ink);
+}
+.plan-cta,
+.problem-cta,
+.success-cta{
+  margin-top:clamp(1.15rem,2.8vw,1.5rem);
+}
+.plan-promise{
+  text-align:center;
+  max-width:38rem;
+  margin:clamp(0.85rem,2.4vw,1.15rem) auto 0;
+}
+@media(min-width:48rem){
+  .plan-steps{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
 }
