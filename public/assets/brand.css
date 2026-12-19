@@ -21,8 +21,11 @@ p{margin:0 0 var(--para-gap);}
 
 /* unified section title: the eyebrow's font + gold color, at heading size */
 h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weight:700;
-  font-size:clamp(26px,4.7vw,43px);line-height:1.16;letter-spacing:0;text-transform:none;
-  text-wrap:balance;margin:0 0 18px;max-width:none;}
+  font-size:clamp(1.625rem,4.7vw,2.6875rem);line-height:1.16;letter-spacing:0;text-transform:none;
+  text-wrap:balance;margin:0 0 0.7rem;max-width:none;}
+.lead{margin:0 0 0.85rem;}
+.rule{margin:0.85rem auto 1.15rem;}
+.rule.center{margin-left:auto;margin-right:auto;}
 
 /* ---- ethereal drifting color clouds (site-wide ambient background) ----
    Soft, blurred, organic blobs that morph and stretch as they drift, like
@@ -63,8 +66,8 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 
 /* ---- calendar subscribe (home gatherings + Community) ---- */
 .cal-subscribe{
-  margin-top:clamp(1.5rem,4vw,2.25rem);
-  padding:clamp(1.25rem,3.2vw,1.75rem);
+  margin-top:clamp(1rem,2.6vw,1.45rem);
+  padding:clamp(0.9rem,2.4vw,1.25rem);
   background:var(--card);
   border:0.0625rem solid var(--line);
   border-radius:1.125rem;
@@ -77,16 +80,16 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   font-size:clamp(1.2rem,2.6vw,1.5rem);
   line-height:1.2;
   letter-spacing:0;
-  margin:0 0 0.75rem;
+  margin:0 0 0.55rem;
 }
 .cal-subscribe p{
-  margin:0 0 0.75rem;
+  margin:0 0 0.55rem;
   max-width:62ch;
 }
 .cal-actions{
   display:flex;
   flex-wrap:wrap;
-  gap:0.75rem;
+  gap:0.55rem;
   align-items:center;
 }
 .cal-copy{
@@ -112,7 +115,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 .testimonial-grid{
   display:flex;
   flex-wrap:wrap;
-  gap:1.25rem;
+  gap:0.85rem;
 }
 .testimonial{
   flex:1 1 calc(50% - 0.625rem);
@@ -121,7 +124,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   background:var(--card);
   border:0.0625rem solid var(--line);
   border-radius:1.125rem;
-  padding:clamp(1.15rem,3vw,1.6rem);
+  padding:clamp(0.85rem,2.2vw,1.15rem);
   box-shadow:var(--shadow);
 }
 .testimonial blockquote{margin:0;padding:0;border:0;background:none;}
@@ -129,7 +132,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   font-family:var(--serif);
   font-size:clamp(1.05rem,2vw,1.2rem);
   line-height:1.4;
-  margin:0 0 0.6rem;
+  margin:0 0 0.45rem;
   color:var(--ink);
 }
 .testimonial figcaption{
@@ -176,7 +179,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 .gospel-tag{
   margin:0;
   min-width:0;
-  padding:0 clamp(0.85rem,2.8vw,1.6rem) clamp(0.7rem,1.8vw,0.95rem);
+  padding:0 clamp(0.75rem,2.4vw,1.35rem) clamp(0.5rem,1.4vw,0.7rem);
   font-family:var(--sans);
   font-size:clamp(0.68rem,1.55vw,0.8rem);
   letter-spacing:.18em;
@@ -201,7 +204,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 .gospel-heals{
   margin:0;
   min-width:0;
-  padding:clamp(1.05rem,3.1vw,1.45rem) clamp(0.85rem,2.8vw,1.6rem);
+  padding:clamp(0.7rem,2.1vw,1rem) clamp(0.75rem,2.4vw,1.35rem);
   font-family:var(--serif);
   font-size:clamp(0.98rem,2.15vw,1.2rem);
   line-height:1.45;
@@ -227,7 +230,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   font-size:clamp(0.64rem,1.45vw,0.74rem);
   letter-spacing:.16em;
   text-transform:uppercase;
-  margin:0 0 0.45rem;
+  margin:0 0 0.3rem;
 }
 .gospel-handed.gospel-verse b{color:var(--gospel-handed-head);}
 .gospel-heals.gospel-verse b{color:var(--gospel-heal);}
@@ -241,7 +244,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 /* ---- Fathers marquee, a slow communion of the ancients ---- */
 .fathers{
   overflow:hidden;
-  padding:clamp(1.15rem,2.6vw,1.5rem) 0;
+  padding:clamp(0.85rem,2vw,1.15rem) 0;
   border-top:0.0625rem solid var(--line);
   border-bottom:0.0625rem solid var(--line);
   background:rgba(246,248,251,.5);
@@ -258,7 +261,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   text-transform:uppercase;
   color:var(--gold);
   font-weight:700;
-  margin:0 0 0.875rem;
+  margin:0 0 0.65rem;
 }
 .fathers-track{
   display:flex;
@@ -321,10 +324,10 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 }
 .cal-view-lead{
   max-width:62ch;
-  margin:0 0 1.15rem;
+  margin:0 0 0.8rem;
 }
 .cal-view-fallback{
-  margin:0 0 1rem;
+  margin:0 0 0.75rem;
   color:var(--muted);
 }
 .cal-toolbar{
@@ -332,7 +335,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   flex-wrap:wrap;
   gap:0.65rem;
   align-items:center;
-  margin:0 0 1rem;
+  margin:0 0 0.75rem;
 }
 .cal-nav{
   font-family:var(--sans);
@@ -365,7 +368,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
 }
 .cal-day{
   min-width:0;
-  min-height:clamp(3.4rem,12vw,6.4rem);
+  min-height:clamp(3.1rem,10.5vw,5.6rem);
   padding:0.35rem 0.28rem 0.4rem;
   border:0.0625rem solid var(--line);
   border-radius:0.7rem;
@@ -418,8 +421,8 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   color:#6A5644;
 }
 .cal-detail{
-  margin:1rem 0 0;
-  padding:clamp(0.95rem,2.6vw,1.25rem);
+  margin:0.75rem 0 0;
+  padding:clamp(0.8rem,2.2vw,1.05rem);
   background:var(--card);
   border:0.0625rem solid var(--line);
   border-radius:1rem;
@@ -429,15 +432,15 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   font-size:clamp(1.05rem,2.3vw,1.25rem);
 }
 .cal-detail p{margin:0 0 0.4rem;}
-.cal-upcoming{margin:1.5rem 0 0;}
-.cal-upcoming h3{margin:0 0 0.75rem;}
+.cal-upcoming{margin:1.05rem 0 0;}
+.cal-upcoming h3{margin:0 0 0.55rem;}
 .cal-upcoming-list{
   list-style:none;
   margin:0;
   padding:0;
   display:flex;
   flex-direction:column;
-  gap:0.55rem;
+  gap:0.4rem;
 }
 .cal-upcoming-item{
   width:100%;
@@ -446,7 +449,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   align-items:flex-start;
   gap:0.15rem;
   text-align:left;
-  padding:0.85rem 1rem;
+  padding:0.65rem 0.85rem;
   border:0.0625rem solid var(--line);
   border-radius:0.9rem;
   background:rgba(246,248,251,.8);
@@ -477,7 +480,7 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:clamp(1rem,4vw,2rem);
+  padding:clamp(0.85rem,3.2vw,1.5rem);
 }
 .connect-backdrop{
   position:absolute;
@@ -493,13 +496,13 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   border:0.0625rem solid var(--line);
   border-radius:1.15rem;
   box-shadow:var(--shadow-lg);
-  padding:clamp(1.25rem,3.5vw,1.85rem);
+  padding:clamp(1rem,2.8vw,1.4rem);
 }
-.connect-dialog h2{margin-bottom:0.7rem;}
+.connect-dialog h2{margin-bottom:0.5rem;padding-right:3.5rem;}
 .connect-close{
   position:absolute;
-  top:0.75rem;
-  right:0.75rem;
+  top:0.85rem;
+  right:0.85rem;
   border:0;
   background:transparent;
   color:var(--muted);
@@ -515,4 +518,49 @@ body.connect-open{overflow:hidden;}
 .connect-dialog:focus-visible{
   outline:0.1875rem solid var(--gold-fill);
   outline-offset:0.1875rem;
+}
+
+/* ---- shared vertical rhythm (Astro site; Book Finder keeps its own hero/panel) ---- */
+section{padding:clamp(2rem,5.4vw,3.65rem) 0;}
+.hero{padding:clamp(2.35rem,6.8vw,4.6rem) 0 clamp(1.65rem,4.6vw,3rem);}
+.hero .lead{margin:0.85rem auto 0;}
+.hero .cta-row{margin-top:1.15rem;}
+.grid{gap:0.85rem;}
+.card{padding:clamp(1rem,2.4vw,1.2rem);}
+.card h3{margin-bottom:0.45rem;}
+.card .tag{margin-bottom:0.45rem;}
+.program-list{gap:clamp(1.5rem,4vw,2.45rem);}
+.program-row{gap:clamp(0.95rem,2.6vw,1.75rem);}
+.program-body h3{margin:0 0 0.4rem;}
+.program-body p{margin:0 0 0.45rem;}
+.program-body .cta-row{margin-top:clamp(0.65rem,1.6vw,0.9rem);}
+.site-footer{padding:clamp(2.15rem,4.5vw,2.6rem) 0 clamp(1.35rem,3vw,1.7rem);}
+.footer-grid{gap:clamp(1.35rem,3.5vw,2rem);}
+.footer-bottom{margin-top:clamp(1.15rem,2.8vw,1.6rem);padding-top:clamp(0.85rem,2vw,1.1rem);}
+.features li{padding:0.85rem 0;}
+.board{gap:clamp(1.75rem,4vw,2.35rem);margin-top:clamp(1.35rem,3.2vw,2rem);}
+.begin-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(0.55rem,1.8vw,0.85rem);
+  margin-top:clamp(0.85rem,2.4vw,1.2rem);
+}
+.begin-grid > *{min-width:0;}
+.begin-grid .card{
+  padding:clamp(0.7rem,2vw,0.95rem) clamp(0.75rem,2.2vw,1rem);
+  border-radius:0.85rem;
+}
+.begin-grid .card .tag{
+  font-size:0.65rem;
+  margin-bottom:0.35rem;
+}
+.begin-grid .card h3{
+  font-size:clamp(0.95rem,2.3vw,1.15rem);
+  line-height:1.25;
+  margin-bottom:0.4rem;
+}
+.begin-grid .card .go{font-size:0.85rem;}
+.begin-promise{margin:clamp(0.85rem,2.4vw,1.15rem) auto 0;}
+@media(min-width:64rem){
+  .begin-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
