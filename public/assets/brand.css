@@ -173,9 +173,6 @@ h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weigh
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:0;
 }
-.gospel-compare-heads-scripture{
-  margin-top:clamp(1.6rem,4.2vw,2.4rem);
-}
 .gospel-tag{
   margin:0;
   min-width:0;
