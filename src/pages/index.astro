@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import CalendarSubscribe from '../components/CalendarSubscribe.astro';
 
 const fathers = [
   { name: 'Irenaeus of Lyons', src: '/assets/fathers/irenaeus.jpg' },
@@ -28,7 +27,7 @@ const fathers = [
       <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ. Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
       <div class="cta-row center">
         <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
-        <a class="btn btn-ghost btn-icon" href="#gatherings">Get connected today<svg class="btn-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></a>
+        <a class="btn btn-ghost btn-icon" href="/community/">Get connected today<svg class="btn-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></a>
       </div>
     </div>
   </section>
@@ -151,46 +150,11 @@ const fathers = [
       <div class="grid begin-grid">
         <a class="card" href="/reading-finder/"><div class="tag">Free · start here</div><h3>The Book Finder</h3><span class="go">Find your book →</span></a>
         <a class="card" href="/podcast/"><div class="tag">Podcast</div><h3>Less Heresy Than Expected</h3><span class="go">Listen →</span></a>
-        <a class="card" href="#gatherings"><div class="tag">Gatherings</div><h3>Come to the table</h3><span class="go">See gatherings ↓</span></a>
+        <a class="card" href="/community/"><div class="tag">Gatherings</div><h3>Come to the table</h3><span class="go">See gatherings →</span></a>
         <a class="card" href="/course/"><div class="tag">Course · $20</div><h3>The Gospel You Were Never Told</h3><span class="go">Take the course →</span></a>
         <a class="card" href="https://strengthenedbygrace.substack.com/"><div class="tag">Substack</div><h3>Strengthened by Grace</h3><span class="go">Subscribe →</span></a>
       </div>
       <p class="lead begin-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
-    </div>
-  </section>
-
-  <section class="whole-person" data-reveal aria-labelledby="whole-person-title">
-    <div class="narrow">
-      <h2 class="stitle" id="whole-person-title" style="text-align:center;">The Whole Person</h2>
-      <div class="rule center"></div>
-      <p>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
-      <ul class="features">
-        <li><h3>Dialogue groups</h3><p>Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p></li>
-        <li><h3>Awareness practices</h3><p>Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p></li>
-        <li><h3>Outreach</h3><p>Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="gatherings" class="gatherings" data-reveal aria-labelledby="gatherings-title">
-    <div class="wrap two-col">
-      <div>
-        <h2 class="stitle" id="gatherings-title">Come to the table</h2>
-        <p>Grace, attentiveness, and real human connection. Bring your questions, wounds, hopes, and stories, and be known without being shamed. Belong before you believe it all.</p>
-        <ul class="features">
-          <li><h3>Wings, Whiskey &amp; the Word</h3><p>Every other week. Shared meals and honest conversation about theology, psychology, and the stories we carry.</p></li>
-          <li><h3>Movies for Humans</h3><p>Monthly. A thoughtful film, a meal, and real discussion.</p></li>
-          <li><h3>Theology Commons</h3><p>Monthly on Zoom. A reading and discussion group on Ultimate Restoration.</p></li>
-          <li><h3>Men's Retreat</h3><p>Time set apart for worship, rest, and real brotherhood.</p></li>
-        </ul>
-        <div class="cta-row">
-          <a class="btn btn-gold" href="/community/">See all gatherings →</a>
-        </div>
-      </div>
-      <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
-    </div>
-    <div class="wrap">
-      <CalendarSubscribe heading="h3" />
     </div>
   </section>
 
