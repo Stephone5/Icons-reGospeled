@@ -334,32 +334,8 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
   .footer-bottom{justify-content:flex-start;}
 }
 
-/* ---- home: hero icon button, Ways to begin, gatherings, back-to-top ---- */
+/* ---- home: back-to-top and shared focus rings ---- */
 .btn:focus-visible,.card:focus-visible,.to-top:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
-.btn-icon{display:inline-flex;align-items:center;gap:0.5em;}
-.btn-arrow{width:1.05em;height:1.05em;flex:0 0 auto;}
-.begin-grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:clamp(0.55rem,1.8vw,0.85rem);
-  margin-top:clamp(0.85rem,2.4vw,1.2rem);
-}
-.begin-grid > *{flex-basis:auto;min-width:0;}
-.begin-grid .card{
-  padding:clamp(0.7rem,2vw,0.95rem) clamp(0.75rem,2.2vw,1rem);
-  border-radius:0.85rem;
-}
-.begin-grid .card .tag{font-size:0.65rem;margin-bottom:0.35rem;}
-.begin-grid .card h3{
-  font-size:clamp(0.95rem,2.3vw,1.15rem);
-  line-height:1.25;
-  margin-bottom:0.4rem;
-}
-.begin-grid .card .go{font-size:0.85rem;}
-.begin-promise{text-align:center;max-width:60ch;margin:clamp(0.85rem,2.4vw,1.15rem) auto 0;}
-@media(min-width:64rem){
-  .begin-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
-}
 #gatherings{scroll-margin-top:calc(var(--header-h) + 1rem);}
 .gatherings .features{margin:clamp(1rem,3vw,1.5rem) 0 clamp(1.25rem,3vw,1.75rem);}
 .gatherings .features li{padding:clamp(0.75rem,2vw,1rem) 0;}
