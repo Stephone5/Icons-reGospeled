@@ -208,7 +208,7 @@ const fathers = [
   </a>
 
   <script>
-    // Ancients marquee: drag or swipe to scrub, then resume the slow loop.
+    // Ancients marquee: drag or flick, then coast back into the slow loop.
     (() => {
       const band = document.querySelector('.fathers');
       const track = band && band.querySelector('.fathers-track');
@@ -216,29 +216,40 @@ const fathers = [
 
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
       const LOOP_SECONDS = 98;
-      const RESUME_MS = 1000;
       const DRAG_THRESHOLD = 6;
+      const SAMPLE_WINDOW_MS = 90;
+      const PAUSE_RELEASE_MS = 70;
+      const MAX_VELOCITY = 4000;
+      const DECAY_RATE = 1.5;
+      const SETTLE_EPS = 0.75;
 
       let half = 0;
       let offset = 0;
+      let velocity = 0;
       let lastTs = 0;
-      let paused = false;
-      let resumeTimer = 0;
       let pointerId = null;
       let startX = 0;
       let startY = 0;
       let startOffset = 0;
       let pending = false;
       let dragging = false;
+      let samples = [];
 
       const wrap = (value) => {
         if (half <= 0) return 0;
-        const wrapped = value % half;
-        return wrapped < 0 ? wrapped + half : wrapped;
+        let wrapped = value % half;
+        if (wrapped < 0) wrapped += half;
+        if (wrapped >= half) wrapped -= half;
+        return wrapped;
       };
 
       const apply = () => {
         track.style.transform = 'translate3d(' + (-offset) + 'px,0,0)';
+      };
+
+      const baseVelocity = () => {
+        if (reduceMotion.matches || half <= 0) return 0;
+        return half / LOOP_SECONDS;
       };
 
       const measure = () => {
@@ -249,23 +260,45 @@ const fathers = [
         apply();
       };
 
+      const pruneSamples = (now) => {
+        const cutoff = now - SAMPLE_WINDOW_MS;
+        while (samples.length > 1 && samples[1].t < cutoff) samples.shift();
+      };
+
+      const pushSample = (x, t) => {
+        samples.push({ x: x, t: t });
+        pruneSamples(t);
+      };
+
+      const releaseVelocity = (now) => {
+        pruneSamples(now);
+        if (samples.length < 2) return 0;
+        const newest = samples[samples.length - 1];
+        if (now - newest.t > PAUSE_RELEASE_MS) return 0;
+        const oldest = samples[0];
+        const dt = (newest.t - oldest.t) / 1000;
+        if (dt < 0.008) return 0;
+        let next = -(newest.x - oldest.x) / dt;
+        if (next > MAX_VELOCITY) next = MAX_VELOCITY;
+        if (next < -MAX_VELOCITY) next = -MAX_VELOCITY;
+        return next;
+      };
+
       const tick = (ts) => {
         requestAnimationFrame(tick);
         if (!lastTs) lastTs = ts;
         const dt = Math.min(0.064, (ts - lastTs) / 1000);
         lastTs = ts;
-        if (!paused && !dragging && !reduceMotion.matches && half > 0) {
-          offset = wrap(offset + (half / LOOP_SECONDS) * dt);
-          apply();
+        if (dragging || pending || half <= 0) return;
+        if (reduceMotion.matches) {
+          velocity = 0;
+          return;
         }
-      };
-
-      const scheduleResume = () => {
-        clearTimeout(resumeTimer);
-        resumeTimer = window.setTimeout(() => {
-          paused = false;
-          lastTs = 0;
-        }, RESUME_MS);
+        const target = baseVelocity();
+        velocity += (target - velocity) * (1 - Math.exp(-DECAY_RATE * dt));
+        if (Math.abs(velocity - target) < SETTLE_EPS) velocity = target;
+        offset = wrap(offset + velocity * dt);
+        apply();
       };
 
       const endDrag = (e) => {
@@ -277,13 +310,12 @@ const fathers = [
         dragging = false;
         pointerId = null;
         band.classList.remove('is-dragging');
-        if (wasDragging) {
-          paused = true;
-          scheduleResume();
+        if (wasDragging && !reduceMotion.matches) {
+          velocity = releaseVelocity(performance.now());
         } else {
-          paused = false;
-          lastTs = 0;
+          velocity = wasDragging ? 0 : baseVelocity();
         }
+        samples = [];
       };
 
       band.addEventListener('pointerdown', (e) => {
@@ -294,8 +326,9 @@ const fathers = [
         startOffset = offset;
         pending = true;
         dragging = false;
-        paused = true;
-        clearTimeout(resumeTimer);
+        velocity = 0;
+        samples = [];
+        pushSample(e.clientX, performance.now());
         if (e.pointerType === 'mouse') {
           dragging = true;
           pending = false;
@@ -314,8 +347,8 @@ const fathers = [
           if (Math.abs(dy) > Math.abs(dx)) {
             pending = false;
             pointerId = null;
-            paused = false;
-            lastTs = 0;
+            samples = [];
+            velocity = baseVelocity();
             return;
           }
           dragging = true;
@@ -325,6 +358,7 @@ const fathers = [
         }
         if (!dragging) return;
         e.preventDefault();
+        pushSample(e.clientX, performance.now());
         offset = wrap(startOffset - dx);
         apply();
       }, { passive: false });
@@ -339,7 +373,10 @@ const fathers = [
       track.querySelectorAll('img').forEach((img) => {
         if (!img.complete) img.addEventListener('load', measure, { once: true });
       });
-      reduceMotion.addEventListener('change', () => { lastTs = 0; });
+      reduceMotion.addEventListener('change', () => {
+        if (reduceMotion.matches) velocity = 0;
+      });
+      velocity = baseVelocity();
       requestAnimationFrame(tick);
     })();
 
