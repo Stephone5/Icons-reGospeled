@@ -1,6 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
 import CalendarSubscribe from '../components/CalendarSubscribe.astro';
+
+const fathers = [
+  { name: 'Irenaeus of Lyons', src: '/assets/fathers/irenaeus.jpg' },
+  { name: 'Athanasius', src: '/assets/fathers/athanasius.jpg' },
+  { name: 'Basil the Great', src: '/assets/fathers/basil.jpg' },
+  { name: 'Gregory of Nyssa', src: '/assets/fathers/gregory-nyssa.jpg' },
+  { name: 'Gregory Nazianzen', src: '/assets/fathers/gregory-nazianzen.jpg' },
+  { name: 'Maximus the Confessor', src: '/assets/fathers/maximus.jpg' },
+  { name: 'John Chrysostom', src: '/assets/fathers/chrysostom.jpg' },
+  { name: 'Origen', src: '/assets/fathers/origen.jpg' },
+  { name: 'Clement of Alexandria', src: '/assets/fathers/clement-alexandria.jpg' },
+  { name: 'Isaac of Nineveh', src: '/assets/fathers/isaac-nineveh.jpg' },
+  { name: 'Macrina the Younger', src: '/assets/fathers/macrina.jpg' },
+  { name: 'Ephrem the Syrian', src: '/assets/fathers/ephrem.jpg' },
+  { name: 'Didymus the Blind', src: '/assets/fathers/didymus.jpg' },
+  { name: 'John of Damascus', src: '/assets/fathers/john-damascus.jpg' },
+  { name: 'Julian of Norwich', src: '/assets/fathers/julian-norwich.jpg' },
+];
 ---
 <Base title="Icons reGospeled, a gospel that heals">
 
@@ -81,7 +99,26 @@ import CalendarSubscribe from '../components/CalendarSubscribe.astro';
   <section class="fathers" data-reveal aria-label="Church Fathers we read with">
     <p class="label">We read with the ancients</p>
     <div class="fathers-track">
-      <span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span><span>Irenaeus of Lyons</span><span>Athanasius</span><span>Basil the Great</span><span>Gregory of Nyssa</span><span>Gregory Nazianzen</span><span>Maximus the Confessor</span><span>John Chrysostom</span><span>Origen</span>
+      <div class="fathers-set">
+        {fathers.map((father) => (
+          <span class="fathers-item">
+            <span class="fathers-frame">
+              <img src={father.src} alt={father.name} width="256" height="256" loading="lazy" decoding="async">
+            </span>
+            {father.name}
+          </span>
+        ))}
+      </div>
+      <div class="fathers-set" aria-hidden="true">
+        {fathers.map((father) => (
+          <span class="fathers-item">
+            <span class="fathers-frame">
+              <img src={father.src} alt="" width="256" height="256" loading="lazy" decoding="async">
+            </span>
+            {father.name}
+          </span>
+        ))}
+      </div>
     </div>
   </section>
 
