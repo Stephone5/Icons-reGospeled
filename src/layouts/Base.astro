@@ -59,38 +59,6 @@ const {
       setTimeout(() => els.forEach((e) => e.classList.add('in')), 1400);
     }
 
-    // Before/after slider(s): vertical bar (drag left/right) on tablet+,
-    // horizontal bar (drag up/down) on phones.
-    document.querySelectorAll('.ba').forEach((ba) => {
-      const knob = ba.querySelector('.ba-knob');
-      if (!knob) return;
-      let dragging = false;
-      const phone = () => matchMedia('(max-width:640px)').matches;
-      const setPos = (v) => {
-        v = Math.max(0, Math.min(100, v));
-        ba.style.setProperty('--pos', v + '%');
-        knob.setAttribute('aria-valuenow', Math.round(v));
-      };
-      const setFromPoint = (x, y) => {
-        const r = ba.getBoundingClientRect();
-        setPos(phone() ? ((y - r.top) / r.height) * 100 : ((x - r.left) / r.width) * 100);
-      };
-      knob.setAttribute('role', 'slider');
-      knob.setAttribute('aria-valuemin', '0');
-      knob.setAttribute('aria-valuemax', '100');
-      knob.setAttribute('aria-valuenow', '50');
-      knob.tabIndex = 0;
-      knob.addEventListener('pointerdown', (e) => { dragging = true; e.preventDefault(); });
-      document.addEventListener('pointermove', (e) => { if (dragging) setFromPoint(e.clientX, e.clientY); });
-      document.addEventListener('pointerup', () => { dragging = false; });
-      ba.addEventListener('click', (e) => { if (!e.target.closest('.ba-knob')) setFromPoint(e.clientX, e.clientY); });
-      knob.addEventListener('keydown', (e) => {
-        const cur = parseFloat(ba.style.getPropertyValue('--pos')) || 50;
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { setPos(cur - 6); e.preventDefault(); }
-        else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { setPos(cur + 6); e.preventDefault(); }
-      });
-    });
-
     // GSAP scroll-scrubbed motion (skipped for reduced-motion).
     if (!reduce) {
       gsap.registerPlugin(ScrollTrigger);
