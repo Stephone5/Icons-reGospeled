@@ -1,0 +1,16 @@
+---
+const { heading = 'h2' } = Astro.props;
+const Heading = heading;
+const icsUrl = 'https://calendar.google.com/calendar/ical/jdkrider%40iconsrg.org/public/basic.ics';
+---
+<div class="cal-subscribe">
+  <Heading class="cal-subscribe-title">Subscribe to the calendar</Heading>
+  <p>Add the Icons reGospeled events to your calendar! Never miss a Wings, Whiskey &amp; the Word, Movies for Humans, or Theology Commons gathering. Subscribe once, and new or changed dates will update on your calendar automatically.</p>
+  <div class="cal-actions">
+    <a class="btn btn-gold" href="https://calendar.google.com/calendar/r?cid=amRrcmlkZXJAaWNvbnNyZy5vcmc" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+    <a class="btn btn-ghost" href="webcal://calendar.google.com/calendar/ical/jdkrider%40iconsrg.org/public/basic.ics">Apple / iPhone</a>
+    <a class="btn btn-ghost" href={icsUrl} target="_blank" rel="noopener noreferrer">Outlook / Other</a>
+    <button class="btn btn-ghost cal-copy" type="button" data-copy-cal={icsUrl}>Copy calendar link</button>
+  </div>
+  <p class="cal-copy-status" aria-live="polite"></p>
+</div>

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import CalendarSubscribe from '../components/CalendarSubscribe.astro';
 ---
 <Base title="Icons reGospeled, a gospel that heals">
 
@@ -84,6 +85,39 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
+  <section class="section-alt testimonials" data-reveal aria-labelledby="listeners-title">
+    <div class="wrap">
+      <h2 class="stitle" id="listeners-title" style="text-align:center;">What listeners are saying</h2>
+      <div class="rule center"></div>
+      <div class="testimonial-grid">
+        <figure class="testimonial">
+          <blockquote>
+            <p>"So stoked to come across your channel."</p>
+          </blockquote>
+          <figcaption>@coreyryan9703, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"What a gift this is, thrilling."</p>
+          </blockquote>
+          <figcaption>@MaryEllenBryngelson, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"Excellent synopsis of the doctrine of UR. I hope this video gets a wide circulation."</p>
+          </blockquote>
+          <figcaption>@warrenroby6907, YouTube</figcaption>
+        </figure>
+        <figure class="testimonial">
+          <blockquote>
+            <p>"Totally changed my view on the Bible."</p>
+          </blockquote>
+          <figcaption>@paulaatcompassion, YouTube</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section class="divine" data-reveal>
     <div class="trinity" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3.4"><circle cx="100" cy="72" r="46"/><circle cx="76" cy="118" r="46"/><circle cx="124" cy="118" r="46"/></g></svg></div>
     <div class="narrow" style="text-align:center;">
@@ -137,6 +171,9 @@ import Base from '../layouts/Base.astro';
         </div>
       </div>
       <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
+    </div>
+    <div class="wrap">
+      <CalendarSubscribe heading="h3" />
     </div>
   </section>
 
