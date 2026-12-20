@@ -21,10 +21,11 @@ body{
 /* the ambient cloud background now lives in /assets/brand.css (shared) */
 img{max-width:100%;display:block;}
 a{color:var(--gold);}
-h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.14;letter-spacing:-.01em;margin:0 0 var(--s0);text-wrap:balance;}
-h1{font-size:var(--s2);}
-h2{font-size:var(--s1);}
-h3{font-size:var(--s0);font-weight:700;}
+h1,h2,h3{font-weight:600;margin:0 0 var(--s0);text-wrap:balance;}
+h1,h2{font-family:var(--display);line-height:1.2;letter-spacing:0.02em;}
+h1{font-size:var(--s2);font-style:normal;}
+h2{font-size:var(--s1);font-style:italic;font-synthesis:style;}
+h3{font-family:var(--serif);font-size:var(--s0);font-weight:700;line-height:1.14;letter-spacing:-.01em;}
 p{text-wrap:pretty;}
 .lead{font-size:var(--s0);color:var(--ink);text-wrap:balance;}
 
@@ -240,7 +241,7 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 
 /* ---- CTA band ---- */
 .band{background:var(--ink);color:var(--cream);text-align:center;}
-.band h2{color:var(--gold-on-dark);}
+.band h2{color:var(--gold-on-dark);font-family:var(--display);font-style:italic;font-synthesis:style;letter-spacing:0.02em;line-height:1.2;}
 .band .lead{color:var(--cream-muted);}
 .band .btn-ghost{color:var(--cream);border-color:rgba(243,239,231,.5);}
 .band .btn-ghost:hover{border-color:var(--gold-fill);}
@@ -295,7 +296,7 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 .poster:hover{transform:translateY(-0.1875rem);box-shadow:var(--shadow-lg);}
 .poster .play{width:var(--s3);height:var(--s3);border-radius:50%;background:var(--gold-fill);color:var(--on-gold);
   display:flex;align-items:center;justify-content:center;font-size:var(--s1);margin:0 auto var(--s1);}
-.poster h2{color:#fff;}
+.poster h2{color:#fff;font-family:var(--display);font-style:italic;font-synthesis:style;}
 .poster p{color:#CDC7BB;margin:var(--s0) 0 0;}
 
 /* ---- footer (flex) ---- */

@@ -12,6 +12,7 @@
   --shadow-lg:0 1.375rem 3.375rem -1.875rem rgba(60,66,80,.6);
   --serif:'Playfair Display',Georgia,'Times New Roman',serif;
   --sans:'Epilogue',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Cinzel',Georgia,'Times New Roman',serif;
 
   /* Golden-ratio ladder from one fluid anchor: --base is body text, 1.618^0 */
   --phi:1.618;
@@ -34,10 +35,12 @@
 body{line-height:var(--body-leading);font-size:var(--s0);}
 p{margin:0 0 var(--para-gap);}
 
-/* unified section title: the eyebrow's font + gold color, at heading size */
-h1.stitle,h2.stitle,.stitle{font-family:var(--sans);color:var(--gold);font-weight:700;
-  font-size:var(--s1);line-height:1.16;letter-spacing:0;text-transform:none;
+/* unified section title: Cinzel display + gold color, at heading size */
+h1.stitle,h2.stitle,.stitle{font-family:var(--display);color:var(--gold);font-weight:700;
+  font-size:var(--s1);line-height:1.2;letter-spacing:0.02em;text-transform:none;
   text-wrap:balance;margin:0 0 var(--s0);max-width:none;}
+h1.stitle,.hero h1.stitle,.hero .stitle{font-style:normal;}
+h2.stitle{font-style:italic;font-synthesis:style;}
 .hero h1.stitle,.hero .stitle{font-size:var(--s2);max-width:18ch;}
 .lead{margin:0 0 var(--s0);font-size:var(--s0);}
 .rule{margin:var(--s-1) auto var(--s0);}
@@ -91,13 +94,17 @@ h3{font-size:var(--s0);font-weight:700;}
   box-shadow:var(--shadow);
 }
 .cal-subscribe-title{
-  font-family:var(--sans);
+  font-family:var(--display);
   color:var(--gold);
   font-weight:700;
   font-size:var(--s1);
   line-height:1.2;
-  letter-spacing:0;
+  letter-spacing:0.02em;
   margin:0 0 var(--s0);
+}
+h2.cal-subscribe-title{
+  font-style:italic;
+  font-synthesis:style;
 }
 .cal-subscribe p{
   margin:0 0 var(--s0);
@@ -571,6 +578,13 @@ body.connect-open{overflow:hidden;}
 .surface-dark .stitle,.band .stitle{
   color:var(--gold-on-dark);
 }
+.band h2,.surface-dark h2{
+  font-family:var(--display);
+  font-style:italic;
+  font-synthesis:style;
+  letter-spacing:0.02em;
+  line-height:1.2;
+}
 .surface-dark p,.band p,
 .surface-dark .lead,.band .lead,
 .surface-dark .plan-step p,.band .plan-step p{
@@ -675,10 +689,13 @@ section{padding-block:var(--s2);}
   margin:0 0 var(--s-1);
 }
 .plan-step h3{
+  font-family:var(--display);
+  font-style:normal;
   color:var(--ink);
   font-size:var(--s0);
   font-weight:700;
   line-height:1.25;
+  letter-spacing:0.02em;
   margin:0 0 var(--s-1);
 }
 .plan-step p{
