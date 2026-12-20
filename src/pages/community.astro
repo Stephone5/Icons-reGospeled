@@ -21,7 +21,7 @@ const calendar = await loadSiteCalendar();
     </div>
   </section>
 
-  <section>
+  <section class="surface-warm">
     <div class="wrap program-list">
 
       <article class="program-row" data-reveal>
@@ -118,22 +118,22 @@ const calendar = await loadSiteCalendar();
     </div>
   </section>
 
-  <section data-reveal aria-labelledby="calendar-title">
+  <section class="surface-stone" data-reveal aria-labelledby="calendar-title">
     <div class="wrap">
       <CalendarView calendar={calendar} />
     </div>
   </section>
 
-  <section data-reveal>
+  <section class="surface-warm" data-reveal>
     <div class="narrow">
       <CalendarSubscribe heading="h2" />
     </div>
   </section>
 
-  <section data-reveal>
+  <section class="section-rule" data-reveal>
     <div class="wrap">
       <p class="eyebrow" style="text-align:center;">From our gatherings</p>
-      <div class="gallery" style="margin-top:22px;">
+      <div class="gallery gallery-gap">
         <img src="/assets/photos/gathering-1.jpg" alt="An evening gathering around the table" loading="lazy">
         <img class="gallery-portrait gallery-woods" src="/assets/photos/gathering-2.jpg" alt="At a men's retreat" loading="lazy" width="958" height="1642">
         <img class="gallery-portrait gallery-player" src="/assets/photos/gathering-3.jpg" alt="Worship at a retreat" loading="lazy" width="852" height="1846">
