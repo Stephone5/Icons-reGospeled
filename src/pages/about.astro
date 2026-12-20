@@ -3,16 +3,16 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="About, Icons reGospeled" description="Icons reGospeled: recovering a gospel rooted in familial love, not courtroom fear, the healing and restoration of the whole human person in Christ.">
 
-  <section class="hero" style="padding-bottom:0;">
+  <section class="hero">
     <div class="wrap">
       <h1 class="stitle">The gospel is better than you were told</h1>
       <p class="lead">A ministry of healing, recovery, and renewal for people learning to hear the good news again as truly good news.</p>
     </div>
   </section>
 
-  <section class="split-section">
+  <section class="split-section surface-warm" data-reveal>
     <div class="wrap split">
-      <aside class="split-rail" data-reveal>
+      <aside class="split-rail">
         <h2 class="stitle">What we're recovering</h2>
         <p>Icons reGospeled exists for those formed, wounded, or wearied by versions of Christianity that made fear more central than love, and shame more central than healing. Here is the gospel we're recovering.</p>
       </aside>
@@ -43,12 +43,12 @@ import Base from '../layouts/Base.astro';
 
       <h3>Our mission</h3>
       <p>Icons reGospeled, a 501(c)(3) Pennsylvania nonprofit, supports the spiritual and emotional well-being of individuals and communities by providing faith-based programming, including table fellowship gatherings, dialogue groups rooted in Christian teachings, outreach initiatives, and awareness practices.</p>
-      <p style="color:var(--muted);">Grace = peace. <br>Jeremy Krider, founder</p>
+      <p class="about-signoff">Grace = peace. <br>Jeremy Krider, founder</p>
       </div>
     </div>
   </section>
 
-  <section class="section-alt" data-reveal>
+  <section class="surface-stone" data-reveal>
     <div class="wrap">
       <h2 class="stitle" style="text-align:center;">Meet the board</h2>
       <div class="board">
@@ -88,7 +88,7 @@ import Base from '../layouts/Base.astro';
     <div class="narrow">
       <h2>Ready to start?</h2>
       <p class="lead">Find the book most likely to meet you where you are.</p>
-      <div class="cta-row center" style="margin-top:24px;">
+      <div class="cta-row center cta-gap">
         <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
         <a class="btn btn-ghost" href="/community/">Come to the table</a>
       </div>
@@ -105,21 +105,24 @@ import Base from '../layouts/Base.astro';
       // Staggered scroll reveal (armed pattern: only hide once JS is running).
       if (!reduce) {
         board.classList.add('armed');
-        const io = new IntersectionObserver((entries, obs) => {
-          entries.forEach((en) => {
-            if (!en.isIntersecting) return;
-            const i = members.indexOf(en.target);
-            en.target.style.transitionDelay = (i * 0.12) + 's';
-            en.target.classList.add('in');
-            obs.unobserve(en.target);
+        const revealMember = (member, delay) => {
+          if (member.classList.contains('in')) return;
+          member.style.transitionDelay = delay;
+          member.classList.add('in');
+        };
+        const checkMembers = () => {
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          members.forEach((member, i) => {
+            const r = member.getBoundingClientRect();
+            if (r.top < vh * 0.92) revealMember(member, (i * 0.12) + 's');
           });
-        }, { threshold: 0.28 });
-        members.forEach((m) => io.observe(m));
-        // failsafe: never leave a profile hidden
-        setTimeout(() => members.forEach((m) => m.classList.add('in')), 1600);
+        };
+        checkMembers();
+        addEventListener('scroll', checkMembers, { passive: true });
+        addEventListener('resize', checkMembers);
         // if arriving via a host link, show that profile immediately
         const target = location.hash && board.querySelector(location.hash);
-        if (target) { target.style.transitionDelay = '0s'; target.classList.add('in'); }
+        if (target) revealMember(target, '0s');
       }
 
       // Subtle pointer tilt on the portraits (desktop, precise pointers only).

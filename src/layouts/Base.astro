@@ -21,7 +21,7 @@ const {
   <link rel="icon" href="/assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/brand.css" />
 </head>
 <body>
@@ -38,30 +38,99 @@ const {
     import gsap from 'gsap';
     import ScrollTrigger from 'gsap/ScrollTrigger';
 
-    // Progressive reveal, content is visible by default; only arm the hide
-    // once JS is confirmed running, then reveal on scroll (with a failsafe).
+    // Progressive reveal: content stays visible until JS confirms it can animate.
+    // Hidden start states are applied with GSAP, never with CSS, so a page
+    // without JS (or with reduced motion) stays fully readable.
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const els = [...document.querySelectorAll('[data-reveal]')];
-    if (!reduce && 'IntersectionObserver' in window) {
-      els.forEach((e) => e.classList.add('armed'));
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting) {
-              en.target.classList.add('in');
-              io.unobserve(en.target);
-            }
-          });
-        },
-        { rootMargin: '0px 0px -8% 0px', threshold: 0.06 }
-      );
-      els.forEach((e) => io.observe(e));
-      setTimeout(() => els.forEach((e) => e.classList.add('in')), 1400);
-    }
 
-    // GSAP scroll-scrubbed motion (skipped for reduced-motion).
+    const innerRevealTargets = (section) => {
+      if (section.classList.contains('fathers')) {
+        return [...section.querySelectorAll(':scope > .label')];
+      }
+      const skip = (el) =>
+        el.matches('script, .trinity, .fathers-track, .board, .board-member');
+      const groups = '.gospel-compare, .testimonial-grid, .plan-steps, .grid, .shop-grid, .gallery, .hosts, .program-list, .cta-row';
+      const out = [];
+      const take = (parent) => {
+        [...parent.children].forEach((child) => {
+          if (skip(child)) return;
+          if (child.classList.contains('split')) {
+            const rail = child.querySelector(':scope > .split-rail');
+            const body = child.querySelector(':scope > .split-body');
+            if (rail) out.push(rail);
+            if (body) [...body.children].forEach((node) => out.push(node));
+            return;
+          }
+          if (child.matches(groups)) {
+            [...child.children].forEach((node) => {
+              if (!skip(node)) out.push(node);
+            });
+            return;
+          }
+          out.push(child);
+        });
+      };
+      const roots = [...section.querySelectorAll(':scope > .wrap, :scope > .narrow, :scope > .program-list')];
+      (roots.length ? roots : [section]).forEach(take);
+      return out;
+    };
+
+    const inInitialViewport = (el) => {
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      return r.top < vh && r.bottom > 0;
+    };
+
+    const refreshTriggers = () => {
+      if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+    };
+
+    // GSAP scroll-scrubbed motion and section reveals (skipped for reduced-motion).
     if (!reduce) {
       gsap.registerPlugin(ScrollTrigger);
+
+      document.querySelectorAll('section[data-reveal]').forEach((section) => {
+        if (section.classList.contains('hero')) return;
+        if (inInitialViewport(section)) return;
+
+        const inner = innerRevealTargets(section);
+        gsap.set(section, { opacity: 0, y: 28 });
+        if (inner.length) gsap.set(inner, { opacity: 0, y: 18 });
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 82%',
+            once: true,
+          },
+        });
+        tl.to(
+          section,
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.75,
+            ease: 'power2.out',
+            onComplete: () => gsap.set(section, { clearProps: 'opacity,transform' }),
+          },
+          0
+        );
+        if (inner.length) {
+          tl.to(
+            inner,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.55,
+              stagger: 0.08,
+              ease: 'power2.out',
+              onComplete: () => gsap.set(inner, { clearProps: 'opacity,transform' }),
+            },
+            0.08
+          );
+        }
+      });
+
       // the Trinity motif turns + grows gently as you scroll through its section
       // Trinity motif: rotate + grow on scroll, plain calc so the pin can't throw it off.
       const trin = document.querySelector('.trinity svg');
@@ -91,10 +160,15 @@ const {
         );
       });
 
-      // Recompute all positions after pins/images settle (fixes scroll effects
-      // that sit below the pinned section on desktop).
-      ScrollTrigger.refresh();
-      window.addEventListener('load', () => ScrollTrigger.refresh());
+      // Recompute trigger positions after fonts and images settle.
+      refreshTriggers();
+      window.addEventListener('load', refreshTriggers);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refreshTriggers);
+      }
+      document.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', refreshTriggers, { once: true });
+      });
     }
 
     // Scroll progress bar.

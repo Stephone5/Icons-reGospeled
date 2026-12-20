@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import CalendarSubscribe from '../components/CalendarSubscribe.astro';
 
 const fathers = [
   { name: 'Irenaeus of Lyons', src: '/assets/fathers/irenaeus.jpg' },
@@ -24,25 +23,26 @@ const fathers = [
 
   <section class="hero">
     <div class="wrap">
-      <h1 class="stitle" id="top-heading" tabindex="-1">Honest theology, psychology, and community for worn down people.</h1>
-      <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ. Rediscover a gospel that heals, find your people, and begin with the book that meets you where you are.</p>
+      <h1 class="stitle" id="top-heading" tabindex="-1">Rediscover a gospel that heals.</h1>
+      <p class="lead">You are a living icon, made in God's image, beloved and being made whole in Christ. Start with a book that meets you where you are, or pull up a chair at our table.</p>
       <div class="cta-row center">
         <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
-        <a class="btn btn-ghost btn-icon" href="#gatherings">Get connected today<svg class="btn-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m6 13 6 6 6-6"/></svg></a>
+        <a class="btn btn-ghost" href="/community/">Get connected →</a>
       </div>
     </div>
   </section>
 
-  <section class="section-alt" data-reveal>
+  <section class="surface-warm" data-reveal>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">If this is you</h2>
       <div class="rule"></div>
-      <p>You went looking for something both theologically serious <em>and</em> non-shaming, and couldn't find it. Underneath is the exhaustion, the disillusionment, and the quiet fear that maybe the problem is you.</p>
-      <p>It isn't. Fear-based, shame-based religion has always struggled to tell the truth about a God who is, first and last, love. The gospel was supposed to be good news, a Physician, not a scorekeeper.</p>
+      <p>You went looking for something both theologically serious and non-shaming, and couldn't find it.</p>
+      <p>Fear-based and shame-based religion left you exhausted and disillusioned, with a quiet fear that maybe the problem is you.</p>
+      <p>The gospel was meant to be good news. God is, first and last, love.</p>
     </div>
   </section>
 
-  <section data-reveal>
+  <section class="section-rule" data-reveal>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">Which gospel were you handed?</h2>
       <div class="rule center"></div>
@@ -74,14 +74,17 @@ const fathers = [
           <div class="gospel-heals gospel-verse"><b>Romans 3:25</b><span>The <em>mercy seat</em>, where God meets us.</span></div>
         </div>
       </div>
+      <div class="cta-row center problem-cta">
+        <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
+      </div>
     </div>
   </section>
 
-  <section data-reveal>
+  <section class="surface-stone" data-reveal>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">You're not crazy for wanting more</h2>
       <div class="rule center"></div>
-      <p>Icons reGospeled sits at the intersection of ancient theology, modern psychology, and relational presence. We read the Church Fathers and take the brain and the body seriously, because healing is a whole-person thing.</p>
+      <p>You hoped for a gospel that tells the truth about God and still treats you with dignity. That hope is sane. We read the Church Fathers, take the brain and the body seriously, and stay close enough to walk with you while you heal.</p>
     </div>
   </section>
 
@@ -111,7 +114,7 @@ const fathers = [
     </div>
   </section>
 
-  <section class="section-alt testimonials" data-reveal aria-labelledby="listeners-title">
+  <section class="testimonials" data-reveal aria-labelledby="listeners-title">
     <div class="wrap">
       <h2 class="stitle" id="listeners-title" style="text-align:center;">What listeners are saying</h2>
       <div class="rule center"></div>
@@ -144,62 +147,45 @@ const fathers = [
     </div>
   </section>
 
+  <section class="surface-dark plan" id="begin" data-reveal>
+    <div class="wrap">
+      <h2 class="stitle" style="text-align:center;">How to begin</h2>
+      <div class="rule center"></div>
+      <ol class="plan-steps">
+        <li class="plan-step">
+          <span class="plan-num" aria-hidden="true">01</span>
+          <h3>Find your book</h3>
+          <p>Answer three quick questions in the Book Finder and get two books matched to where you are.</p>
+        </li>
+        <li class="plan-step">
+          <span class="plan-num" aria-hidden="true">02</span>
+          <h3>Listen and read at your own pace</h3>
+          <p>Explore the podcast or Substack essays whenever you're ready.</p>
+        </li>
+        <li class="plan-step">
+          <span class="plan-num" aria-hidden="true">03</span>
+          <h3>Come to the table</h3>
+          <p>Join a local gathering in State College or a monthly Zoom conversation when you want real company.</p>
+        </li>
+      </ol>
+      <div class="cta-row center plan-cta">
+        <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
+        <a class="btn btn-ghost" href="/community/">Get connected →</a>
+      </div>
+      <p class="lead plan-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
+    </div>
+  </section>
+
   <section class="divine" data-reveal>
     <div class="trinity" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3.4"><circle cx="100" cy="72" r="46"/><circle cx="76" cy="118" r="46"/><circle cx="124" cy="118" r="46"/></g></svg></div>
     <div class="narrow" style="text-align:center;">
       <h2 class="stitle">You are already beloved</h2>
       <div class="rule center"></div>
       <p class="lead">You were never the problem. In Christ you are being made whole, already held, already home. Here the gospel becomes good news again, the whole person heals, and you belong to people who think deeply and love well.</p>
-    </div>
-  </section>
-
-  <section class="section-alt" id="begin" data-reveal>
-    <div class="wrap">
-      <h2 class="stitle" style="text-align:center;">Ways to begin</h2>
-      <div class="rule center"></div>
-      <div class="grid begin-grid">
-        <a class="card" href="/reading-finder/"><div class="tag">Free · start here</div><h3>The Book Finder</h3><p>Three questions, two books chosen for where you are, and a curated library of 60+ more.</p><span class="go">Find your book →</span></a>
-        <a class="card" href="/podcast/"><div class="tag">Podcast</div><h3>Less Heresy Than Expected</h3><p>Warm, witty, theologically serious conversation for believers, doubters, and the disillusioned.</p><span class="go">Listen →</span></a>
-        <a class="card" href="#gatherings"><div class="tag">Gatherings</div><h3>Come to the table</h3><p>Wings, Whiskey &amp; the Word, Movies for Humans, retreats, and a monthly reading group.</p><span class="go">See gatherings ↓</span></a>
-        <a class="card" href="/course/"><div class="tag">Course · $20</div><h3>The Gospel You Were Never Told</h3><p>What if the Good News is actually better than you were told? Five sessions to find out.</p><span class="go">Take the course →</span></a>
-        <a class="card" href="https://strengthenedbygrace.substack.com/"><div class="tag">Substack</div><h3>Strengthened by Grace</h3><p>Theological reflection, gospel interpretation, and spiritual restoration, free to read.</p><span class="go">Subscribe →</span></a>
+      <div class="cta-row center success-cta">
+        <a class="btn btn-gold" href="/reading-finder/">Find your book →</a>
+        <a class="btn btn-ghost" href="/community/">See gatherings →</a>
       </div>
-      <p class="lead begin-promise">Our promise: we won't shame you, rush you, or hand you slogans. We'll meet you with depth, honesty, and welcome.</p>
-    </div>
-  </section>
-
-  <section class="whole-person" data-reveal aria-labelledby="whole-person-title">
-    <div class="narrow">
-      <h2 class="stitle" id="whole-person-title" style="text-align:center;">The Whole Person</h2>
-      <div class="rule center"></div>
-      <p>Psychology in service of healing, so faith can land in the body and the heart. We care for emotional well-being alongside the spiritual.</p>
-      <ul class="features">
-        <li><h3>Dialogue groups</h3><p>Honest conversation rooted in Christian teaching, where questions and hurts can be said out loud.</p></li>
-        <li><h3>Awareness practices</h3><p>Listening prayer and mindfulness with Stephen Thor, who helps people notice what lives beneath the surface and meet Jesus there.</p></li>
-        <li><h3>Outreach</h3><p>Care that reaches past our own tables, including our support of the State College Pregnancy Resource Clinic.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="gatherings" class="gatherings" data-reveal aria-labelledby="gatherings-title">
-    <div class="wrap two-col">
-      <div>
-        <h2 class="stitle" id="gatherings-title">Come to the table</h2>
-        <p>Grace, attentiveness, and real human connection. Bring your questions, wounds, hopes, and stories, and be known without being shamed. Belong before you believe it all.</p>
-        <ul class="features">
-          <li><h3>Wings, Whiskey &amp; the Word</h3><p>Every other week. Shared meals and honest conversation about theology, psychology, and the stories we carry.</p></li>
-          <li><h3>Movies for Humans</h3><p>Monthly. A thoughtful film, a meal, and real discussion.</p></li>
-          <li><h3>Theology Commons</h3><p>Monthly on Zoom. A reading and discussion group on Ultimate Restoration.</p></li>
-          <li><h3>Men's Retreat</h3><p>Time set apart for worship, rest, and real brotherhood.</p></li>
-        </ul>
-        <div class="cta-row">
-          <a class="btn btn-gold" href="/community/">See all gatherings →</a>
-        </div>
-      </div>
-      <img class="photo-hero" src="/assets/photos/gathering-1.jpg" alt="Friends gathered around the table for Wings, Whiskey and the Word" loading="lazy" width="1600" height="1067">
-    </div>
-    <div class="wrap">
-      <CalendarSubscribe heading="h3" />
     </div>
   </section>
 
