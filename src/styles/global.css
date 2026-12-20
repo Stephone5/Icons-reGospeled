@@ -10,8 +10,7 @@
 }
 
 *{box-sizing:border-box;}
-html{scroll-behavior:smooth;background:var(--ground);}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+html{background:var(--ground);}
 body{
   margin:0;background:transparent;color:var(--ink);
   font-family:var(--sans);font-size:var(--s0);
