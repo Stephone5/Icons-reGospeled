@@ -23,6 +23,9 @@ const {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/brand.css" />
+  <script is:inline>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  </script>
 </head>
 <body>
   <div class="scroll-progress" aria-hidden="true"><i></i></div>
@@ -81,13 +84,96 @@ const {
       return r.top < vh && r.bottom > 0;
     };
 
-    const refreshTriggers = () => {
-      if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+    const scrollKey = 'irgScroll:' + location.pathname;
+    const readSavedScroll = () => {
+      try {
+        const raw = sessionStorage.getItem(scrollKey);
+        if (raw == null) return 0;
+        const y = parseInt(raw, 10);
+        return Number.isFinite(y) && y > 0 ? y : 0;
+      } catch (err) {
+        return 0;
+      }
     };
+    const saveScroll = () => {
+      try {
+        sessionStorage.setItem(scrollKey, String(Math.round(window.scrollY || window.pageYOffset || 0)));
+      } catch (err) {}
+    };
+    addEventListener('pagehide', saveScroll);
+    addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveScroll();
+    });
+    let saveScrollTick = false;
+    addEventListener('scroll', () => {
+      if (saveScrollTick) return;
+      saveScrollTick = true;
+      requestAnimationFrame(() => {
+        saveScrollTick = false;
+        saveScroll();
+      });
+    }, { passive: true });
+
+    const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    const navType = navEntry && navEntry.type;
+    let userTookScroll = false;
+    const markUserScroll = () => { userTookScroll = true; };
+    addEventListener('touchstart', markUserScroll, { passive: true, once: true });
+    addEventListener('wheel', markUserScroll, { passive: true, once: true });
+    addEventListener('keydown', markUserScroll, { once: true });
+
+    const applyReloadScroll = () => {
+      if (userTookScroll || location.hash || navType !== 'reload') return;
+      const y = readSavedScroll();
+      if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
+    };
+    applyReloadScroll();
+    addEventListener('pageshow', (event) => {
+      if (!event.persisted) applyReloadScroll();
+    });
+    addEventListener('load', applyReloadScroll);
+    addEventListener('scroll', () => {
+      if (!userTookScroll) applyReloadScroll();
+    }, { passive: true });
+    window.setTimeout(applyReloadScroll, 120);
+    window.setTimeout(applyReloadScroll, 480);
+    window.setTimeout(applyReloadScroll, 1200);
+
+    let refreshQueued = false;
+    let waitingForScrollEnd = false;
+    const pageIsScrolled = () => (window.scrollY || window.pageYOffset || 0) > 2;
+    const runRefresh = () => {
+      refreshQueued = false;
+      if (typeof ScrollTrigger === 'undefined') return;
+      // ScrollTrigger.refresh() measures from scroll 0, which jumps iPhone
+      // Safari back to the top if the visitor has already started scrolling.
+      if (pageIsScrolled() || ScrollTrigger.isScrolling()) {
+        refreshQueued = true;
+        return;
+      }
+      ScrollTrigger.refresh();
+    };
+    const refreshTriggers = () => {
+      refreshQueued = true;
+      if (waitingForScrollEnd) return;
+      waitingForScrollEnd = true;
+      requestAnimationFrame(() => {
+        waitingForScrollEnd = false;
+        if (refreshQueued) runRefresh();
+      });
+    };
+    addEventListener('scroll', () => {
+      if (refreshQueued && !pageIsScrolled()) refreshTriggers();
+    }, { passive: true });
 
     // GSAP scroll-scrubbed motion and section reveals (skipped for reduced-motion).
     if (!reduce) {
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({
+        ignoreMobileResize: true,
+        autoRefreshEvents: 'visibilitychange,DOMContentLoaded,resize',
+      });
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
       document.querySelectorAll('section[data-reveal]').forEach((section) => {
         if (section.classList.contains('hero')) return;
