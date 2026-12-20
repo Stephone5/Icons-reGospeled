@@ -37,13 +37,13 @@ section{padding-block:var(--s2);}
 /* content sits above the fixed aurora (which is z-index:0) */
 main,.site-footer{position:relative;z-index:1;}
 
-/* ---- progressive reveal on scroll ----
-   Visible by default; JS adds .armed to hide, then .in to reveal. If JS never
-   runs, content simply stays visible (no blank sections, ever). */
-[data-reveal]{transition:opacity .6s ease,transform .6s ease;}
-[data-reveal].armed{opacity:0;transform:translateY(1.125rem);}
-[data-reveal].in{opacity:1;transform:none;}
-@media(prefers-reduced-motion:reduce){[data-reveal].armed{opacity:1;transform:none;transition:none;}}
+/* ---- scroll-triggered section reveals ----
+   Visible by default. GSAP sets the hidden start state only after JS runs.
+   If JS never runs, or reduced motion is requested, sections stay visible. */
+[data-reveal]{opacity:1;transform:none;}
+@media(prefers-reduced-motion:reduce){
+  [data-reveal]{opacity:1 !important;transform:none !important;}
+}
 
 /* ---- buttons ---- */
 .btn{display:inline-block;text-decoration:none;font-weight:700;font-size:var(--s0);

@@ -10,9 +10,9 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="split-section surface-warm">
+  <section class="split-section surface-warm" data-reveal>
     <div class="wrap split">
-      <aside class="split-rail" data-reveal>
+      <aside class="split-rail">
         <h2 class="stitle">What we're recovering</h2>
         <p>Icons reGospeled exists for those formed, wounded, or wearied by versions of Christianity that made fear more central than love, and shame more central than healing. Here is the gospel we're recovering.</p>
       </aside>
@@ -105,21 +105,24 @@ import Base from '../layouts/Base.astro';
       // Staggered scroll reveal (armed pattern: only hide once JS is running).
       if (!reduce) {
         board.classList.add('armed');
-        const io = new IntersectionObserver((entries, obs) => {
-          entries.forEach((en) => {
-            if (!en.isIntersecting) return;
-            const i = members.indexOf(en.target);
-            en.target.style.transitionDelay = (i * 0.12) + 's';
-            en.target.classList.add('in');
-            obs.unobserve(en.target);
+        const revealMember = (member, delay) => {
+          if (member.classList.contains('in')) return;
+          member.style.transitionDelay = delay;
+          member.classList.add('in');
+        };
+        const checkMembers = () => {
+          const vh = window.innerHeight || document.documentElement.clientHeight;
+          members.forEach((member, i) => {
+            const r = member.getBoundingClientRect();
+            if (r.top < vh * 0.92) revealMember(member, (i * 0.12) + 's');
           });
-        }, { threshold: 0.28 });
-        members.forEach((m) => io.observe(m));
-        // failsafe: never leave a profile hidden
-        setTimeout(() => members.forEach((m) => m.classList.add('in')), 1600);
+        };
+        checkMembers();
+        addEventListener('scroll', checkMembers, { passive: true });
+        addEventListener('resize', checkMembers);
         // if arriving via a host link, show that profile immediately
         const target = location.hash && board.querySelector(location.hash);
-        if (target) { target.style.transitionDelay = '0s'; target.classList.add('in'); }
+        if (target) revealMember(target, '0s');
       }
 
       // Subtle pointer tilt on the portraits (desktop, precise pointers only).
