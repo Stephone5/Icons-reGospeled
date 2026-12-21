@@ -92,6 +92,70 @@ main,.site-footer{position:relative;z-index:1;}
 .hero .cta-row{margin-top:var(--s1);}
 .hero .hosts{justify-content:center;margin-top:var(--s1);}
 
+/* homepage only: darkened embrace photo behind the opening hero */
+.hero-home{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  min-height:calc(100svh - var(--header-h));
+  padding-block:var(--s3) var(--s2);
+  color:var(--cream);
+  background-color:var(--ink);
+  background-image:url("/assets/photos/hero-embrace.jpg");
+  background-size:cover;
+  background-position:center 26%;
+  background-repeat:no-repeat;
+}
+.hero-home::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(57,52,44,.42) 0%,
+      rgba(44,38,32,.38) 34%,
+      rgba(57,52,44,.68) 72%,
+      rgba(44,38,32,.78) 100%
+    );
+}
+.hero-home > .wrap{
+  position:relative;
+  z-index:1;
+  width:100%;
+}
+.hero-home h1.stitle,
+.hero-home .stitle{
+  color:var(--gold-on-dark);
+}
+.hero-home .lead{
+  color:var(--cream);
+}
+.hero-home .btn-gold{
+  background:var(--gold-fill);
+  color:var(--on-gold);
+}
+.hero-home .btn-ghost{
+  color:var(--cream);
+  border-color:rgba(243,239,231,.55);
+}
+.hero-home .btn-ghost:hover{
+  border-color:var(--gold-fill);
+  color:var(--cream);
+}
+.hero-home .rule{
+  background:var(--gold-line);
+}
+.hero-home .rule::before,
+.hero-home .rule::after{
+  background:var(--gold-line);
+}
+
 /* ---- sections & layout helpers ---- */
 .section-alt{background:var(--surface-stone);border-top:var(--hairline) solid var(--line);border-bottom:var(--hairline) solid var(--line);}
 
