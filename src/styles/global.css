@@ -135,13 +135,14 @@ main,.site-footer{position:relative;z-index:1;}
 .hero-home h1{
   color:var(--gold-on-dark);
   text-shadow:0 1px 12px rgba(0, 0, 0, 0.45);
+  margin-bottom:0;
 }
-.hero-home .lead{
-  color:var(--cream);
-  text-shadow:0 1px 12px rgba(0, 0, 0, 0.45);
+.hero-home .cta-row{
+  margin-top:var(--s1);
 }
-.hero-home + .surface-warm{
+.hero-home + section{
   margin-top:0;
+  border-top:0;
 }
 .hero-home .btn-gold{
   background:var(--gold-fill);
