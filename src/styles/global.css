@@ -144,6 +144,88 @@ main,.site-footer{position:relative;z-index:1;}
   margin-top:0;
   border-top:0;
 }
+
+/* homepage: gospel comparison folds under "You're not crazy..." */
+.not-crazy{
+  padding-bottom:0;
+}
+.not-crazy > .narrow{
+  padding-bottom:var(--s1);
+}
+.gospel-fold{
+  margin:0;
+  border-top:var(--hairline) solid var(--line);
+  background:var(--surface-stone);
+}
+.gospel-fold-toggle{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--s0);
+  width:100%;
+  min-height:clamp(3rem, 2.7rem + 1.1vw, 3.45rem);
+  margin:0;
+  padding:var(--s0) var(--s1);
+  border:0;
+  border-bottom:var(--hairline) solid var(--line);
+  background:transparent;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:var(--s0);
+  font-weight:600;
+  line-height:1.35;
+  letter-spacing:0.01em;
+  text-align:left;
+  cursor:pointer;
+}
+.gospel-fold-toggle:hover{
+  color:var(--gold);
+}
+.gospel-fold-label{
+  flex:1 1 auto;
+  min-width:0;
+  overflow-wrap:break-word;
+}
+.gospel-fold-chevron{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:var(--s1);
+  height:var(--s1);
+  color:var(--gold);
+  transition:transform .28s ease;
+}
+.gospel-fold-chevron svg{
+  display:block;
+  width:100%;
+  height:100%;
+}
+.gospel-fold-toggle[aria-expanded="true"] .gospel-fold-chevron{
+  transform:rotate(180deg);
+}
+.gospel-fold-panel{
+  display:grid;
+  grid-template-rows:0fr;
+  min-height:0;
+  transition:grid-template-rows .38s ease;
+}
+.gospel-fold.is-open .gospel-fold-panel{
+  grid-template-rows:1fr;
+}
+.gospel-fold-panel-inner{
+  overflow:hidden;
+  min-height:0;
+}
+.gospel-fold-panel-body{
+  padding-block:var(--s1) var(--s2);
+}
+@media(prefers-reduced-motion:reduce){
+  .gospel-fold-chevron,
+  .gospel-fold-panel{
+    transition:none;
+  }
+}
 .hero-home .btn-gold{
   background:var(--gold-fill);
   color:var(--on-gold);
@@ -407,7 +489,7 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 }
 
 /* ---- home: back-to-top and shared focus rings ---- */
-.btn:focus-visible,.card:focus-visible,.to-top:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
+.btn:focus-visible,.card:focus-visible,.to-top:focus-visible,.gospel-fold-toggle:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
 #gatherings{scroll-margin-top:calc(var(--header-h) + var(--s0));}
 .gatherings .features{margin:var(--s1) 0 var(--s1);}
 .gatherings .features li{padding:var(--s0) 0;}
