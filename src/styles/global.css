@@ -147,15 +147,23 @@ main,.site-footer{position:relative;z-index:1;}
 
 /* homepage: gospel comparison folds under "You're not crazy..." */
 .not-crazy{
-  padding-bottom:0;
+  --gospel-fold-gap:var(--s2);
+  padding-bottom:var(--gospel-fold-gap);
+  border-bottom:0;
 }
 .not-crazy > .narrow{
-  padding-bottom:var(--s1);
+  padding-bottom:0;
+}
+.not-crazy > .narrow p{
+  margin-bottom:var(--gospel-fold-gap);
 }
 .gospel-fold{
   margin:0;
   border-top:var(--hairline) solid var(--line);
   background:var(--surface-stone);
+}
+.gospel-fold.is-open{
+  border-top-color:var(--brand-red);
 }
 .gospel-fold-toggle{
   display:flex;
@@ -176,17 +184,28 @@ main,.site-footer{position:relative;z-index:1;}
   letter-spacing:0.01em;
   text-align:center;
   cursor:pointer;
+  transition:background-color .22s ease, color .22s ease, border-color .22s ease;
 }
 .gospel-fold-inner{
   display:flex;
+  flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:var(--s0);
+  gap:clamp(0.25rem, 0.2rem + 0.3vw, 0.4rem);
   width:100%;
   text-align:center;
 }
 .gospel-fold-toggle:hover{
   color:var(--gold);
+}
+.gospel-fold-toggle[aria-expanded="true"]{
+  background-color:var(--brand-red);
+  border-bottom-color:var(--brand-red);
+  color:var(--cream);
+}
+.gospel-fold-toggle[aria-expanded="true"]:hover{
+  background-color:var(--brand-red);
+  color:var(--cream);
 }
 .gospel-fold-label{
   flex:0 1 auto;
@@ -202,7 +221,7 @@ main,.site-footer{position:relative;z-index:1;}
   width:var(--s1);
   height:var(--s1);
   color:var(--gold);
-  transition:transform .28s ease;
+  transition:transform .28s ease, color .22s ease;
 }
 .gospel-fold-chevron svg{
   display:block;
@@ -210,7 +229,11 @@ main,.site-footer{position:relative;z-index:1;}
   height:100%;
 }
 .gospel-fold-toggle[aria-expanded="true"] .gospel-fold-chevron{
+  color:var(--cream);
   transform:rotate(180deg);
+}
+.gospel-fold-toggle[aria-expanded="true"]:hover .gospel-fold-chevron{
+  color:var(--cream);
 }
 .gospel-fold-panel{
   display:grid;
@@ -229,6 +252,7 @@ main,.site-footer{position:relative;z-index:1;}
   padding-block:var(--s1) var(--s2);
 }
 @media(prefers-reduced-motion:reduce){
+  .gospel-fold-toggle,
   .gospel-fold-chevron,
   .gospel-fold-panel{
     transition:none;
