@@ -110,6 +110,11 @@ main,.site-footer{position:relative;z-index:1;}
   background-position:center 22%;
   background-repeat:no-repeat;
 }
+@media (min-width: 60rem) {
+  .hero-home {
+    background-position: center 4%;
+  }
+}
 .hero-home::before{
   content:"";
   position:absolute;
