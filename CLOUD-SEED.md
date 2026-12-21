@@ -13,7 +13,7 @@ The public website for **Icons reGospeled**, a 501(c)(3) ministry. A gospel that
 - **Scripts:** `npm run dev`, `npm run build` (outputs to `dist/`), `npm run preview`.
 
 ### Layout
-- `src/pages/` — `index`, `about`, `community`, `podcast` (nav label is **Content**), `course`, `give`, `shop`, `contact`.
+- `src/pages/` — `index`, `about`, `community`, `podcast` (nav label is **Content**), `give`, `shop`, `contact`. The course page is kept offline as `src/pages/_course.astro` (underscore prefix, so Astro does not build it).
 - `src/layouts/Base.astro` — head, aurora background markup, and the one site `<script>` (reveal, slider, Trinity parallax, GSAP pin scrollytelling, Kit signup, external-only-new-tab).
 - `src/components/Header.astro` — nav links array. `Footer.astro` — footer (nonprofit details + mission live in the left column).
 - `src/styles/global.css` — layout and components.
@@ -56,7 +56,7 @@ Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) builds with `
 - **End commits with:** `Co-Authored-By: Claude <noreply@anthropic.com>` (or the attribution the running session specifies).
 
 ## Known open items
-- **Course enrollment** buttons currently open an email (`mailto:jdkrider@iconsrg.org`) as a stopgap. Swap to the real course checkout/Kajabi URL when Stephen provides it.
+- **Course page is offline.** `src/pages/_course.astro` is preserved, but `/course/` is not built. Do not add Course links, buttons, or CTAs on the live site until Stephen asks to bring the page back. Enrollment buttons on the offline page still open `mailto:jdkrider@iconsrg.org`.
 - **Stephen Barton's board photo** is still the older headshot; swap when he sends a new one.
 - Four HEIC candid photos never converted (no local HEIC decoder at the time); re-export to JPEG if they are still wanted.
 
