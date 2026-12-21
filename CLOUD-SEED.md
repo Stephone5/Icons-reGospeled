@@ -14,7 +14,7 @@ The public website for **Icons reGospeled**, a 501(c)(3) ministry. A gospel that
 
 ### Layout
 - `src/pages/` — `index`, `about`, `community`, `podcast` (nav label is **Content**), `give`, `shop`, `contact`. The course page is kept offline as `src/pages/_course.astro` (underscore prefix, so Astro does not build it).
-- `src/layouts/Base.astro` — head, aurora background markup, and the one site `<script>` (reveal, slider, Trinity parallax, GSAP pin scrollytelling, Kit signup, external-only-new-tab).
+- `src/layouts/Base.astro` — head, aurora background markup, and the one site `<script>` (reveal, slider, Trinity parallax, GSAP pin scrollytelling, Google Form signup, external-only-new-tab).
 - `src/components/Header.astro` — nav links array. `Footer.astro` — footer (nonprofit details + mission live in the left column).
 - `src/styles/global.css` — layout and components.
 - `public/assets/brand.css` — **shared brand layer (tokens, `.stitle` title style, aurora clouds). Linked by BOTH the Astro site and the standalone Book Finder, so a change here flows to both.**
@@ -31,7 +31,7 @@ Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) builds with `
 ## Live integrations (all fetched at BUILD time, refreshed by the daily cron)
 - **Shop / Printful:** products are pulled live from `https://iconsrg.printful.me`. It is an Inertia app; all products sit in the page's `data-page` attribute (decode the HTML entities, `JSON.parse`, read `props.products`: `name`, `min_price`, `imageUrl`, `slug`). Each card links to `https://iconsrg.printful.me/product/<slug>`. So add/remove/reprice on Printful and the site follows within a day. No manual product editing. Falls back to a single "Browse the shop" button if the fetch fails.
 - **Content/podcast:** latest **non-Short** video via YouTube RSS, channel `UCvNaXQd1dsCEpZyagTL9URQ` (handle `LessHeresyThanExpected`), cross-referenced against `/shorts` to exclude Shorts.
-- **Email:** Kit (ConvertKit) signup form, handled in Base.astro's script.
+- **Email:** Google Form `formResponse` (writes into the IrG sheet). Site `.signup` forms post from Base.astro, source `footer:<pathname>` or `page:<pathname>`, details empty. Book Finder posts from its own script, source `book-finder`, details a plain-text summary of the quiz answers and recommended books.
 - **Give:** Givebutter — `givebutter.com/icons-regospeled` (general) and `givebutter.com/GpWqP1` (meal fee).
 - **Forms:** Theology Commons and the "Restoring the Icon" gift use Google Forms links on the Community page.
 

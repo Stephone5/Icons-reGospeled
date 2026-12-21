@@ -270,8 +270,8 @@ const {
       upd();
     }
 
-    // Email signup -> Kit (ConvertKit) form 9754678 (same list the Book Finder uses).
-    const KIT = 'https://app.kit.com/forms/9754678/subscriptions';
+    // Email signup writes straight into the IrG Google Sheet.
+    const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLSe_TFt6IFKUCXlMkCGHvlzMovEoglgw4XsLKxxr1u7HPPfHFA/formResponse';
     document.querySelectorAll('form.signup').forEach((f) => {
       const input = f.querySelector('input[type=email]');
       const msg =
@@ -290,11 +290,17 @@ const {
           msg.textContent = 'Please enter a valid email.';
           return;
         }
+        const source = (f.closest('footer') ? 'footer' : 'page') + ':' + window.location.pathname;
         try {
-          fetch(KIT, {
+          fetch(SIGNUP, {
             method: 'POST',
+            mode: 'no-cors',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'email_address=' + encodeURIComponent(v),
+            body: new URLSearchParams({
+              'entry.300253321': v,
+              'entry.974549928': source,
+              'entry.1401936387': '',
+            }),
           }).catch(() => {});
         } catch (err) {}
         f.reset();
