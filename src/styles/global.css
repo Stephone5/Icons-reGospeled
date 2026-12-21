@@ -187,11 +187,7 @@ main,.site-footer{position:relative;z-index:1;}
   transition:background-color .22s ease, color .22s ease, border-color .22s ease;
 }
 .gospel-fold-inner{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:clamp(0.25rem, 0.2rem + 0.3vw, 0.4rem);
+  display:block;
   width:100%;
   text-align:center;
 }
@@ -208,16 +204,16 @@ main,.site-footer{position:relative;z-index:1;}
   color:var(--cream);
 }
 .gospel-fold-label{
-  flex:0 1 auto;
-  min-width:0;
+  display:inline;
   overflow-wrap:break-word;
   text-align:center;
 }
 .gospel-fold-chevron{
-  flex:0 0 auto;
-  display:flex;
+  display:inline-flex;
   align-items:center;
   justify-content:center;
+  vertical-align:middle;
+  margin-inline-start:0.45em;
   width:var(--s1);
   height:var(--s1);
   color:var(--gold);
