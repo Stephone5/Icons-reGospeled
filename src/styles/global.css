@@ -98,15 +98,16 @@ main,.site-footer{position:relative;z-index:1;}
   isolation:isolate;
   overflow:hidden;
   display:flex;
-  align-items:flex-end;
+  align-items:center;
   justify-content:center;
-  min-height:calc(100svh - var(--header-h));
-  padding-block:var(--s3) var(--s2);
+  min-height:clamp(30rem, 62svh, 42rem);
+  margin:0;
+  padding-block:clamp(4.5rem, 10svh, 7rem);
   color:var(--cream);
   background-color:var(--ink);
   background-image:url("/assets/photos/hero-embrace.jpg");
   background-size:cover;
-  background-position:center 26%;
+  background-position:center 22%;
   background-repeat:no-repeat;
 }
 .hero-home::before{
@@ -116,13 +117,8 @@ main,.site-footer{position:relative;z-index:1;}
   z-index:0;
   pointer-events:none;
   background:
-    linear-gradient(
-      180deg,
-      rgba(57,52,44,.42) 0%,
-      rgba(44,38,32,.38) 34%,
-      rgba(57,52,44,.68) 72%,
-      rgba(44,38,32,.78) 100%
-    );
+    radial-gradient(ellipse 80% 70% at 50% 52%, rgba(12, 12, 12, 0.62) 0%, rgba(12, 12, 12, 0.48) 100%),
+    linear-gradient(180deg, rgba(12, 12, 12, 0.35) 0%, rgba(12, 12, 12, 0.25) 45%, rgba(12, 12, 12, 0.52) 100%);
 }
 .hero-home > .wrap{
   position:relative;
@@ -130,11 +126,17 @@ main,.site-footer{position:relative;z-index:1;}
   width:100%;
 }
 .hero-home h1.stitle,
-.hero-home .stitle{
+.hero-home .stitle,
+.hero-home h1{
   color:var(--gold-on-dark);
+  text-shadow:0 1px 12px rgba(0, 0, 0, 0.45);
 }
 .hero-home .lead{
   color:var(--cream);
+  text-shadow:0 1px 12px rgba(0, 0, 0, 0.45);
+}
+.hero-home + .surface-warm{
+  margin-top:0;
 }
 .hero-home .btn-gold{
   background:var(--gold-fill);
