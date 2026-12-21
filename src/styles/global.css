@@ -92,6 +92,188 @@ main,.site-footer{position:relative;z-index:1;}
 .hero .cta-row{margin-top:var(--s1);}
 .hero .hosts{justify-content:center;margin-top:var(--s1);}
 
+/* homepage only: darkened embrace photo behind the opening hero */
+.hero-home{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:clamp(30rem, 62svh, 42rem);
+  margin:0;
+  padding-block:clamp(4.5rem, 10svh, 7rem);
+  color:var(--cream);
+  background-color:var(--ink);
+  background-image:url("/assets/photos/hero-embrace.jpg");
+  background-size:cover;
+  background-position:center 22%;
+  background-repeat:no-repeat;
+}
+@media (min-width: 60rem) {
+  .hero-home {
+    background-position: center 4%;
+  }
+}
+.hero-home::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 52%, rgba(12, 12, 12, 0.62) 0%, rgba(12, 12, 12, 0.48) 100%),
+    linear-gradient(180deg, rgba(12, 12, 12, 0.35) 0%, rgba(12, 12, 12, 0.25) 45%, rgba(12, 12, 12, 0.52) 100%);
+}
+.hero-home > .wrap{
+  position:relative;
+  z-index:1;
+  width:100%;
+}
+.hero-home h1.stitle,
+.hero-home .stitle,
+.hero-home h1{
+  color:var(--gold-on-dark);
+  text-shadow:0 1px 12px rgba(0, 0, 0, 0.45);
+  margin-bottom:0;
+}
+.hero-home .cta-row{
+  margin-top:var(--s1);
+}
+.hero-home + section{
+  margin-top:0;
+  border-top:0;
+}
+
+/* homepage: gospel comparison folds under "You're not crazy..." */
+.not-crazy{
+  --gospel-fold-gap:var(--s2);
+  padding-bottom:var(--gospel-fold-gap);
+  border-bottom:0;
+}
+.not-crazy > .narrow{
+  padding-bottom:0;
+}
+.not-crazy > .narrow p{
+  margin-bottom:var(--gospel-fold-gap);
+}
+.gospel-fold{
+  margin:0;
+  border-top:var(--hairline) solid var(--line);
+  background:var(--surface-stone);
+}
+.gospel-fold.is-open{
+  border-top-color:var(--brand-red);
+}
+.gospel-fold-toggle{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:clamp(3rem, 2.7rem + 1.1vw, 3.45rem);
+  margin:0;
+  padding:var(--s0) 0;
+  border:0;
+  border-bottom:var(--hairline) solid var(--line);
+  background:transparent;
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:var(--s0);
+  font-weight:600;
+  line-height:1.35;
+  letter-spacing:0.01em;
+  text-align:center;
+  cursor:pointer;
+  transition:background-color .22s ease, color .22s ease, border-color .22s ease;
+}
+.gospel-fold-inner{
+  display:block;
+  width:100%;
+  text-align:center;
+}
+.gospel-fold-toggle:hover{
+  color:var(--gold);
+}
+.gospel-fold-toggle[aria-expanded="true"]{
+  background-color:var(--brand-red);
+  border-bottom-color:var(--brand-red);
+  color:var(--cream);
+}
+.gospel-fold-toggle[aria-expanded="true"]:hover{
+  background-color:var(--brand-red);
+  color:var(--cream);
+}
+.gospel-fold-label{
+  display:inline;
+  overflow-wrap:break-word;
+  text-align:center;
+}
+.gospel-fold-chevron{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  margin-inline-start:0.45em;
+  width:var(--s1);
+  height:var(--s1);
+  color:var(--gold);
+  transition:transform .28s ease, color .22s ease;
+}
+.gospel-fold-chevron svg{
+  display:block;
+  width:100%;
+  height:100%;
+}
+.gospel-fold-toggle[aria-expanded="true"] .gospel-fold-chevron{
+  color:var(--cream);
+  transform:rotate(180deg);
+}
+.gospel-fold-toggle[aria-expanded="true"]:hover .gospel-fold-chevron{
+  color:var(--cream);
+}
+.gospel-fold-panel{
+  display:grid;
+  grid-template-rows:0fr;
+  min-height:0;
+  transition:grid-template-rows .38s ease;
+}
+.gospel-fold.is-open .gospel-fold-panel{
+  grid-template-rows:1fr;
+}
+.gospel-fold-panel-inner{
+  overflow:hidden;
+  min-height:0;
+}
+.gospel-fold-panel-body{
+  padding-block:var(--s1) var(--s2);
+}
+@media(prefers-reduced-motion:reduce){
+  .gospel-fold-toggle,
+  .gospel-fold-chevron,
+  .gospel-fold-panel{
+    transition:none;
+  }
+}
+.hero-home .btn-gold{
+  background:var(--gold-fill);
+  color:var(--on-gold);
+}
+.hero-home .btn-ghost{
+  color:var(--cream);
+  border-color:rgba(243,239,231,.55);
+}
+.hero-home .btn-ghost:hover{
+  border-color:var(--gold-fill);
+  color:var(--cream);
+}
+.hero-home .rule{
+  background:var(--gold-line);
+}
+.hero-home .rule::before,
+.hero-home .rule::after{
+  background:var(--gold-line);
+}
+
 /* ---- sections & layout helpers ---- */
 .section-alt{background:var(--surface-stone);border-top:var(--hairline) solid var(--line);border-bottom:var(--hairline) solid var(--line);}
 
@@ -335,7 +517,7 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 }
 
 /* ---- home: back-to-top and shared focus rings ---- */
-.btn:focus-visible,.card:focus-visible,.to-top:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
+.btn:focus-visible,.card:focus-visible,.to-top:focus-visible,.gospel-fold-toggle:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
 #gatherings{scroll-margin-top:calc(var(--header-h) + var(--s0));}
 .gatherings .features{margin:var(--s1) 0 var(--s1);}
 .gatherings .features li{padding:var(--s0) 0;}
