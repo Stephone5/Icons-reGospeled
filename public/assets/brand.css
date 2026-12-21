@@ -653,12 +653,108 @@ section{padding-block:var(--s2);}
 .program-body h3{margin:0 0 var(--s0);}
 .program-body p{margin:0 0 var(--s0);}
 .program-body .cta-row{margin-top:var(--s1);}
-.site-footer{
-  padding:var(--s2) 0 var(--s1);
+footer.site-footer{
+  padding:var(--s1) 0 calc(var(--s1) + var(--s2));
   border-top:var(--hairline) solid rgba(243,239,231,.22);
 }
-.footer-grid{gap:var(--s1);}
-.footer-bottom{margin-top:var(--s1);padding-top:var(--s0);}
+footer.site-footer .wrap{padding-inline:var(--s1);}
+footer.site-footer .footer-grid{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:var(--s1);
+}
+footer.site-footer .footer-grid .col-brand,
+footer.site-footer .footer-grid .col-signup{
+  flex:1 1 16rem;
+  min-width:0;
+}
+footer.site-footer .brand-logo{height:var(--s1);width:auto;}
+footer.site-footer p{margin:0;}
+footer.site-footer .footer-tagline,
+footer.site-footer .footer-legal,
+footer.site-footer .footer-contact,
+footer.site-footer .footer-signup-copy{
+  font-size:var(--s-1);
+  line-height:1.45;
+  max-width:42ch;
+}
+footer.site-footer .footer-tagline{margin-top:var(--s-1);}
+footer.site-footer .footer-legal{margin-top:var(--s-1);}
+footer.site-footer .footer-contact{
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--s-2) var(--s0);
+  margin-top:var(--s-1);
+}
+footer.site-footer h4{
+  font-family:var(--serif);
+  color:#fff;
+  font-size:var(--s0);
+  margin:0 0 var(--s-2);
+  font-weight:700;
+}
+footer.site-footer .footer-signup-copy{margin:0 0 var(--s-1);}
+footer.site-footer .signup{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:var(--s-1);
+  max-width:28.75rem;
+}
+footer.site-footer .signup input{
+  flex:1 1 auto;
+  min-width:0;
+  padding:var(--s-2) var(--s0);
+  font-size:var(--s-1);
+}
+footer.site-footer .signup .btn{
+  flex:0 0 auto;
+  padding:var(--s-2) var(--s0);
+  font-size:var(--s-1);
+  white-space:nowrap;
+}
+footer.site-footer .form-msg{
+  min-height:0;
+  margin:0;
+  font-size:var(--s-1);
+}
+footer.site-footer .form-msg:not(:empty){margin-top:var(--s-2);}
+footer.site-footer .footer-mission{
+  margin-top:var(--s0);
+  max-width:62ch;
+}
+footer.site-footer .footer-mission summary{
+  cursor:pointer;
+  color:var(--gold-on-dark);
+  font-size:var(--s-1);
+  font-weight:600;
+  line-height:1.45;
+}
+footer.site-footer .footer-mission p{
+  margin:var(--s-1) 0 0;
+  font-size:var(--s-1);
+  line-height:1.45;
+  color:#CDC7BB;
+}
+footer.site-footer .footer-bottom{
+  border-top:var(--hairline) solid rgba(255,255,255,.12);
+  margin-top:var(--s0);
+  padding-top:var(--s-1);
+  font-size:var(--s-1);
+  color:#8f877a;
+  display:flex;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:var(--s-1);
+}
+@media(min-width:48rem){
+  footer.site-footer .footer-grid{gap:var(--s2);flex-wrap:nowrap;}
+  footer.site-footer .footer-grid .col-brand{flex:1 1 22rem;}
+  footer.site-footer .footer-grid .col-signup{flex:0 1 24rem;}
+  footer.site-footer .footer-contact{flex-direction:column;gap:var(--s-2);}
+}
 .features li{padding:var(--s0) 0;}
 .board{gap:var(--s2);margin-top:var(--s1);}
 /* ---- home: open 3-step Plan, no cards or per-step buttons ---- */
