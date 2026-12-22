@@ -428,10 +428,16 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 .band .btn-ghost:hover{border-color:var(--gold-fill);}
 
 /* ---- email signup ---- */
-.signup{display:flex;gap:var(--s0);flex-wrap:wrap;max-width:28.75rem;}
+.signup{display:flex;gap:var(--s-1);flex-wrap:wrap;max-width:36rem;}
 .signup.center{margin:var(--s1) auto 0;justify-content:center;}
-.signup input{flex:1 1 13.75rem;min-width:0;padding:var(--s-1) var(--s0);border-radius:62.5rem;border:0.09375rem solid var(--line);
+.signup input{flex:1 1 10rem;min-width:0;padding:var(--s-1) var(--s0);border-radius:62.5rem;border:0.09375rem solid var(--line);
   font-family:var(--sans);font-size:var(--s0);background:var(--white);color:var(--ink);}
+.signup .btn{flex:0 0 auto;}
+@media(max-width:40rem){
+  .signup.center{flex-direction:column;align-items:stretch;max-width:22rem;}
+  .signup.center input,
+  .signup.center .btn{width:100%;flex:1 1 auto;}
+}
 .signup input:focus{outline:none;border-color:var(--gold-fill);}
 .form-msg{font-size:var(--s-1);margin:var(--s-1) 0 0;min-height:1em;}
 

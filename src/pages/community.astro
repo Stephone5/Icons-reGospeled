@@ -145,8 +145,9 @@ const calendar = await loadSiteCalendar();
     <div class="narrow">
       <h2>Want to know when we gather next?</h2>
       <p class="lead">Get occasional letters with upcoming gatherings and a good next book. No noise.</p>
-      <form class="signup center" novalidate>
-        <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+      <form class="signup center" data-source="Community signup" novalidate>
+        <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
+        <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
         <button class="btn btn-gold" type="submit">Keep me posted</button>
       </form>
       <p class="form-msg" style="text-align:center;"></p>

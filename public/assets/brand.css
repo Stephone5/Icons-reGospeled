@@ -707,6 +707,7 @@ footer.site-footer h4{
 footer.site-footer .footer-signup-copy{margin:0;max-width:42ch;}
 footer.site-footer .signup{
   display:flex;
+  flex-direction:column;
   flex-wrap:nowrap;
   align-items:stretch;
   gap:var(--s-1);
@@ -716,11 +717,13 @@ footer.site-footer .signup{
 footer.site-footer .signup input{
   flex:1 1 auto;
   min-width:0;
+  width:100%;
   padding:var(--s-1) var(--s0);
   font-size:var(--s0);
 }
 footer.site-footer .signup .btn{
   flex:0 0 auto;
+  width:100%;
   padding:var(--s-1) var(--s1);
   font-size:var(--s0);
   white-space:nowrap;
@@ -795,7 +798,14 @@ footer.site-footer .footer-bottom{
     row-gap:var(--s-1);
   }
   footer.site-footer .col-signup .form-msg{grid-column:1 / -1;}
-  footer.site-footer .signup{max-width:none;justify-self:stretch;}
+  footer.site-footer .signup{
+    max-width:none;
+    justify-self:stretch;
+    display:flex;
+    flex-direction:column;
+  }
+  footer.site-footer .signup input,
+  footer.site-footer .signup .btn{width:100%;}
   footer.site-footer .footer-mission{margin-top:var(--s1);}
   footer.site-footer .footer-bottom{margin-top:var(--s1);}
 }
@@ -812,7 +822,13 @@ footer.site-footer .footer-bottom{
     align-items:stretch;
     gap:var(--s-1);
   }
-  footer.site-footer .signup{max-width:none;}
+  footer.site-footer .signup{
+    max-width:none;
+    display:flex;
+    flex-direction:column;
+  }
+  footer.site-footer .signup input,
+  footer.site-footer .signup .btn{width:100%;}
 }
 .features li{padding:var(--s0) 0;}
 .board{gap:var(--s2);margin-top:var(--s1);}

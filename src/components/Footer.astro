@@ -19,8 +19,9 @@
           <h4>Stay in touch</h4>
           <p class="footer-signup-copy">Your next book, occasional letters, and no noise. Unsubscribe anytime.</p>
         </div>
-        <form class="signup" novalidate>
-          <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+        <form class="signup" data-source="Footer signup" novalidate>
+          <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
+          <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
           <button class="btn btn-gold" type="submit">Subscribe</button>
         </form>
         <p class="form-msg"></p>

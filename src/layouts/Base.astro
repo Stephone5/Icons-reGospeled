@@ -271,9 +271,11 @@ const {
     }
 
     // Email signup writes straight into the IrG Google Sheet.
-    const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLSe_TFt6IFKUCXlMkCGHvlzMovEoglgw4XsLKxxr1u7HPPfHFA/formResponse';
+    const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
+    const emailOk = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
     document.querySelectorAll('form.signup').forEach((f) => {
-      const input = f.querySelector('input[type=email]');
+      const nameInput = f.querySelector('input[name=name], input[autocomplete=name]');
+      const emailInput = f.querySelector('input[type=email]');
       const msg =
         (f.parentNode && f.parentNode.querySelector('.form-msg')) ||
         (() => {
@@ -284,27 +286,39 @@ const {
         })();
       f.addEventListener('submit', (e) => {
         e.preventDefault();
-        const v = (input.value || '').trim();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) {
-          msg.style.color = '#b23b3b';
-          msg.textContent = 'Please enter a valid email.';
+        const name = ((nameInput && nameInput.value) || '').trim();
+        const email = ((emailInput && emailInput.value) || '').trim();
+        const nameMissing = !name;
+        const emailInvalid = !emailOk(email);
+        if (nameMissing || emailInvalid) {
+          msg.style.color = '#F3C1B8';
+          if (nameMissing && emailInvalid) {
+            msg.textContent = 'Please enter your name and a valid email.';
+          } else if (nameMissing) {
+            msg.textContent = 'Please enter your name.';
+          } else {
+            msg.textContent = 'Please enter a valid email.';
+          }
           return;
         }
-        const source = (f.closest('footer') ? 'footer' : 'page') + ':' + window.location.pathname;
+        const source =
+          f.getAttribute('data-source') ||
+          (f.closest('footer') ? 'Footer signup' : 'Page signup');
         try {
           fetch(SIGNUP, {
             method: 'POST',
             mode: 'no-cors',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
-              'entry.300253321': v,
-              'entry.974549928': source,
-              'entry.1401936387': '',
+              'entry.2115050494': name,
+              'entry.1140839318': email,
+              'entry.164307142': source,
             }),
           }).catch(() => {});
         } catch (err) {}
         f.reset();
-        input.disabled = true;
+        if (nameInput) nameInput.disabled = true;
+        if (emailInput) emailInput.disabled = true;
         msg.style.color = '';
         msg.textContent = "Thank you, you're on the list. Grace = peace.";
       });
