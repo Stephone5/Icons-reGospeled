@@ -76,7 +76,6 @@
   .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none;}
   .btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
   .err{color:#9a3b30;font-size:13px;margin:12px 0 0;min-height:1em;}
-  .note{font-size:12px;color:var(--muted);margin:14px 0 0;font-style:italic;}
 
   .summary{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:clamp(16px,2.3vw,19px);text-align:center;max-width:56ch;margin:0 auto 26px;text-wrap:balance;}
   .summary b{color:var(--ink);font-style:normal;font-weight:600;}
@@ -262,11 +261,11 @@
             <div class="q-label">Where should we send it?</div>
             <p>Your two picks plus a short starter guide, no noise, unsubscribe anytime.</p>
             <div class="efield">
+              <input type="text" id="name" placeholder="Your name" aria-label="Your name" autocomplete="name">
               <input type="email" id="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email">
-              <button class="btn" id="reveal" disabled>Reveal my books</button>
+              <button class="btn" id="reveal">Reveal my books</button>
             </div>
             <div class="err" id="err" role="alert"></div>
-            <p class="note">Prototype, the email box isn't wired to storage yet; this is where MailerLite connects.</p>
           </div>
           <div class="nav"><button class="back" data-back>&larr; Back</button><span></span></div>
         </div>
@@ -304,8 +303,8 @@
   var CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vTptRvry0Ir-FBVTPp1znnSLQx89LN8wHRufZWnhQnuaARqFlHFu7HFdc-mM6YkBjI2pagnZKSy3_q7/pub?output=csv";
   var B=[];
   var AFF="";
-  var SHEET="https://docs.google.com/forms/d/e/1FAIpQLSe_TFt6IFKUCXlMkCGHvlzMovEoglgw4XsLKxxr1u7HPPfHFA/formResponse";
-  function subscribe(em, details){try{fetch(SHEET,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"entry.300253321":em,"entry.974549928":"book-finder","entry.1401936387":details||""})}).catch(function(){});}catch(e){}}
+  var SHEET="https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse";
+  function subscribe(nm, em){try{fetch(SHEET,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"entry.2115050494":nm,"entry.1140839318":em,"entry.164307142":"Book Finder"})}).catch(function(){});}catch(e){}}
 
   var CATTONE={Grace:"#4A4038",Restoration:"#39342C",Fathers:"#454049",Healing:"#3E4A45",Contemplation:"#3B4353",Formation:"#4A4636"};
   var LEAD={worn:"For a faith that's left you worn out, this ",hell:"For the hell-and-restoration question, this ",church:"For the ancient church's vision, this ",healing:"For whole-person healing, this ",beauty:"For beauty and contemplation, this "};
@@ -369,18 +368,20 @@
   function goTo(i){cur=i;track.style.transform='translateX(-'+(i*100)+'%)';steps.forEach(function(s){s.querySelectorAll('.back').forEach(function(b){b.classList.toggle('show',i>0&&i<4);});});paintDots();setHeight();var f=steps[i].querySelector('.opt,input,button');if(f&&i>0)setTimeout(function(){f.focus({preventScroll:true});},260);}
   document.querySelectorAll('.opts').forEach(function(grp){var key=grp.getAttribute('data-q');grp.querySelectorAll('.opt').forEach(function(b){b.addEventListener('click',function(){grp.querySelectorAll('.opt').forEach(function(x){x.classList.remove('sel');});b.classList.add('sel');ans[key]=b.getAttribute('data-v');var n=cur+1;if(reduce){goTo(n);}else{setTimeout(function(){goTo(n);},360);}});});});
   document.querySelectorAll('[data-back]').forEach(function(b){b.addEventListener('click',function(){if(cur>0)goTo(cur-1);});});
-  var email=document.getElementById('email'),reveal=document.getElementById('reveal'),err=document.getElementById('err');
-  email.addEventListener('input',function(){reveal.disabled=!email.value.trim();});
+  var nameInput=document.getElementById('name'),email=document.getElementById('email'),reveal=document.getElementById('reveal'),err=document.getElementById('err');
   function score(b){var s=0;if(b.tp.indexOf(ans.topic)>-1)s+=3;if(b.vc.indexOf(ans.voice)>-1)s+=2;if(b.lv.indexOf(ans.level)>-1)s+=1;return s;}
   reveal.addEventListener('click',function(){
-    err.textContent="";var v=email.value.trim();
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){err.textContent="Please enter a valid email so we can send your picks.";return;}
+    err.textContent="";
+    var nm=nameInput.value.trim();
+    var v=email.value.trim();
+    var nameMissing=!nm;
+    var emailInvalid=!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+    if(nameMissing&&emailInvalid){err.textContent="Please enter your name and a valid email so we can send your picks.";return;}
+    if(nameMissing){err.textContent="Please enter your name so we can send your picks.";return;}
+    if(emailInvalid){err.textContent="Please enter a valid email so we can send your picks.";return;}
     if(!B.length){err.textContent="One moment, still loading the library…";return;}
     var top=B.map(function(b,i){return{b:b,s:score(b),i:i};}).sort(function(x,y){return y.s-x.s||x.i-y.i;}).slice(0,2).map(function(r){return r.b;});
-    function qLabel(key){var btn=document.querySelector('.opts[data-q="'+key+'"] .opt.sel');return btn?btn.textContent.replace(/\s+/g,' ').trim():'';}
-    var answers=['topic','level','voice'].map(qLabel).filter(Boolean).join('. ');
-    var bookLine=top.map(function(b){return b.t+(b.a?' by '+b.a:'');}).join('; ');
-    subscribe(v, answers+(bookLine?(answers?'. ':'')+'Books: '+bookLine:''));
+    subscribe(nm, v);
     document.getElementById('summary').innerHTML='For someone <b>'+LEVEL[ans.level]+'</b>, drawn to <b>'+TOPIC[ans.topic]+'</b>, who learns best through <b>'+VOICE[ans.voice]+'</b>, ';
     var picks=document.getElementById('picks');picks.innerHTML="";
     top.forEach(function(b,idx){var el=document.createElement('article');el.className='pick'+(idx===0?' primary':'');var fit=(LEAD[b.tp[0]]||"This ")+b.w;
