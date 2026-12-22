@@ -801,12 +801,11 @@ footer.site-footer .footer-bottom{
   footer.site-footer .signup{
     max-width:none;
     justify-self:stretch;
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
-    align-items:stretch;
+    display:flex;
+    flex-direction:column;
   }
-  footer.site-footer .signup input{width:auto;}
-  footer.site-footer .signup .btn{width:auto;}
+  footer.site-footer .signup input,
+  footer.site-footer .signup .btn{width:100%;}
   footer.site-footer .footer-mission{margin-top:var(--s1);}
   footer.site-footer .footer-bottom{margin-top:var(--s1);}
 }
