@@ -51,8 +51,9 @@ import Base from '../layouts/Base.astro';
     <div class="narrow">
       <h2>Stay in touch.</h2>
       <p class="lead">Occasional letters and a good next book. No noise, unsubscribe anytime.</p>
-      <form class="signup center" novalidate>
-        <input type="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+      <form class="signup center" data-source="Contact signup" novalidate>
+        <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
+        <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
         <button class="btn btn-gold" type="submit">Subscribe</button>
       </form>
       <p class="form-msg" style="text-align:center;"></p>
