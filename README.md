@@ -8,6 +8,7 @@ The web home for Icons reGospeled, built with [Astro](https://astro.build) and d
 - **Global styles** — `src/styles/global.css`. Flexbox layouts, brand tokens shared with the Book Finder, responsive down to phones with a hamburger menu, and progressive scroll-reveal.
 - **`public/`** — served as-is at the site root:
   - `public/reading-finder/` — the **Book Finder** (a self-contained tool; intentionally NOT part of the Astro build so it stays isolated and portable).
+  - `public/concordance/` is the **Original-language concordance**, a static search over tagged Hebrew and Greek. Rebuild its data with `npm run build:concordance`.
   - `public/assets/logo.png` — the brand logo used in every header.
   - `public/CNAME` — the custom domain (`iconsrg.org`).
 

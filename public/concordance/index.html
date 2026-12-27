@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Original-language concordance, Icons reGospeled</title>
+<meta name="description" content="Search the Hebrew and Greek Bible by verse, English word, original word, Strong's number, or biblical number. Compare public-domain English translations and see grammar, editions, and cross-references.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/brand.css">
+<link rel="stylesheet" href="/concordance/concordance.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-FCJRSLHP6V');
+</script>
+<script type="text/javascript">
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", "zzs20odfxv");
+</script>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
+
+<header class="cc-hdr">
+  <div class="cc-hdr-in">
+    <a class="cc-brand" href="/"><img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled"></a>
+    <button class="cc-toggle" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span><span></span></button>
+    <nav class="cc-menu" id="cc-menu" aria-label="Primary">
+      <a href="/about/">About</a>
+      <a href="/community/">Community</a>
+      <a href="/reading-finder/">Book Finder</a>
+      <a href="/concordance/" aria-current="page">Concordance</a>
+      <a href="/podcast/">Content</a>
+      <a href="/shop/">Shop</a>
+      <a class="cc-give" href="/give/">Give</a>
+    </nav>
+  </div>
+</header>
+
+<main class="cc">
+  <section class="cc-hero">
+    <div class="cc-wrap">
+      <h1 class="stitle">Original-language concordance</h1>
+      <p class="lead">Search a verse, an English word, a Greek or Hebrew word, a Strong's number, or a biblical number. Counts come from the tagged Hebrew and Greek text of all 31,102 verses.</p>
+    </div>
+  </section>
+
+  <section class="cc-search-sec">
+    <div class="cc-wrap">
+      <form class="cc-search" id="cc-form" role="search">
+        <label class="sr-only" for="cc-q">Search the concordance</label>
+        <input id="cc-q" name="q" type="search" autocomplete="off" placeholder="John 1:1, grace, G26, H7225, or 7" enterkeyhint="search">
+        <button class="btn btn-gold" type="submit">Search</button>
+      </form>
+      <p class="cc-status" id="cc-status" role="status">Loading the concordance tables.</p>
+      <div class="cc-quick" id="cc-quick">
+        <button type="button" data-q="John 1:1">John 1:1</button>
+        <button type="button" data-q="Gen 1:1">Gen 1:1</button>
+        <button type="button" data-q="G26">G26</button>
+        <button type="button" data-q="H7225">H7225</button>
+        <button type="button" data-q="grace">grace</button>
+        <button type="button" data-q="repent">repent</button>
+        <button type="button" data-q="7">7</button>
+        <button type="button" data-q="40">40</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="cc-results" id="cc-results" hidden>
+    <div class="cc-wrap" id="cc-out"></div>
+  </section>
+
+  <section class="cc-letters" id="letters">
+    <div class="cc-wrap">
+      <h2 class="stitle">Hebrew letters</h2>
+      <p>Each of the 22 letters has an ancient pictographic origin and an alphanumeric value. Final forms keep the value of the base letter. Every Hebrew word card shows the letter-by-letter breakdown and the total.</p>
+      <div class="cc-letter-grid" id="cc-letter-grid"></div>
+    </div>
+  </section>
+
+  <section class="cc-numbers" id="numbers">
+    <div class="cc-wrap">
+      <h2 class="stitle">Biblical numbers</h2>
+      <p>These counts are taken from the tagged Hebrew and Greek text and from the Berean Standard Bible. The notes point to passages where the number stands in the text.</p>
+      <div class="cc-num-grid" id="cc-num-grid"></div>
+    </div>
+  </section>
+
+  <section class="cc-credits" id="credits">
+    <div class="cc-wrap">
+      <h2 class="stitle">Credits and licenses</h2>
+      <ul class="cc-credit-list">
+        <li><a href="https://www.STEPBible.org">STEP Bible</a> TAGNT, TAHOT, TBESH, TBESG, TFLSJ, TVTMS, TEGMC, and TEHMC, used under CC BY 4.0. The CC BY-NC ESV tagging file is not used.</li>
+        <li><a href="https://openlxx.org">OpenLXX</a> Septuagint text with lemma, Strong's number, and grammar, dedicated to the public domain under CC0.</li>
+        <li><a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> cross-references, used under CC BY 4.0.</li>
+        <li>Berean Standard Bible, public domain / CC0. World English Bible, King James Version, American Standard Version 1901, and Young's Literal Translation, public domain.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="cc-foot">
+  <div class="cc-wrap">
+    <p>Icons reGospeled. Grace = peace.</p>
+    <p><a href="/contact/">Contact</a></p>
+  </div>
+</footer>
+
+<script src="/concordance/concordance.js"></script>
+<script>
+(function(){
+  var b=document.querySelector('.cc-toggle'), n=document.getElementById('cc-menu');
+  if(b&&n){
+    b.addEventListener('click',function(){
+      var o=document.body.classList.toggle('cc-nav-open');
+      b.setAttribute('aria-expanded', o?'true':'false');
+    });
+    n.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click',function(){
+        document.body.classList.remove('cc-nav-open');
+        b.setAttribute('aria-expanded','false');
+      });
+    });
+  }
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h=a.getAttribute('href')||'';
+    if(h.charAt(0)==='#'||h.indexOf('mailto:')===0||h.indexOf('tel:')===0) return;
+    if(a.hostname && a.hostname!==location.hostname){ a.target='_blank'; a.rel='noopener noreferrer'; }
+    else { a.removeAttribute('target'); }
+  });
+})();
+</script>
+</body>
+</html>
