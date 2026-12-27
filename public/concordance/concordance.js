@@ -29,7 +29,7 @@
     skipScroll: false,
     chapters: {},
     verseNums: {},
-    syncingPicker: false,
+    browse: { view: "books", testament: "OT", book: "", chapter: 0, verse: 0 },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -37,6 +37,10 @@
   const out = $("cc-out");
   const results = $("cc-results");
   const trailEl = $("cc-trail");
+  const browseSec = $("cc-browse-sec");
+  const browseBody = $("cc-browse-body");
+  const browseHead = $("cc-browse-head");
+  const testamentEl = $("cc-testament");
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
@@ -255,10 +259,81 @@
     return (state.books || []).find((b) => b.id === id);
   }
 
+  function bookDisplayName(id) {
+    if (id === "Psa") return "Psalms";
+    const meta = bookMeta(id);
+    return meta ? meta.name : id;
+  }
+
   function prettyRef(ref) {
     const [b, c, v] = String(ref).split(".");
-    const meta = bookMeta(b);
-    return (meta ? meta.name : b) + " " + c + ":" + v;
+    return bookDisplayName(b) + " " + c + ":" + v;
+  }
+
+  function isSingleChapter(book) {
+    return ((state.chapters[book] || []).length === 1);
+  }
+
+  function setBrowseFromRef(ref) {
+    const parts = String(ref || "").split(".");
+    const book = parts[0];
+    const chapter = Number(parts[1]) || 0;
+    const verse = Number(parts[2]) || 0;
+    if (!bookMeta(book)) return;
+    state.browse.book = book;
+    state.browse.chapter = chapter;
+    state.browse.verse = verse;
+    const meta = bookMeta(book);
+    if (meta && meta.t) state.browse.testament = meta.t;
+  }
+
+  function neighborVerse(ref, dir) {
+    const parts = String(ref || "").split(".");
+    const book = parts[0];
+    const chapter = Number(parts[1]);
+    const verse = Number(parts[2]);
+    const books = state.books || [];
+    const bookIndex = books.findIndex((b) => b.id === book);
+    if (bookIndex === -1) return "";
+    const verses = state.verseNums[book + "." + chapter] || [];
+    const verseIndex = verses.indexOf(verse);
+    if (dir > 0) {
+      if (verseIndex !== -1 && verseIndex < verses.length - 1) {
+        return book + "." + chapter + "." + verses[verseIndex + 1];
+      }
+      const chapters = state.chapters[book] || [];
+      const chapterIndex = chapters.indexOf(chapter);
+      if (chapterIndex !== -1 && chapterIndex < chapters.length - 1) {
+        const nextChapter = chapters[chapterIndex + 1];
+        const nextVerses = state.verseNums[book + "." + nextChapter] || [];
+        if (nextVerses.length) return book + "." + nextChapter + "." + nextVerses[0];
+      }
+      if (bookIndex < books.length - 1) {
+        const nextBook = books[bookIndex + 1].id;
+        const nextChapters = state.chapters[nextBook] || [];
+        if (!nextChapters.length) return "";
+        const nextVerses = state.verseNums[nextBook + "." + nextChapters[0]] || [];
+        if (nextVerses.length) return nextBook + "." + nextChapters[0] + "." + nextVerses[0];
+      }
+      return "";
+    }
+    if (verseIndex > 0) return book + "." + chapter + "." + verses[verseIndex - 1];
+    const chapters = state.chapters[book] || [];
+    const chapterIndex = chapters.indexOf(chapter);
+    if (chapterIndex > 0) {
+      const prevChapter = chapters[chapterIndex - 1];
+      const prevVerses = state.verseNums[book + "." + prevChapter] || [];
+      if (prevVerses.length) return book + "." + prevChapter + "." + prevVerses[prevVerses.length - 1];
+    }
+    if (bookIndex > 0) {
+      const prevBook = books[bookIndex - 1].id;
+      const prevChapters = state.chapters[prevBook] || [];
+      if (!prevChapters.length) return "";
+      const lastChapter = prevChapters[prevChapters.length - 1];
+      const prevVerses = state.verseNums[prevBook + "." + lastChapter] || [];
+      if (prevVerses.length) return prevBook + "." + lastChapter + "." + prevVerses[prevVerses.length - 1];
+    }
+    return "";
   }
 
   function parseQueryRef(q) {
@@ -360,67 +435,200 @@
     state.verseNums = verseNums;
   }
 
-  function fillSelect(select, values, selected) {
-    if (!select) return;
-    select.innerHTML = values.map((n) =>
-      '<option value="' + n + '"' + (Number(n) === Number(selected) ? " selected" : "") + ">" + n + "</option>"
-    ).join("");
+  function crumbHtml(items) {
+    return '<div class="cc-crumb">' + items.map((item, i) => {
+      const current = i === items.length - 1 ? ' aria-current="true"' : "";
+      const sep = i ? '<span class="cc-trail-sep" aria-hidden="true">&gt;</span>' : "";
+      return sep + '<button type="button" data-crumb="' + esc(item.kind) + '"' +
+        (item.id ? ' data-id="' + esc(item.id) + '"' : "") + current + ">" + esc(item.label) + "</button>";
+    }).join("") + "</div>";
   }
 
-  function fillBookSelect() {
-    const bookEl = $("cc-book");
-    if (!bookEl) return;
-    bookEl.innerHTML = (state.books || []).map((b) =>
-      '<option value="' + esc(b.id) + '">' + esc(b.name) + "</option>"
-    ).join("");
+  function browseCrumbs() {
+    const items = [{ kind: "books", label: "Books" }];
+    const book = state.browse.book;
+    if (!book) return items;
+    items.push({ kind: "book", id: book, label: bookDisplayName(book) });
+    if (state.browse.view === "verses" || state.browse.verse) {
+      if (!isSingleChapter(book) && state.browse.chapter) {
+        items.push({ kind: "chapter", id: String(state.browse.chapter), label: "Chapter " + state.browse.chapter });
+      }
+    }
+    return items;
   }
 
-  function fillChapterSelect(book, chapter) {
-    const chapters = state.chapters[book] || [];
-    const chosen = chapters.indexOf(Number(chapter)) !== -1 ? Number(chapter) : (chapters[0] || 1);
-    fillSelect($("cc-chapter"), chapters, chosen);
-    return chosen;
+  function resultCrumbs(wordLabel) {
+    const items = [{ kind: "books", label: "Books" }];
+    const ref = state.fromRef;
+    if (ref) {
+      const parts = String(ref).split(".");
+      const book = parts[0];
+      const chapter = parts[1];
+      const verse = parts[2];
+      items.push({ kind: "book", id: book, label: bookDisplayName(book) });
+      if (wordLabel) {
+        items.push({ kind: "verse", id: ref, label: chapter + ":" + verse });
+        items.push({ kind: "word", id: wordLabel, label: wordLabel });
+      } else {
+        if (!isSingleChapter(book)) {
+          items.push({ kind: "chapter", id: chapter, label: "Ch. " + chapter });
+        }
+        items.push({ kind: "verse", id: ref, label: "v. " + verse });
+      }
+    } else if (wordLabel) {
+      items.push({ kind: "word", id: wordLabel, label: wordLabel });
+    }
+    return items;
   }
 
-  function fillVerseSelect(book, chapter, verse) {
-    const verses = state.verseNums[book + "." + chapter] || [];
-    const chosen = verses.indexOf(Number(verse)) !== -1 ? Number(verse) : (verses[0] || 1);
-    fillSelect($("cc-verse"), verses, chosen);
-    return chosen;
+  function bindCrumbs(root) {
+    (root || document).querySelectorAll("[data-crumb]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const kind = btn.getAttribute("data-crumb");
+        const id = btn.getAttribute("data-id") || "";
+        if (kind === "books") openBooksView();
+        else if (kind === "book") openBookView(id || state.browse.book);
+        else if (kind === "chapter") openChapterView(state.browse.book, Number(id || state.browse.chapter));
+        else if (kind === "verse") {
+          state.tab = "translations";
+          renderVerse(id || state.fromRef);
+        }
+      });
+    });
   }
 
-  function currentPickerRef() {
-    const book = $("cc-book") && $("cc-book").value;
-    const chapter = $("cc-chapter") && $("cc-chapter").value;
-    const verse = $("cc-verse") && $("cc-verse").value;
-    if (!book || !chapter || !verse) return "";
-    return book + "." + Number(chapter) + "." + Number(verse);
+  function hideBrowse() {
+    if (browseSec) browseSec.hidden = true;
   }
 
-  function syncPicker(ref) {
-    if (!ref || !$("cc-book")) return;
-    const parts = String(ref).split(".");
-    const book = parts[0];
-    const chapter = Number(parts[1]);
-    const verse = Number(parts[2]);
-    if (!bookMeta(book)) return;
-    state.syncingPicker = true;
-    $("cc-book").value = book;
-    const chosenChapter = fillChapterSelect(book, chapter);
-    fillVerseSelect(book, chosenChapter, verse);
-    state.syncingPicker = false;
+  function showBrowseShell() {
+    if (browseSec) browseSec.hidden = false;
+    results.hidden = true;
+    trailEl.hidden = true;
+    trailEl.innerHTML = "";
+    out.innerHTML = "";
   }
 
-  async function openPickerVerse() {
-    const ref = currentPickerRef();
-    if (!ref) return;
-    $("cc-q").value = prettyRef(ref);
-    location.hash = "v=" + encodeURIComponent(ref);
-    state.tab = "translations";
+  function openBooksView() {
+    state.browse.view = "books";
+    state.browse.book = "";
+    state.browse.chapter = 0;
+    state.browse.verse = 0;
+    state.fromRef = "";
     state.trail = [];
-    state.skipScroll = true;
-    setStatus("");
-    await renderVerse(ref);
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    showBrowseShell();
+    renderBrowse();
+  }
+
+  function openBookView(book) {
+    if (!bookMeta(book)) return;
+    setBrowseFromRef(book + ".1.1");
+    state.browse.verse = 0;
+    if (isSingleChapter(book)) {
+      state.browse.chapter = (state.chapters[book] || [1])[0];
+      state.browse.view = "verses";
+    } else {
+      state.browse.chapter = 0;
+      state.browse.view = "chapters";
+    }
+    state.fromRef = "";
+    showBrowseShell();
+    renderBrowse();
+  }
+
+  function openChapterView(book, chapter) {
+    if (!bookMeta(book)) return;
+    setBrowseFromRef(book + "." + Number(chapter) + ".1");
+    state.browse.verse = 0;
+    state.browse.view = "verses";
+    state.fromRef = "";
+    showBrowseShell();
+    renderBrowse();
+  }
+
+  function renderBookButtons(testament) {
+    return (state.books || []).filter((b) => b.t === testament).map((b) =>
+      '<button type="button" class="cc-book-btn" data-book="' + esc(b.id) + '">' +
+      esc(bookDisplayName(b.id)) + "</button>"
+    ).join("");
+  }
+
+  function renderBrowse() {
+    if (!browseBody) return;
+    const view = state.browse.view;
+    const mobileTabs = window.matchMedia("(max-width:39.99rem)").matches;
+    if (view === "books") {
+      if (testamentEl) testamentEl.hidden = !mobileTabs;
+      if (browseHead) {
+        browseHead.hidden = true;
+        browseHead.innerHTML = "";
+      }
+      if (testamentEl) {
+        testamentEl.querySelectorAll("[data-testament]").forEach((btn) => {
+          btn.setAttribute("aria-selected", btn.getAttribute("data-testament") === state.browse.testament ? "true" : "false");
+        });
+      }
+      if (mobileTabs) {
+        browseBody.innerHTML = '<div class="cc-book-grid">' + renderBookButtons(state.browse.testament) + "</div>";
+      } else {
+        browseBody.innerHTML =
+          '<section class="cc-book-section"><h2>Old Testament (39)</h2><div class="cc-book-grid">' +
+          renderBookButtons("OT") + "</div></section>" +
+          '<section class="cc-book-section"><h2>New Testament (27)</h2><div class="cc-book-grid">' +
+          renderBookButtons("NT") + "</div></section>";
+      }
+    } else if (view === "chapters") {
+      if (testamentEl) testamentEl.hidden = true;
+      const book = state.browse.book;
+      const name = bookDisplayName(book);
+      if (browseHead) {
+        browseHead.hidden = false;
+        browseHead.innerHTML = crumbHtml(browseCrumbs()) +
+          '<button type="button" class="cc-browse-back" data-crumb="books">All Books</button>' +
+          '<h2 class="cc-browse-title">' + esc(name) + "</h2>" +
+          '<p class="cc-browse-sub">Choose a chapter</p>';
+      }
+      const chapters = state.chapters[book] || [];
+      browseBody.innerHTML = '<div class="cc-num-grid-browse">' + chapters.map((n) =>
+        '<button type="button" class="cc-num-btn" data-chapter="' + n + '">' + n + "</button>"
+      ).join("") + "</div>";
+    } else {
+      if (testamentEl) testamentEl.hidden = true;
+      const book = state.browse.book;
+      const chapter = state.browse.chapter;
+      const name = bookDisplayName(book);
+      if (browseHead) {
+        browseHead.hidden = false;
+        browseHead.innerHTML = crumbHtml(browseCrumbs()) +
+          '<button type="button" class="cc-browse-back" data-crumb="' +
+          (isSingleChapter(book) ? "books" : "book") + '"' +
+          (isSingleChapter(book) ? "" : ' data-id="' + esc(book) + '"') + ">" +
+          (isSingleChapter(book) ? "All Books" : esc(name)) + "</button>" +
+          '<h2 class="cc-browse-title">' + esc(name) + (isSingleChapter(book) ? "" : " " + chapter) + "</h2>" +
+          '<p class="cc-browse-sub">Choose a verse</p>';
+      }
+      const verses = state.verseNums[book + "." + chapter] || [];
+      browseBody.innerHTML = '<div class="cc-num-grid-browse">' + verses.map((n) =>
+        '<button type="button" class="cc-num-btn" data-verse-pick="' + n + '">' + n + "</button>"
+      ).join("") + "</div>";
+    }
+    bindCrumbs(browseHead);
+    browseBody.querySelectorAll("[data-book]").forEach((btn) => {
+      btn.addEventListener("click", () => openBookView(btn.getAttribute("data-book")));
+    });
+    browseBody.querySelectorAll("[data-chapter]").forEach((btn) => {
+      btn.addEventListener("click", () => openChapterView(state.browse.book, Number(btn.getAttribute("data-chapter"))));
+    });
+    browseBody.querySelectorAll("[data-verse-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ref = state.browse.book + "." + state.browse.chapter + "." + Number(btn.getAttribute("data-verse-pick"));
+        location.hash = "v=" + encodeURIComponent(ref);
+        state.tab = "translations";
+        state.trail = [];
+        renderVerse(ref);
+      });
+    });
   }
 
   function trailLabelForWord(strong) {
@@ -434,26 +642,21 @@
     state.trail.push(step);
   }
 
-  function renderTrail() {
-    if (state.trail.length < 2) {
+  function renderTrail(wordLabel) {
+    const crumbs = resultCrumbs(wordLabel || "");
+    if (!crumbs.length) {
       trailEl.hidden = true;
       trailEl.innerHTML = "";
       return;
     }
     trailEl.hidden = false;
-    trailEl.innerHTML = state.trail.map((step, i) => {
-      const current = i === state.trail.length - 1 ? ' aria-current="true"' : "";
+    trailEl.innerHTML = crumbs.map((item, i) => {
+      const current = i === crumbs.length - 1 ? ' aria-current="true"' : "";
       const sep = i ? '<span class="cc-trail-sep" aria-hidden="true">&gt;</span>' : "";
-      return sep + '<button type="button" data-trail="' + i + '"' + current + ">" + esc(step.label) + "</button>";
+      return sep + '<button type="button" data-crumb="' + esc(item.kind) + '"' +
+        (item.id ? ' data-id="' + esc(item.id) + '"' : "") + current + ">" + esc(item.label) + "</button>";
     }).join("");
-    trailEl.querySelectorAll("[data-trail]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const i = Number(btn.getAttribute("data-trail"));
-        const step = state.trail[i];
-        state.trail = state.trail.slice(0, i + 1);
-        restoreStep(step);
-      });
-    });
+    bindCrumbs(trailEl);
   }
 
   async function restoreStep(step) {
@@ -464,9 +667,10 @@
     else if (step.kind === "english") await renderEnglish(step.id, true);
   }
 
-  function showResults(html) {
+  function showResults(html, wordLabel) {
+    hideBrowse();
     results.hidden = false;
-    renderTrail();
+    renderTrail(wordLabel);
     out.innerHTML = html;
     if (!state.skipScroll) {
       const rect = results.getBoundingClientRect();
@@ -795,7 +999,8 @@
       return;
     }
     state.fromRef = ref;
-    syncPicker(ref);
+    setBrowseFromRef(ref);
+    state.browse.view = "verses";
     if (!fromTrail) pushTrail({ kind: "verse", id: ref, label: prettyRef(ref), strong: highlightStrong || "" });
     const meta = bookMeta(book);
     const isHeb = meta && meta.t === "OT";
@@ -826,6 +1031,8 @@
 
     const ms = isHeb ? await manuscriptNotesHebrew(verse, ref) : manuscriptNotesGreek(words, ref);
     const numHits = verseNumberHits(verse);
+    const prevRef = neighborVerse(ref, -1);
+    const nextRef = neighborVerse(ref, 1);
 
     showResults(
       '<article class="cc-card">' +
@@ -834,6 +1041,10 @@
         '<p class="cc-orig"' + (isHeb ? ' dir="rtl"' : "") + ">" + orig + "</p>" +
         '<p class="cc-meta">Hover or tap a word for a short preview. Open the full word card from the preview.</p>' +
         numberChips(numHits) +
+        '<div class="cc-verse-nav">' +
+          '<button type="button" data-verse-step="-1"' + (prevRef ? ' data-verse="' + esc(prevRef) + '"' : " disabled") + ">Previous verse</button>" +
+          '<button type="button" data-verse-step="1"' + (nextRef ? ' data-verse="' + esc(nextRef) + '"' : " disabled") + ">Next verse</button>" +
+        "</div>" +
       "</article>" +
       tabsHtml("verse", state.tab) +
       '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
@@ -886,7 +1097,7 @@
     const glossHint = (sample && sample[4] ? cleanEnglish(sample[4]).replace(/[\[\]<>]/g, "") : sensesOf(lex)[0]) || "";
     const grammar = sampleInContext && sample ? plainMorph(sample[7], glossHint) : (lex.pos || "");
 
-    if (state.fromRef) syncPicker(state.fromRef);
+    if (state.fromRef) setBrowseFromRef(state.fromRef);
     if (!fromTrail) {
       pushTrail({ kind: "word", id: strong, label: trailLabelForWord(strong) });
     }
@@ -957,7 +1168,8 @@
           "<span>Page " + (page + 1) + " of " + pages + "</span>" +
           '<button type="button" data-page="' + (page + 1) + '" data-strong="' + esc(strong) + '"' + (page + 1 >= pages ? " disabled" : "") + ">Next</button>" +
         "</div>" +
-      "</div>"
+      "</div>",
+      trailLabelForWord(strong)
     );
     bindTabs();
     bindJumps();
@@ -1174,6 +1386,7 @@
     if (!q) return;
     $("cc-q").value = q;
     if (resetTrail !== false) state.trail = [];
+    if (!parseQueryRef(q)) state.fromRef = "";
     setStatus("Searching.");
     try {
       const strong = parseStrong(q);
@@ -1241,22 +1454,18 @@
       state.themes = themes.items || {};
       state.ready = true;
       buildVerseIndex();
-      fillBookSelect();
-      fillChapterSelect(($("cc-book") && $("cc-book").value) || "Jhn", 1);
-      fillVerseSelect(($("cc-book") && $("cc-book").value) || "Jhn", 1, 1);
       fillLetters();
       fillNumbers();
       setStatus("");
+      $("cc-q").value = "";
       const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-      if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
+      const params = new URLSearchParams(location.search);
+      if (params.get("q")) runSearch(params.get("q"));
+      else if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
       else if (hash.indexOf("q=") === 0) runSearch(hash.slice(2));
       else {
-        const params = new URLSearchParams(location.search);
-        if (params.get("q")) runSearch(params.get("q"));
-        else {
-          state.skipScroll = true;
-          runSearch("John 1:1");
-        }
+        state.skipScroll = true;
+        openBooksView();
       }
     } catch (err) {
       console.error(err);
@@ -1266,25 +1475,26 @@
 
   $("cc-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    runSearch($("cc-q").value);
+    const q = String($("cc-q").value || "").trim();
+    if (!q) {
+      openBooksView();
+      return;
+    }
+    runSearch(q);
   });
-  $("cc-picker").addEventListener("submit", (e) => {
-    e.preventDefault();
-    openPickerVerse();
-  });
-  $("cc-book").addEventListener("change", () => {
-    if (state.syncingPicker) return;
-    const book = $("cc-book").value;
-    const chapter = fillChapterSelect(book, 1);
-    fillVerseSelect(book, chapter, 1);
-  });
-  $("cc-chapter").addEventListener("change", () => {
-    if (state.syncingPicker) return;
-    fillVerseSelect($("cc-book").value, $("cc-chapter").value, 1);
-  });
-  $("cc-verse").addEventListener("change", () => {
-    if (state.syncingPicker) return;
-    openPickerVerse();
+  if (testamentEl) {
+    testamentEl.querySelectorAll("[data-testament]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.browse.testament = btn.getAttribute("data-testament") || "OT";
+        state.browse.view = "books";
+        renderBrowse();
+      });
+    });
+  }
+  window.addEventListener("resize", () => {
+    if (!state.ready) return;
+    if (!browseSec || browseSec.hidden) return;
+    if (state.browse.view === "books") renderBrowse();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePeek(); });
 

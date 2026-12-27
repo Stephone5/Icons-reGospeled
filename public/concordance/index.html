@@ -57,28 +57,29 @@
     <div class="cc-wrap">
       <form class="cc-search" id="cc-form" role="search">
         <label class="sr-only" for="cc-q">Search the concordance</label>
-        <input id="cc-q" name="q" type="search" autocomplete="off" placeholder="John 1:1, grace, G26, H7225, or 7" enterkeyhint="search">
+        <input id="cc-q" name="q" type="search" autocomplete="off" value="" placeholder="Search a verse, word, Strong's number, or number" enterkeyhint="search">
         <button class="btn btn-gold" type="submit">Search</button>
-      </form>
-      <form class="cc-picker" id="cc-picker">
-        <label class="cc-pick cc-pick-book"><span>Book</span>
-          <select id="cc-book" name="book" aria-label="Book"></select>
-        </label>
-        <label class="cc-pick"><span>Chapter</span>
-          <select id="cc-chapter" name="chapter" aria-label="Chapter"></select>
-        </label>
-        <label class="cc-pick"><span>Verse</span>
-          <select id="cc-verse" name="verse" aria-label="Verse"></select>
-        </label>
-        <button class="btn btn-gold cc-go" type="submit">Go</button>
       </form>
       <p class="cc-status" id="cc-status" role="status">Loading the concordance tables.</p>
     </div>
   </section>
 
+  <section class="cc-browse-sec" id="cc-browse-sec">
+    <div class="cc-wrap">
+      <div class="cc-browse" id="cc-browse">
+        <div class="cc-testament" id="cc-testament" role="tablist" aria-label="Testament">
+          <button type="button" role="tab" data-testament="OT" aria-selected="true">Old Testament (39)</button>
+          <button type="button" role="tab" data-testament="NT" aria-selected="false">New Testament (27)</button>
+        </div>
+        <div class="cc-browse-head" id="cc-browse-head" hidden></div>
+        <div id="cc-browse-body"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="cc-results" id="cc-results" hidden>
     <div class="cc-wrap">
-      <nav class="cc-trail" id="cc-trail" hidden aria-label="Discovery trail"></nav>
+      <nav class="cc-trail" id="cc-trail" hidden aria-label="Bible path"></nav>
       <div id="cc-out"></div>
     </div>
   </section>
@@ -86,7 +87,7 @@
   <section class="cc-letters" id="letters">
     <div class="cc-wrap">
       <details class="cc-drawer" id="cc-letters-drawer">
-        <summary>Hebrew Alphabet (22 letters)</summary>
+        <summary><span>Hebrew Alphabet (22 letters)</span></summary>
         <p>Each of the 22 letters has an ancient pictographic origin and a numeric value. Final forms keep the value of the base letter. Open a Hebrew word to see its letter tiles and total.</p>
         <div class="cc-letter-grid" id="cc-letter-grid"></div>
       </details>
@@ -96,7 +97,7 @@
   <section class="cc-numbers" id="numbers">
     <div class="cc-wrap">
       <details class="cc-drawer" id="cc-numbers-drawer">
-        <summary>Biblical Numbers</summary>
+        <summary><span>Biblical Numbers</span></summary>
         <p>These counts are taken from the tagged Hebrew and Greek text and from the Berean Standard Bible. The notes point to passages where the number stands in the text.</p>
         <div class="cc-num-grid" id="cc-num-grid"></div>
       </details>
