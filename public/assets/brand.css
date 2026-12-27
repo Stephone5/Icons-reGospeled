@@ -772,9 +772,16 @@ footer.site-footer .footer-bottom{
   color:#8f877a;
   display:flex;
   justify-content:flex-start;
+  align-items:baseline;
   flex-wrap:wrap;
-  gap:var(--s-1);
+  gap:var(--s-1) var(--s0);
 }
+footer.site-footer .footer-bottom a{
+  color:var(--gold-on-dark);
+  text-decoration:none;
+  padding-block:var(--s-2);
+}
+footer.site-footer .footer-bottom a:hover{text-decoration:underline;}
 @media(max-width:47.99rem){
   footer.site-footer{
     padding-top:var(--s0);
