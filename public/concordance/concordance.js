@@ -33,6 +33,30 @@
       .toLowerCase();
   }
 
+  function cleanLexicon(text) {
+    let s = String(text || "");
+    s = s.replace(/<br\s*\/?>/gi, " ");
+    s = s.replace(/<\/?(?:b|i|em|strong|ref|re|a|span)(?:\s[^>]*)?>/gi, " ");
+    s = s.replace(/<[^>]+>/g, " ");
+    s = s.replace(/Ref=['"][^'"]*['"]\s*>?/gi, " ");
+    s = s.replace(/\b(?:href|title|ref)=['"][^'"]*['"]/gi, " ");
+    s = s.replace(/_{2,}(\d+)/g, " $1.");
+    s = s.replace(/_{2,}\(([a-z])\)/gi, " ($1)");
+    s = s.replace(/\s+/g, " ").trim();
+    s = s.replace(/^[:;\s]+/, "");
+    return s;
+  }
+
+  function sameForm(a, b) {
+    return fold(a).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "") ===
+      fold(b).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
+  }
+
+  function lxxContentWords(row) {
+    const skip = new Set(["G3588", "G2532", "G1161", "G1063", "G1722", "G1519", "G1537"]);
+    return (row && row.w ? row.w : []).filter((w) => w[2] && !skip.has(w[2]));
+  }
+
   async function loadJSON(path) {
     if (state.cache[path]) return state.cache[path];
     const res = await fetch(DATA + path);
@@ -155,6 +179,7 @@
     }).join(" ");
 
     let scribeHtml = "";
+    let lxxHtml = "";
     if (!isHeb) {
       scribeHtml = '<div class="cc-panel"><h3>Scribe strip</h3>' +
         '<p>Each Greek word lists the editions that include it: NA28, SBL, TR, and Byz.</p>' +
@@ -162,25 +187,32 @@
         words.map((w) => "<tr><td>" + esc(w[0]) + "</td><td>" + esc(w[2] || "") + "</td><td><div class=\"cc-badges\">" +
           editionBadges(w[9]) + "</div></td></tr>").join("") +
         "</tbody></table></div></div>";
-    }
-
-    let lxxHtml = "";
-    if (isHeb) {
+    } else {
       const lxx = await lxxShard(book);
       const row = lxx && lxx.verses ? lxx.verses[ref] : null;
       if (row) {
         const hebCount = words.length;
         const lxxCount = (row.w || []).length;
+        const content = lxxContentWords(row);
+        scribeHtml = '<div class="cc-panel"><h3>Scribe strip</h3>' +
+          "<p>Hebrew text type for this verse is taken from STEP Bible TAHOT. OpenLXX reading:</p>" +
+          '<p class="cc-orig">' + esc(row.t) + "</p>" +
+          "<p>Hebrew tagged words: " + hebCount + ". OpenLXX tagged words: " + lxxCount + ".</p>" +
+          (content.length
+            ? "<p>Septuagint content words: " + content.map((w) => esc(w[1] || w[0]) + (w[2] ? " (" + esc(w[2]) + ")" : "")).join(", ") + ".</p>"
+            : "") +
+          "</div>";
         lxxHtml = '<div class="cc-panel"><h3>Septuagint</h3>' +
           '<p class="cc-orig">' + esc(row.t) + "</p>" +
           '<p class="cc-meta">OpenLXX has ' + lxxCount + " tagged words here. The Hebrew text has " +
-          hebCount + " tagged words. Differences in wording, plus or minus, show below when the counts diverge.</p>" +
+          hebCount + " tagged words.</p>" +
           '<div class="cc-table-wrap"><table class="cc-table"><thead><tr><th>Greek</th><th>Lemma</th><th>Strong\'s</th><th>Grammar</th></tr></thead><tbody>' +
           (row.w || []).map((w) => "<tr><td>" + esc(w[0]) + "</td><td>" + esc(w[1]) + "</td><td>" +
             (w[2] ? '<a href="#q=' + encodeURIComponent(w[2]) + '" data-jump="' + esc(w[2]) + '">' + esc(w[2]) + "</a>" : "") +
             "</td><td>" + esc(w[3]) + "</td></tr>").join("") +
           "</tbody></table></div></div>";
       } else {
+        scribeHtml = '<div class="cc-panel"><h3>Scribe strip</h3><p>No OpenLXX text is stored for this verse.</p></div>';
         lxxHtml = '<div class="cc-panel"><h3>Septuagint</h3><p>No OpenLXX text is stored for this verse.</p></div>';
       }
     }
@@ -250,9 +282,26 @@
         esc(prettyRef(refs[0])) + ":</p><div class=\"cc-badges\">" + editionBadges(sample[9]) + "</div>" +
         (sample[6] ? "<p>Spelling notes: " + esc(sample[6]) + "</p>" : "") +
         "<p class=\"cc-meta\">NA28, SBL, TR, and Byz flags come from STEP Bible TAGNT.</p></div>";
-    } else if (sample) {
-      scribe = '<div class="cc-panel"><h3>Scribe strip</h3><p>Hebrew text type: ' + esc(sample[5] || "L") +
-        ". L is the Leningrad text, Q is the Qere reading.</p></div>";
+    } else if (sample && refs[0]) {
+      const book = refs[0].split(".")[0];
+      const lxx = await lxxShard(book);
+      const row = lxx && lxx.verses ? lxx.verses[refs[0]] : null;
+      const content = lxxContentWords(row);
+      scribe = '<div class="cc-panel"><h3>Scribe strip</h3>' +
+        "<p>Hebrew text type in " + esc(prettyRef(refs[0])) + ": " + esc(sample[5] || "L") +
+        ". L is the Leningrad text, Q is the Qere reading.</p>";
+      if (row) {
+        scribe += "<p>OpenLXX reading for " + esc(prettyRef(refs[0])) + ":</p>" +
+          '<p class="cc-orig">' + esc(row.t) + "</p>";
+        if (content.length) {
+          scribe += "<p>Septuagint content words: " +
+            content.map((w) => esc(w[1] || w[0]) + (w[2] ? " (" + esc(w[2]) + ")" : "")).join(", ") +
+            ".</p>";
+        }
+      } else {
+        scribe += "<p>No OpenLXX text is stored for this verse.</p>";
+      }
+      scribe += "</div>";
     }
 
     const occItems = [];
@@ -265,17 +314,20 @@
     }
 
     const pages = Math.max(1, Math.ceil((occ.v || []).length / PAGE));
+    const lemma = lex.l || (sample && sample[0]) || strong;
+    const surface = sample ? sample[0] : "";
+    const showForm = surface && !sameForm(surface, lemma);
     showResults(
       '<article class="cc-card">' +
-        "<h2 class=\"stitle\">" + esc(lex.l || strong) + "</h2>" +
-        '<p class="cc-orig"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(sample ? sample[0] : (lex.l || "")) + "</p>" +
+        '<h2 class="stitle cc-lemma-word"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lemma) + "</h2>" +
+        (showForm ? '<p class="cc-form"' + (lang === "heb" ? ' dir="rtl"' : "") + ">Form in verse: " + esc(surface) + "</p>" : "") +
         "<p><b>Transliteration:</b> " + esc(lex.x || (sample && sample[1]) || "") + "</p>" +
         "<p><b>Strong's:</b> " + esc(strong) + "</p>" +
         "<p><b>Part of speech:</b> " + esc(lex.m || "") + "</p>" +
         "<p><b>Grammar:</b> " + esc(sample ? sample[7] : "") + "</p>" +
-        "<p><b>Gloss:</b> " + esc(lex.g || "") + "</p>" +
-        "<p>" + esc(lex.def || "No lexicon entry is stored for this number.") + "</p>" +
-        (lex.lsj ? "<p><b>LSJ:</b> " + esc(lex.lsj) + "</p>" : "") +
+        "<p><b>Gloss:</b> " + esc(cleanLexicon(lex.g || "")) + "</p>" +
+        "<p>" + esc(cleanLexicon(lex.def) || "No lexicon entry is stored for this number.") + "</p>" +
+        (lex.lsj ? "<p><b>LSJ:</b> " + esc(cleanLexicon(lex.lsj)) + "</p>" : "") +
         "<p><b>Occurrences:</b> " + occ.n + " tagged uses in " + occ.vc +
         " verses, counted across all 31,102 verses.</p>" +
       "</article>" +

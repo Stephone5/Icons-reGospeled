@@ -274,9 +274,14 @@ def fold(text: str) -> str:
 
 def strip_html(text: str) -> str:
     text = html.unescape(text or "")
+    text = re.sub(r"<br\s*/?>", " ", text, flags=re.I)
+    text = re.sub(r"</?(?:b|i|em|strong|ref|re|a|span)(?:\s[^>]*)?>", " ", text, flags=re.I)
     text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"Ref=['\"][^'\"]*['\"]\s*>?", " ", text, flags=re.I)
+    text = re.sub(r"\b(?:href|title|ref)=['\"][^'\"]*['\"]", " ", text, flags=re.I)
     text = text.replace("\u2014", ", ").replace("\u2013", ", ")
-    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"_{2,}(\d+)", r" \1.", text)
+    text = re.sub(r"\s+", " ", text).strip(" :")
     return text
 
 

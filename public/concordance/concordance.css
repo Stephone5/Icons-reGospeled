@@ -17,8 +17,8 @@ a{color:var(--gold);}
 }
 
 .cc-hdr{
-  position:sticky;top:0;z-index:50;
-  background:rgba(236,238,242,.86);
+  position:sticky;top:0;z-index:100;
+  background:rgba(236,238,242,.96);
   backdrop-filter:saturate(140%) blur(0.625rem);
   -webkit-backdrop-filter:saturate(140%) blur(0.625rem);
   border-bottom:var(--hairline) solid var(--line);
@@ -47,6 +47,9 @@ a{color:var(--gold);}
 
 .cc{position:relative;z-index:1;}
 .cc-wrap{max-width:67.5rem;margin:0 auto;padding-inline:var(--s1);}
+.cc-hero,.cc-search-sec,.cc-results,.cc-letters,.cc-numbers,.cc-credits{
+  scroll-margin-top:calc(var(--header-h) + var(--s0));
+}
 .cc-hero{padding-block:var(--s3) var(--s1);text-align:center;}
 .cc-hero .stitle{margin-inline:auto;}
 .cc-hero .lead{max-width:46rem;margin:0 auto;}
@@ -101,6 +104,14 @@ a{color:var(--gold);}
   margin:0 0 var(--s0);
 }
 .cc-orig[dir=rtl]{text-align:right;}
+.cc-lemma-word[dir=rtl],
+.cc-form[dir=rtl]{
+  text-align:right;
+}
+.cc-form{
+  margin:0 0 var(--s0);
+  color:var(--muted);
+}
 .cc-word{
   display:inline-block;
   margin:0 var(--s-3) var(--s-2) 0;
@@ -117,8 +128,20 @@ a{color:var(--gold);}
 
 .cc-spread{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+  grid-template-columns:1fr;
   gap:var(--s0);
+}
+@media (min-width:40rem){
+  .cc-spread{grid-template-columns:repeat(6,minmax(0,1fr));}
+  .cc-spread .cc-trans{grid-column:span 2;}
+  .cc-spread .cc-trans:nth-child(4),
+  .cc-spread .cc-trans:nth-child(5){grid-column:span 3;}
+}
+@media (min-width:75rem){
+  .cc-spread{grid-template-columns:repeat(5,minmax(0,1fr));}
+  .cc-spread .cc-trans,
+  .cc-spread .cc-trans:nth-child(4),
+  .cc-spread .cc-trans:nth-child(5){grid-column:auto;}
 }
 .cc-trans{
   background:var(--white);
@@ -163,10 +186,18 @@ table.cc-table{width:100%;border-collapse:collapse;font-size:var(--s-1);}
 }
 
 .cc-letters,.cc-numbers,.cc-credits{padding-block:var(--s2);}
-.cc-letter-grid,.cc-num-grid{
+.cc-letter-grid{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));
   gap:var(--s-1);
+}
+.cc-num-grid{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:var(--s-1);
+}
+@media (min-width:75rem){
+  .cc-num-grid{grid-template-columns:repeat(4, minmax(0, 1fr));}
 }
 .cc-letter,.cc-num{
   background:var(--card);
