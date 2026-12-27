@@ -280,9 +280,188 @@ def strip_html(text: str) -> str:
     text = re.sub(r"Ref=['\"][^'\"]*['\"]\s*>?", " ", text, flags=re.I)
     text = re.sub(r"\b(?:href|title|ref)=['\"][^'\"]*['\"]", " ", text, flags=re.I)
     text = text.replace("\u2014", ", ").replace("\u2013", ", ")
-    text = re.sub(r"_{2,}(\d+)", r" \1.", text)
+    text = re.sub(r"_{2,}(\d+)\.?", r" \1. ", text)
+    text = re.sub(r"_{2,}", " ", text)
     text = re.sub(r"\s+", " ", text).strip(" :")
     return text
+
+
+SECONDARY_REL = (
+    "a Meaning of",
+    "a Name of",
+    "a Spelling of",
+    "a Part of",
+    "a form of",
+    "combination of",
+    "in Aramaic of",
+    "in Hebrew of",
+    "a group of",
+)
+
+LATIN_SKIP = {
+    "oratio", "sermo", "vox", "verbum", "vir", "deus", "et", "al", "ibid",
+    "cf", "viz", "i", "e", "the", "a", "an", "of", "to", "in", "for",
+}
+
+ABBREV_RE = re.compile(
+    r"\b(?:al|etc|esp|absol|cf|viz|i\.e|e\.g|sc|seq|ib|ibid|metaph|fig|"
+    r"lit|prop|gen|dat|acc|pl|sing|masc|fem|neut|impf|aor|pf|fut|"
+    r"T om|WH|TR|RV|AV|LXX|NT|OT|ICC|MM|VGT|DB|LAE)\b\.?",
+    re.I,
+)
+VERSE_DUMP_RE = re.compile(
+    r"\b(?:[1-3]\s*)?(?:Gen|Exo|Ex|Lev|Num|Deu|Dt|Jos|Jdg|Rut|Sa|Ki|Ch|Ezr|Neh|"
+    r"Est|Job|Psa|Ps|Pro|Ecc|Sng|Isa|Jer|Lam|Ezk|Eze|Dan|Hos|Jol|Amo|Oba|Jon|"
+    r"Mic|Nam|Hab|Zep|Hag|Zec|Mal|Mat|Mt|Mrk|Mk|Luk|Lk|Jhn|Jn|Act|Rom|Co|"
+    r"Gal|Eph|Php|Col|Th|Ti|Tit|Phm|Heb|Jas|Pe|Jn|Jud|Ju|Rev)"
+    r"\.?\s*\d+[:.]\d+[a-z]?(?:\s*,\s*\d+[:.]\d+[a-z]?)*",
+    re.I,
+)
+HEB_RUN_RE = re.compile(r"[\u0590-\u05FF]{1,}")
+GREEK_RUN_RE = re.compile(r"[\u0370-\u03FF\u1F00-\u1FFF]+")
+
+
+def relation_rank(dstrong_field: str) -> int:
+    tail = dstrong_field.split("=", 1)[1].strip() if "=" in dstrong_field else ""
+    if not tail:
+        return 0
+    if tail.startswith("a Name of"):
+        return 1
+    if tail.startswith("a Meaning of"):
+        return 2
+    if tail.startswith("a Spelling of") or tail.startswith("a form of"):
+        return 3
+    return 4
+
+
+def clean_xlit(text: str) -> str:
+    s = (text or "").replace(".", "").replace("'", "").replace("/", "")
+    s = re.sub(r"\s+", "", s)
+    return s
+
+
+def clip_sense(text: str) -> str:
+    s = re.sub(r"\s+", " ", text or "").strip(" ;,.:")
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"\s+", " ", s).strip(" ;,.:")
+    if re.search(r"\d", s):
+        return ""
+    if s[:1] in "([{" or s.lower().startswith("see "):
+        return ""
+    if re.search(r"\b(?:Kennedy|Sources|Thayer|Cremer|Moulton|Abbott|see word)\b", s, re.I):
+        return ""
+    if len(s) > 64:
+        s = s[:64].rsplit(" ", 1)[0]
+    return s
+
+
+def unique_senses(items: list[str], limit: int = 3) -> list[str]:
+    out = []
+    seen = set()
+    for raw in items:
+        s = clip_sense(raw)
+        if not s or len(s) < 2:
+            continue
+        key = s.lower()
+        if key in seen:
+            continue
+        if key in LATIN_SKIP:
+            continue
+        seen.add(key)
+        out.append(s)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def senses_from_gloss(gloss: str) -> list[str]:
+    g = strip_html(gloss or "")
+    g = g.replace(":", ", ")
+    parts = re.split(r"[,;/]| or ", g)
+    return unique_senses(parts, 3)
+
+
+def senses_from_hebrew_def(definition: str, gloss: str) -> list[str]:
+    text = strip_html(definition or "")
+    found = senses_from_gloss(gloss)
+    m = re.search(r"1\)\s*([^0-9]+?)(?:\s1[a-z]\)|$)", text)
+    if m:
+        found.extend(re.split(r"[,;/]", m.group(1)))
+    if not found:
+        m = re.search(r"means\s+([^.<]+)", text, re.I)
+        if m:
+            found.extend(re.split(r"[,;/]| and ", m.group(1)))
+    if not found and text:
+        found.append(text.split(".")[0])
+    return unique_senses(found, 3)
+
+
+def senses_from_greek_def(definition: str, gloss: str) -> list[str]:
+    text = strip_html(definition or "")
+    text = re.sub(r"\[[^\]]*LXX[^\]]*\]", " ", text, flags=re.I)
+    text = re.sub(r"Lat\.\s*[^.]{0,80}", " ", text)
+    text = VERSE_DUMP_RE.sub(" ", text)
+    text = ABBREV_RE.sub(" ", text)
+    text = GREEK_RUN_RE.sub(" ", text)
+    found = senses_from_gloss(gloss)
+    numbered = re.findall(
+        r"(?:\d+)\.+\s+([A-Za-z][^.:]{2,70})",
+        text,
+    )
+    for chunk in numbered:
+        chunk = chunk.split(",")[0]
+        chunk = re.sub(r"^(?:a|an|the)\s+", "", chunk, flags=re.I)
+        if re.match(r"^(?:of|in|as|with|before|after)\b", chunk, re.I):
+            continue
+        found.append(chunk)
+    return unique_senses(found, 3)
+
+
+def plain_pos(morph: str) -> str:
+    code = (morph or "").upper()
+    lang = "Hebrew" if code.startswith("H:") or code.startswith("A:") or code.startswith("N:") else "Greek"
+    body = code.split(":", 1)[-1]
+    kind = "word"
+    if body.startswith("N-") or body.startswith("N"):
+        kind = "noun"
+    elif body.startswith("V"):
+        kind = "verb"
+    elif body.startswith("A") and not body.startswith("ADV"):
+        kind = "adjective"
+    elif body.startswith("ADV"):
+        kind = "adverb"
+    elif "CONJ" in body:
+        kind = "conjunction"
+    elif "PREP" in body or body.startswith("R"):
+        kind = "preposition"
+    elif "PRT" in body or "PART" in body or body.startswith("T"):
+        kind = "particle"
+    gender = ""
+    if "M/F" in body or "F/M" in body:
+        gender = "masculine or feminine "
+    elif "-F" in body or body.endswith("F"):
+        gender = "feminine "
+    elif "-M" in body or body.endswith("M"):
+        gender = "masculine "
+    elif "-N" in body:
+        gender = "neuter "
+    if "N--" in body or body.endswith("-P") or "N-P" in body or morph.upper().startswith("N:"):
+        return "Proper name"
+    return f"{gender}{kind}".strip().capitalize()
+
+
+def extract_lxx_hebrew_forms(definition: str) -> list[str]:
+    text = definition or ""
+    m = re.search(r"\[in LXX[^\]]*\]", text, flags=re.I)
+    blob = m.group(0) if m else ""
+    if not blob:
+        m = re.search(r"in LXX.{0,180}", text, flags=re.I)
+        blob = m.group(0) if m else ""
+    forms = []
+    for form in HEB_RUN_RE.findall(blob):
+        if form not in forms:
+            forms.append(form)
+    return forms[:6]
 
 
 def norm_strong(raw: str) -> str:
@@ -383,7 +562,8 @@ def expand_morph(code: str, table: dict) -> str:
 
 
 def parse_lexicon(path: Path, lang: str) -> dict:
-    entries = {}
+    grouped = defaultdict(list)
+    extras = defaultdict(list)
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if not line or line[0] not in "GH":
             continue
@@ -391,6 +571,7 @@ def parse_lexicon(path: Path, lang: str) -> dict:
         if len(cols) < 7:
             continue
         e_strong = norm_strong(cols[0])
+        d_field = cols[1] if len(cols) > 1 else ""
         d_strong = norm_strong(cols[2] if len(cols) > 2 else cols[0])
         lemma = cols[3].strip() if len(cols) > 3 else ""
         xlit = cols[4].strip() if len(cols) > 4 else ""
@@ -398,20 +579,30 @@ def parse_lexicon(path: Path, lang: str) -> dict:
         gloss = cols[6].strip() if len(cols) > 6 else ""
         definition = strip_html(cols[7] if len(cols) > 7 else gloss)
         rec = {
-            "s": e_strong,
+            "s": base_strong(e_strong),
             "d": d_strong,
             "l": lemma,
             "x": xlit,
             "m": morph,
             "g": gloss,
-            "def": definition[:1200],
+            "def": definition[:2400],
             "lang": lang,
+            "_rank": relation_rank(d_field),
         }
-        entries[e_strong] = rec
-        base = base_strong(e_strong)
-        entries.setdefault(base, rec)
-        if d_strong:
-            entries.setdefault(base_strong(d_strong), rec)
+        grouped[base_strong(e_strong)].append(rec)
+        if rec["_rank"] == 2:
+            extras[base_strong(e_strong)].append(gloss)
+    entries = {}
+    for key, rows in grouped.items():
+        rows_sorted = sorted(enumerate(rows), key=lambda pair: (pair[1]["_rank"], pair[0]))
+        chosen = dict(rows_sorted[0][1])
+        chosen.pop("_rank", None)
+        extra_glosses = extras.get(key) or []
+        if extra_glosses:
+            chosen["xg"] = extra_glosses[:8]
+        entries[key] = chosen
+        if chosen.get("d"):
+            entries.setdefault(base_strong(chosen["d"]), chosen)
     return entries
 
 
@@ -545,12 +736,16 @@ def strip_usfm(text: str) -> str:
     text = re.sub(r"\\f\s.*?\\f\*", " ", text, flags=re.S)
     text = re.sub(r"\\x\s.*?\\x\*", " ", text, flags=re.S)
     text = re.sub(r"\\fig\s.*?\\fig\*", " ", text, flags=re.S)
+    text = re.sub(r"\\\+?w\s+([^|\\]+)\|[^\\]*\\\+?w\*", r"\1", text)
+    text = re.sub(r"\\\+?w\s+([^\\]+?)\\\+?w\*", r"\1", text)
     text = re.sub(r"\\w\s+([^|\\]+)\|[^\\]*\\w\*", r"\1", text)
     text = re.sub(r"\\w\s+([^\\]+)\\w\*", r"\1", text)
     text = re.sub(r"\\add\s*", "", text)
     text = re.sub(r"\\add\*", "", text)
     text = re.sub(r"\\[a-z0-9]+\*?", " ", text)
     text = text.replace("¶", " ")
+    text = text.replace("\u2014", ", ").replace("\u2013", ", ")
+    text = re.sub(r"\s+,", ",", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
@@ -645,7 +840,8 @@ def parse_bsb(path: Path) -> dict:
         book = ALIAS.get(m.group(1).lower())
         if not book:
             continue
-        verses[f"{book}.{int(m.group(2))}.{int(m.group(3))}"] = text.strip()
+        clean = text.strip().replace("\u2014", ", ").replace("\u2013", ", ")
+        verses[f"{book}.{int(m.group(2))}.{int(m.group(3))}"] = clean
     return verses
 
 
@@ -687,6 +883,176 @@ def edition_flags(editions: str) -> dict:
         "TR": bool(re.search(r"(^|\+)TR(\+|$)", text)),
         "Byz": "Byz" in text,
     }
+
+
+GREEK_SKIP = {
+    "G3588", "G2532", "G1161", "G1063", "G1722", "G1519", "G1537",
+    "G4314", "G3361", "G3756", "G846", "G1473", "G4771", "G1487",
+    "G2443", "G3739", "G3778", "G1565", "G5101", "G3956", "G3004",
+    "G1510", "G1096", "G2064", "G4160", "G2192",
+}
+HEBREW_SKIP = {"H853", "H834", "H3588", "H5921", "H413", "H4480", "H3808", "H3605"}
+
+
+def hebrew_form_index(lex_h: dict) -> dict:
+    index = defaultdict(list)
+    for strong, rec in lex_h.items():
+        if not re.match(r"^H\d+$", strong):
+            continue
+        lemma = rec.get("l") or ""
+        nfc_lemma = nfc(lemma)
+        folded = fold(lemma)
+        bare = "".join(ch for ch in folded if "\u05d0" <= ch <= "\u05ea")
+        for key in (nfc_lemma, folded, bare):
+            if key and strong not in index[key]:
+                index[key].append(strong)
+    return index
+
+
+def hebrew_pos_kind(morph: str) -> str:
+    body = (morph or "").upper().split(":")[-1]
+    if body.startswith("V"):
+        return "verb"
+    if body.startswith("N"):
+        return "noun"
+    if body.startswith("A") and not body.startswith("ADV"):
+        return "adj"
+    return "other"
+
+
+def match_hebrew_form(form: str, index: dict, lex_h: dict, prefer: str = "noun") -> dict | None:
+    nfc_form = nfc(form)
+    folded = fold(form)
+    bare = "".join(ch for ch in folded if "\u05d0" <= ch <= "\u05ea")
+    hits = []
+    for key in (nfc_form, folded, bare):
+        for strong in index.get(key) or []:
+            if strong not in hits:
+                hits.append(strong)
+    if not hits:
+        return None
+
+    def score(strong: str) -> tuple:
+        rec = lex_h.get(strong) or {}
+        lemma = rec.get("l") or ""
+        exact = 0 if nfc(lemma) == nfc_form else 1
+        fold_hit = 0 if fold(lemma) == folded else 1
+        kind = hebrew_pos_kind(rec.get("m") or "")
+        pos = 0 if prefer and kind == prefer else 1
+        gloss = (rec.get("g") or "").lower()
+        verbish = 1 if gloss.startswith("to ") else 0
+        return (exact, fold_hit, pos, verbish, int(re.sub(r"\D", "", strong) or 0))
+
+    strong = sorted(hits, key=score)[0]
+    rec = lex_h.get(strong) or {}
+    senses = rec.get("senses") or senses_from_hebrew_def(rec.get("def") or "", rec.get("g") or "")
+    return {
+        "s": strong,
+        "l": rec.get("l") or form,
+        "x": clean_xlit(rec.get("x") or ""),
+        "g": ", ".join(senses[:3]) or strip_html(rec.get("g") or ""),
+    }
+
+
+def enrich_lexicon_entry(rec: dict) -> dict:
+    lang = rec.get("lang")
+    gloss = rec.get("g") or ""
+    definition = rec.get("def") or ""
+    extra = rec.get("xg") or []
+    if lang == "heb":
+        senses = senses_from_gloss(gloss)
+        for g in extra:
+            tail = (g.split(":")[-1] if ":" in g else g).strip()
+            senses.extend(senses_from_gloss(tail))
+        senses.extend(senses_from_hebrew_def(definition, gloss))
+        senses = unique_senses(senses, 3)
+    else:
+        senses = senses_from_greek_def(definition, gloss)
+    if not senses:
+        senses = unique_senses([strip_html(gloss) or "See scholar notes"], 1)
+    rec["senses"] = senses
+    rec["xp"] = clean_xlit(rec.get("x") or "")
+    rec["pos"] = plain_pos(rec.get("m") or "")
+    rec.pop("xg", None)
+    return rec
+
+
+def attach_bridge_links(lexicon_out: dict, lex_h: dict, ot: dict, lxx: dict) -> None:
+    form_index = hebrew_form_index(lex_h)
+    pair_counts = defaultdict(lambda: defaultdict(int))
+    for ref, words in ot.items():
+        row = lxx.get(ref)
+        if not row:
+            continue
+        heb = []
+        for w in words:
+            s = w.get("s") or ""
+            if s.startswith("H") and not s.startswith("H9") and s not in HEBREW_SKIP:
+                heb.append(s)
+        greek = []
+        for x in row.get("words") or []:
+            s = x.get("s") or ""
+            if s.startswith("G") and s not in GREEK_SKIP:
+                greek.append(s)
+        for h in set(heb):
+            for g in set(greek):
+                pair_counts[h][g] += 1
+                pair_counts[g][h] += 1
+
+    for rec in lexicon_out.values():
+        enrich_lexicon_entry(rec)
+    for strong, rec in lexicon_out.items():
+        links = []
+        seen = set()
+        if rec.get("lang") == "grc":
+            prefer = "verb" if "V" in (rec.get("m") or "") else "noun"
+            for form in extract_lxx_hebrew_forms(rec.get("def") or ""):
+                hit = match_hebrew_form(form, form_index, lex_h, prefer=prefer)
+                if hit and hit["s"] not in seen:
+                    links.append(hit)
+                    seen.add(hit["s"])
+            if links:
+                rec["ot"] = links[:3]
+                continue
+            for h, n in sorted(pair_counts.get(strong, {}).items(), key=lambda kv: -kv[1]):
+                if h in seen or not h.startswith("H") or h in HEBREW_SKIP:
+                    continue
+                src = lexicon_out.get(h) or lex_h.get(h)
+                if not src:
+                    continue
+                senses = src.get("senses") or senses_from_hebrew_def(src.get("def") or "", src.get("g") or "")
+                links.append({
+                    "s": h,
+                    "l": src.get("l") or "",
+                    "x": clean_xlit(src.get("x") or ""),
+                    "g": ", ".join(senses[:3]) or strip_html(src.get("g") or ""),
+                })
+                seen.add(h)
+                if len(links) >= 3:
+                    break
+            rec["ot"] = links[:3]
+        else:
+            ranked = sorted(pair_counts.get(strong, {}).items(), key=lambda kv: -kv[1])
+            top = ranked[0][1] if ranked else 0
+            for g, n in ranked:
+                if not g.startswith("G") or g in GREEK_SKIP or g in seen:
+                    continue
+                if n < 3 or (top and n < max(3, int(top * 0.4))):
+                    continue
+                src = lexicon_out.get(g)
+                if not src:
+                    continue
+                senses = src.get("senses") or senses_from_greek_def(src.get("def") or "", src.get("g") or "")
+                links.append({
+                    "s": g,
+                    "l": src.get("l") or "",
+                    "x": clean_xlit(src.get("x") or ""),
+                    "g": ", ".join(senses[:3]) or strip_html(src.get("g") or ""),
+                })
+                seen.add(g)
+                if len(links) >= 1:
+                    break
+            rec["nt"] = links[:1]
 
 
 def main() -> None:
@@ -818,6 +1184,8 @@ def main() -> None:
                         "source": "STEP Bible TBESH/TBESG",
                         "attribution": "STEP Bible, https://www.STEPBible.org",
                     }
+                    if src.get("xg"):
+                        rec["xg"] = src["xg"]
                     if src["lang"] == "grc" and strong in lsj:
                         rec["lsj"] = lsj[strong]
                         rec["lsj_source"] = "STEP Bible TFLSJ"
@@ -865,9 +1233,17 @@ def main() -> None:
                 "source": "STEP Bible TBESH/TBESG",
                 "attribution": "STEP Bible, https://www.STEPBible.org",
             }
+            if rec.get("xg"):
+                lexicon_out[key]["xg"] = rec["xg"]
             if rec["lang"] == "grc" and key in lsj:
                 lexicon_out[key]["lsj"] = lsj[key]
                 lexicon_out[key]["lsj_source"] = "STEP Bible TFLSJ"
+
+    log("plain-English senses and Greek-Hebrew bridges")
+    attach_bridge_links(lexicon_out, lex_h, ot, lxx)
+    for strong, rec in lexicon_out.items():
+        rec["n"] = occ_tokens.get(strong, 0)
+        rec["vc"] = len(occ_verses.get(strong, []))
 
     # Occurrence shards by Strong prefix letter + first digit.
     occ_shards = defaultdict(dict)
