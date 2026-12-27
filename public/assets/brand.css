@@ -581,9 +581,11 @@ h2.cal-subscribe-title{
 }
 .book-finder-pop-later:hover{color:var(--ink);}
 body.book-finder-pop-open{overflow:hidden;}
+.book-finder-pop-card:focus{
+  outline:none;
+}
 .book-finder-pop-x:focus-visible,
 .book-finder-pop-later:focus-visible,
-.book-finder-pop-card:focus-visible,
 .book-finder-pop-card .btn:focus-visible{
   outline:0.1875rem solid var(--gold-fill);
   outline-offset:0.1875rem;
