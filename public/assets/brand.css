@@ -505,6 +505,92 @@ h2.cal-subscribe-title{
   .cal-month-label{margin-left:0;width:100%;}
 }
 
+/* ---- Book Finder pop-up (Astro pages; Book Finder itself stays isolated) ---- */
+.book-finder-pop[hidden]{display:none;}
+.book-finder-pop{
+  position:fixed;
+  inset:0;
+  z-index:90;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(0.85rem, 3.2vw, 1.75rem);
+}
+.book-finder-pop-backdrop{
+  position:absolute;
+  inset:0;
+  background:rgba(44,38,32,.48);
+}
+.book-finder-pop-card{
+  position:relative;
+  z-index:1;
+  width:min(28rem, 100%);
+  max-width:100%;
+  background:var(--card);
+  color:var(--ink);
+  border:var(--hairline) solid var(--line);
+  border-radius:1.125rem;
+  box-shadow:var(--shadow-lg);
+  padding:clamp(1.15rem, 3.6vw, 1.7rem);
+  padding-top:clamp(1.45rem, 4vw, 1.9rem);
+}
+.book-finder-pop-card h2.stitle{
+  margin:0 0 var(--s-1);
+  padding-right:var(--s2);
+  font-size:clamp(1.2rem, 1.05rem + 0.7vw, 1.55rem);
+}
+.book-finder-pop-card p{
+  margin:0 0 var(--s0);
+  max-width:36ch;
+}
+.book-finder-pop-card .cta-row{
+  margin-top:var(--s0);
+}
+.book-finder-pop-x{
+  position:absolute;
+  top:var(--s-1);
+  right:var(--s-1);
+  width:var(--s2);
+  height:var(--s2);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-family:var(--sans);
+  font-weight:700;
+  font-size:var(--s1);
+  line-height:1;
+  cursor:pointer;
+}
+.book-finder-pop-later{
+  display:inline-block;
+  margin:var(--s0) 0 0;
+  padding:0;
+  border:0;
+  background:none;
+  color:var(--muted);
+  font-family:var(--sans);
+  font-size:var(--s-1);
+  font-weight:600;
+  letter-spacing:0.01em;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:0.18em;
+}
+.book-finder-pop-later:hover{color:var(--ink);}
+body.book-finder-pop-open{overflow:hidden;}
+.book-finder-pop-card:focus{
+  outline:none;
+}
+.book-finder-pop-x:focus-visible,
+.book-finder-pop-later:focus-visible,
+.book-finder-pop-card .btn:focus-visible{
+  outline:0.1875rem solid var(--gold-fill);
+  outline-offset:0.1875rem;
+}
+
 /* ---- connect dialog ---- */
 .connect-modal[hidden]{display:none;}
 .connect-modal{
