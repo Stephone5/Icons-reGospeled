@@ -27,6 +27,9 @@
     fromRef: "",
     peek: null,
     skipScroll: false,
+    chapters: {},
+    verseNums: {},
+    syncingPicker: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -71,7 +74,7 @@
   }
 
   function cleanXlit(text) {
-    return String(text || "").replace(/[.'/]/g, "").replace(/\s+/g, "");
+    return String(text || "").replace(/[.'/]/g, "").replace(/\s+/g, "").toLowerCase();
   }
 
   function isTouchUi() {
@@ -150,7 +153,7 @@
   }
 
   function xlitOf(lex, sample) {
-    return lex.xp || cleanXlit(lex.x || (sample && sample[1]) || "");
+    return cleanXlit(lex.xp || lex.x || (sample && sample[1]) || "");
   }
 
   function usageLine(lex, occ) {
@@ -331,7 +334,93 @@
   }
 
   function setStatus(msg) {
-    statusEl.textContent = msg;
+    const text = String(msg || "").trim();
+    statusEl.textContent = text;
+    statusEl.hidden = !text;
+  }
+
+  function buildVerseIndex() {
+    const chapters = {};
+    const verseNums = {};
+    (state.refs || []).forEach((ref) => {
+      const parts = String(ref).split(".");
+      const book = parts[0];
+      const chapter = Number(parts[1]);
+      const verse = Number(parts[2]);
+      if (!book || !chapter || !verse) return;
+      if (!chapters[book]) chapters[book] = [];
+      if (chapters[book].indexOf(chapter) === -1) chapters[book].push(chapter);
+      const key = book + "." + chapter;
+      if (!verseNums[key]) verseNums[key] = [];
+      if (verseNums[key].indexOf(verse) === -1) verseNums[key].push(verse);
+    });
+    Object.keys(chapters).forEach((book) => chapters[book].sort((a, b) => a - b));
+    Object.keys(verseNums).forEach((key) => verseNums[key].sort((a, b) => a - b));
+    state.chapters = chapters;
+    state.verseNums = verseNums;
+  }
+
+  function fillSelect(select, values, selected) {
+    if (!select) return;
+    select.innerHTML = values.map((n) =>
+      '<option value="' + n + '"' + (Number(n) === Number(selected) ? " selected" : "") + ">" + n + "</option>"
+    ).join("");
+  }
+
+  function fillBookSelect() {
+    const bookEl = $("cc-book");
+    if (!bookEl) return;
+    bookEl.innerHTML = (state.books || []).map((b) =>
+      '<option value="' + esc(b.id) + '">' + esc(b.name) + "</option>"
+    ).join("");
+  }
+
+  function fillChapterSelect(book, chapter) {
+    const chapters = state.chapters[book] || [];
+    const chosen = chapters.indexOf(Number(chapter)) !== -1 ? Number(chapter) : (chapters[0] || 1);
+    fillSelect($("cc-chapter"), chapters, chosen);
+    return chosen;
+  }
+
+  function fillVerseSelect(book, chapter, verse) {
+    const verses = state.verseNums[book + "." + chapter] || [];
+    const chosen = verses.indexOf(Number(verse)) !== -1 ? Number(verse) : (verses[0] || 1);
+    fillSelect($("cc-verse"), verses, chosen);
+    return chosen;
+  }
+
+  function currentPickerRef() {
+    const book = $("cc-book") && $("cc-book").value;
+    const chapter = $("cc-chapter") && $("cc-chapter").value;
+    const verse = $("cc-verse") && $("cc-verse").value;
+    if (!book || !chapter || !verse) return "";
+    return book + "." + Number(chapter) + "." + Number(verse);
+  }
+
+  function syncPicker(ref) {
+    if (!ref || !$("cc-book")) return;
+    const parts = String(ref).split(".");
+    const book = parts[0];
+    const chapter = Number(parts[1]);
+    const verse = Number(parts[2]);
+    if (!bookMeta(book)) return;
+    state.syncingPicker = true;
+    $("cc-book").value = book;
+    const chosenChapter = fillChapterSelect(book, chapter);
+    fillVerseSelect(book, chosenChapter, verse);
+    state.syncingPicker = false;
+  }
+
+  async function openPickerVerse() {
+    const ref = currentPickerRef();
+    if (!ref) return;
+    $("cc-q").value = prettyRef(ref);
+    location.hash = "v=" + encodeURIComponent(ref);
+    state.tab = "translations";
+    state.trail = [];
+    state.skipScroll = true;
+    setStatus("");
+    await renderVerse(ref);
   }
 
   function trailLabelForWord(strong) {
@@ -346,7 +435,7 @@
   }
 
   function renderTrail() {
-    if (!state.trail.length) {
+    if (state.trail.length < 2) {
       trailEl.hidden = true;
       trailEl.innerHTML = "";
       return;
@@ -380,7 +469,10 @@
     renderTrail();
     out.innerHTML = html;
     if (!state.skipScroll) {
-      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const rect = results.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.72) {
+        results.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
     state.skipScroll = false;
   }
@@ -467,14 +559,15 @@
     return links.map((link) => {
       const x = link.x || link.s;
       const gloss = link.g || "";
+      const shown = cleanXlit(x) || x;
       const line = lang === "heb"
-        ? "The Greek Old Testament often uses <b>" + esc(x) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " for this Hebrew word."
-        : "Echoes Hebrew <b>" + esc(x) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " in the Old Testament.";
+        ? "The Greek Old Testament often uses <b>" + esc(shown) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " for this Hebrew word."
+        : "Echoes Hebrew <b>" + esc(shown) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " in the Old Testament.";
       return '<div class="cc-bridge">' +
         "<p>" + line + "</p>" +
         '<div class="cc-bridge-actions">' +
           '<button type="button" class="btn btn-gold cc-bridge-pill" data-strong="' + esc(link.s) +
-          '" data-preview="' + esc(link.s) + '">Explore ' + esc(x) + "</button>" +
+          '" data-preview="' + esc(link.s) + '">Explore ' + esc(cleanXlit(x) || x) + "</button>" +
         "</div></div>";
     }).join("");
   }
@@ -702,6 +795,7 @@
       return;
     }
     state.fromRef = ref;
+    syncPicker(ref);
     if (!fromTrail) pushTrail({ kind: "verse", id: ref, label: prettyRef(ref), strong: highlightStrong || "" });
     const meta = bookMeta(book);
     const isHeb = meta && meta.t === "OT";
@@ -736,6 +830,7 @@
     showResults(
       '<article class="cc-card">' +
         "<h2 class=\"stitle\">" + esc(prettyRef(ref)) + "</h2>" +
+        (isHeb ? '<p class="cc-dir">Reads right to left</p>' : "") +
         '<p class="cc-orig"' + (isHeb ? ' dir="rtl"' : "") + ">" + orig + "</p>" +
         '<p class="cc-meta">Hover or tap a word for a short preview. Open the full word card from the preview.</p>' +
         numberChips(numHits) +
@@ -791,6 +886,7 @@
     const glossHint = (sample && sample[4] ? cleanEnglish(sample[4]).replace(/[\[\]<>]/g, "") : sensesOf(lex)[0]) || "";
     const grammar = sampleInContext && sample ? plainMorph(sample[7], glossHint) : (lex.pos || "");
 
+    if (state.fromRef) syncPicker(state.fromRef);
     if (!fromTrail) {
       pushTrail({ kind: "word", id: strong, label: trailLabelForWord(strong) });
     }
@@ -1081,13 +1177,13 @@
     setStatus("Searching.");
     try {
       const strong = parseStrong(q);
-      if (strong) { state.tab = "meaning"; await renderWord(strong, 0); setStatus("Showing " + strong + "."); return; }
+      if (strong) { state.tab = "meaning"; await renderWord(strong, 0); setStatus(""); return; }
       const ref = parseQueryRef(q);
-      if (ref) { state.tab = "translations"; await renderVerse(ref); setStatus("Showing " + prettyRef(ref) + "."); return; }
-      if (/^\d+$/.test(q)) { await renderNumber(Number(q)); setStatus("Showing number " + q + "."); return; }
-      if (/^[A-Za-z']+$/.test(q)) { await renderEnglish(q.toLowerCase()); setStatus("Showing English matches."); return; }
+      if (ref) { state.tab = "translations"; await renderVerse(ref); setStatus(""); return; }
+      if (/^\d+$/.test(q)) { await renderNumber(Number(q)); setStatus(""); return; }
+      if (/^[A-Za-z']+$/.test(q)) { await renderEnglish(q.toLowerCase()); setStatus(""); return; }
       await renderOriginal(q);
-      setStatus("Showing original-language matches.");
+      setStatus("");
     } catch (err) {
       console.error(err);
       setStatus("The search could not finish. Reload the page and try again.");
@@ -1144,9 +1240,13 @@
       state.explainers = explainers.entries || {};
       state.themes = themes.items || {};
       state.ready = true;
+      buildVerseIndex();
+      fillBookSelect();
+      fillChapterSelect(($("cc-book") && $("cc-book").value) || "Jhn", 1);
+      fillVerseSelect(($("cc-book") && $("cc-book").value) || "Jhn", 1, 1);
       fillLetters();
       fillNumbers();
-      setStatus("Ready. " + state.refs.length + " verses are indexed.");
+      setStatus("");
       const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
       if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
       else if (hash.indexOf("q=") === 0) runSearch(hash.slice(2));
@@ -1168,8 +1268,23 @@
     e.preventDefault();
     runSearch($("cc-q").value);
   });
-  $("cc-quick").querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => runSearch(btn.getAttribute("data-q")));
+  $("cc-picker").addEventListener("submit", (e) => {
+    e.preventDefault();
+    openPickerVerse();
+  });
+  $("cc-book").addEventListener("change", () => {
+    if (state.syncingPicker) return;
+    const book = $("cc-book").value;
+    const chapter = fillChapterSelect(book, 1);
+    fillVerseSelect(book, chapter, 1);
+  });
+  $("cc-chapter").addEventListener("change", () => {
+    if (state.syncingPicker) return;
+    fillVerseSelect($("cc-book").value, $("cc-chapter").value, 1);
+  });
+  $("cc-verse").addEventListener("change", () => {
+    if (state.syncingPicker) return;
+    openPickerVerse();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePeek(); });
 

@@ -49,7 +49,7 @@
   <section class="cc-hero">
     <div class="cc-wrap">
       <h1 class="stitle">Original-language concordance</h1>
-      <p class="lead">Search a verse, an English word, a Greek or Hebrew word, a Strong's number, or a biblical number. Each word card opens with a plain-English meaning. Scholar notes stay tucked away until you open them.</p>
+      <p class="lead">Search a verse, word, Strong's number, or biblical number.</p>
     </div>
   </section>
 
@@ -60,17 +60,19 @@
         <input id="cc-q" name="q" type="search" autocomplete="off" placeholder="John 1:1, grace, G26, H7225, or 7" enterkeyhint="search">
         <button class="btn btn-gold" type="submit">Search</button>
       </form>
+      <form class="cc-picker" id="cc-picker">
+        <label class="cc-pick cc-pick-book"><span>Book</span>
+          <select id="cc-book" name="book" aria-label="Book"></select>
+        </label>
+        <label class="cc-pick"><span>Chapter</span>
+          <select id="cc-chapter" name="chapter" aria-label="Chapter"></select>
+        </label>
+        <label class="cc-pick"><span>Verse</span>
+          <select id="cc-verse" name="verse" aria-label="Verse"></select>
+        </label>
+        <button class="btn btn-gold cc-go" type="submit">Go</button>
+      </form>
       <p class="cc-status" id="cc-status" role="status">Loading the concordance tables.</p>
-      <div class="cc-quick" id="cc-quick">
-        <button type="button" data-q="John 1:1">John 1:1</button>
-        <button type="button" data-q="Gen 1:1">Gen 1:1</button>
-        <button type="button" data-q="G26">G26</button>
-        <button type="button" data-q="H7225">H7225</button>
-        <button type="button" data-q="grace">grace</button>
-        <button type="button" data-q="repent">repent</button>
-        <button type="button" data-q="7">7</button>
-        <button type="button" data-q="40">40</button>
-      </div>
     </div>
   </section>
 
@@ -83,17 +85,21 @@
 
   <section class="cc-letters" id="letters">
     <div class="cc-wrap">
-      <h2 class="stitle">Hebrew letters</h2>
-      <p>Each of the 22 letters has an ancient pictographic origin and a numeric value. Final forms keep the value of the base letter. Open a Hebrew word to see its letter tiles and total.</p>
-      <div class="cc-letter-grid" id="cc-letter-grid"></div>
+      <details class="cc-drawer" id="cc-letters-drawer">
+        <summary>Hebrew Alphabet (22 letters)</summary>
+        <p>Each of the 22 letters has an ancient pictographic origin and a numeric value. Final forms keep the value of the base letter. Open a Hebrew word to see its letter tiles and total.</p>
+        <div class="cc-letter-grid" id="cc-letter-grid"></div>
+      </details>
     </div>
   </section>
 
   <section class="cc-numbers" id="numbers">
     <div class="cc-wrap">
-      <h2 class="stitle">Biblical numbers</h2>
-      <p>These counts are taken from the tagged Hebrew and Greek text and from the Berean Standard Bible. The notes point to passages where the number stands in the text.</p>
-      <div class="cc-num-grid" id="cc-num-grid"></div>
+      <details class="cc-drawer" id="cc-numbers-drawer">
+        <summary>Biblical Numbers</summary>
+        <p>These counts are taken from the tagged Hebrew and Greek text and from the Berean Standard Bible. The notes point to passages where the number stands in the text.</p>
+        <div class="cc-num-grid" id="cc-num-grid"></div>
+      </details>
     </div>
   </section>
 
