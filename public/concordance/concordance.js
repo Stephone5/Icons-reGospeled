@@ -451,7 +451,7 @@
     items.push({ kind: "book", id: book, label: bookDisplayName(book) });
     if (state.browse.view === "verses" || state.browse.verse) {
       if (!isSingleChapter(book) && state.browse.chapter) {
-        items.push({ kind: "chapter", id: String(state.browse.chapter), label: "Chapter " + state.browse.chapter });
+        items.push({ kind: "chapter", id: String(state.browse.chapter), label: "Ch. " + state.browse.chapter });
       }
     }
     return items;
@@ -585,7 +585,6 @@
       if (browseHead) {
         browseHead.hidden = false;
         browseHead.innerHTML = crumbHtml(browseCrumbs()) +
-          '<button type="button" class="cc-browse-back" data-crumb="books">All Books</button>' +
           '<h2 class="cc-browse-title">' + esc(name) + "</h2>" +
           '<p class="cc-browse-sub">Choose a chapter</p>';
       }
@@ -601,10 +600,6 @@
       if (browseHead) {
         browseHead.hidden = false;
         browseHead.innerHTML = crumbHtml(browseCrumbs()) +
-          '<button type="button" class="cc-browse-back" data-crumb="' +
-          (isSingleChapter(book) ? "books" : "book") + '"' +
-          (isSingleChapter(book) ? "" : ' data-id="' + esc(book) + '"') + ">" +
-          (isSingleChapter(book) ? "All Books" : esc(name)) + "</button>" +
           '<h2 class="cc-browse-title">' + esc(name) + (isSingleChapter(book) ? "" : " " + chapter) + "</h2>" +
           '<p class="cc-browse-sub">Choose a verse</p>';
       }

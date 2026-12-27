@@ -211,8 +211,15 @@ a{color:var(--gold);}
   color:var(--ink);background:var(--white);
   border:var(--hairline) solid var(--line);border-radius:62.5rem;
   padding:var(--cc-space-2) var(--cc-space-3);cursor:pointer;
+  white-space:nowrap;
 }
-.cc-verse-nav button:disabled{opacity:.45;cursor:default;}
+.cc-verse-nav button:disabled{
+  opacity:1;
+  cursor:default;
+  color:var(--muted);
+  background:var(--white);
+  border-color:var(--line);
+}
 
 .cc .cc-results{padding-block:0 var(--cc-space-5);}
 .cc-trail{
@@ -622,9 +629,25 @@ body.cc-sheet-open{overflow:hidden;}
 
 @media (max-width:39.99rem){
   .cc-hero .lead{font-size:clamp(0.875rem, 3.4vw, 1rem);margin-bottom:var(--cc-space-2);}
+  .cc-search{flex-wrap:wrap;}
   .cc-search input,.cc-search .btn{min-height:2.75rem;}
-  .cc-search input{padding-inline:var(--cc-space-3);}
-  .cc-search .btn{padding-inline:var(--cc-space-3);}
+  .cc-search input{flex:1 1 100%;padding-inline:var(--cc-space-3);font-size:0.75rem;}
+  .cc-search .btn{width:100%;padding-inline:var(--cc-space-3);}
+  .cc-testament button{
+    white-space:nowrap;
+    font-size:0.75rem;
+    padding-inline:var(--cc-space-2);
+  }
+  .cc-crumb,.cc-trail{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .cc-crumb button,.cc-trail button{
+    min-height:2.25rem;
+    padding:var(--cc-space-1) var(--cc-space-2);
+    font-size:0.875rem;
+  }
   .cc-browse{padding:var(--cc-space-3);}
   .cc-card{padding:var(--cc-space-3);}
   .cc-word{min-height:2.75rem;padding:var(--cc-space-1) var(--cc-space-2);}
