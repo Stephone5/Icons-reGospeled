@@ -49,7 +49,7 @@
   <section class="cc-hero">
     <div class="cc-wrap">
       <h1 class="stitle">Original-language concordance</h1>
-      <p class="lead">Search a verse, an English word, a Greek or Hebrew word, a Strong's number, or a biblical number. Counts come from the tagged Hebrew and Greek text of all 31,102 verses.</p>
+      <p class="lead">Search a verse, an English word, a Greek or Hebrew word, a Strong's number, or a biblical number. Each word card shows a short meaning first. Scholar notes stay tucked away until you open them.</p>
     </div>
   </section>
 
@@ -75,13 +75,16 @@
   </section>
 
   <section class="cc-results" id="cc-results" hidden>
-    <div class="cc-wrap" id="cc-out"></div>
+    <div class="cc-wrap">
+      <nav class="cc-trail" id="cc-trail" hidden aria-label="Discovery trail"></nav>
+      <div id="cc-out"></div>
+    </div>
   </section>
 
   <section class="cc-letters" id="letters">
     <div class="cc-wrap">
       <h2 class="stitle">Hebrew letters</h2>
-      <p>Each of the 22 letters has an ancient pictographic origin and an alphanumeric value. Final forms keep the value of the base letter. Every Hebrew word card shows the letter-by-letter breakdown and the total.</p>
+      <p>Each of the 22 letters has an ancient pictographic origin and a numeric value. Final forms keep the value of the base letter. Open a Hebrew word to see its letter tiles and total.</p>
       <div class="cc-letter-grid" id="cc-letter-grid"></div>
     </div>
   </section>
