@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "build:concordance": "python3 scripts/build-concordance.py"
+    "build:concordance": "python3 scripts/build-concordance.py",
+    "build:explainers": "python3 scripts/build-explainers.py"
   },
   "dependencies": {
     "astro": "^7.2.0",
