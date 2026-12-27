@@ -37,6 +37,94 @@ const {
   <Footer />
   <slot name="after-footer" />
 
+  <div class="book-finder-pop" id="book-finder-pop" hidden>
+    <div class="book-finder-pop-backdrop" data-book-finder-pop-close></div>
+    <div class="book-finder-pop-card" role="dialog" aria-modal="true" aria-labelledby="book-finder-pop-title" aria-describedby="book-finder-pop-copy" tabindex="-1">
+      <button type="button" class="book-finder-pop-x" data-book-finder-pop-close aria-label="Close">×</button>
+      <h2 class="stitle" id="book-finder-pop-title">Find your book</h2>
+      <p id="book-finder-pop-copy">Three questions, two books chosen for where you are.</p>
+      <div class="cta-row">
+        <a class="btn btn-gold" id="book-finder-pop-go" href="/reading-finder/">Find your book →</a>
+      </div>
+      <button type="button" class="book-finder-pop-later" data-book-finder-pop-close>Not right now</button>
+    </div>
+  </div>
+  <script is:inline>
+    (function () {
+      var KEY = 'irg_book_finder_popup_at';
+      var COOLDOWN = 90 * 24 * 60 * 60 * 1000;
+      var DELAY = 5000;
+      var pop = document.getElementById('book-finder-pop');
+      if (!pop) return;
+      if ((location.pathname || '').indexOf('reading-finder') !== -1) return;
+
+      var card = pop.querySelector('.book-finder-pop-card');
+      var go = document.getElementById('book-finder-pop-go');
+      var lastFocus = null;
+      var opened = false;
+
+      function readStamp() {
+        try {
+          var raw = localStorage.getItem(KEY);
+          if (raw == null || raw === '') return 0;
+          var n = parseInt(raw, 10);
+          return isFinite(n) ? n : 0;
+        } catch (err) {
+          return 0;
+        }
+      }
+
+      function writeStamp() {
+        try { localStorage.setItem(KEY, String(Date.now())); } catch (err) {}
+      }
+
+      function cooledDown() {
+        var last = readStamp();
+        if (!last) return true;
+        return (Date.now() - last) >= COOLDOWN;
+      }
+
+      function hide() {
+        writeStamp();
+        pop.hidden = true;
+        document.body.classList.remove('book-finder-pop-open');
+        opened = false;
+        if (lastFocus && typeof lastFocus.focus === 'function') {
+          try { lastFocus.focus(); } catch (err) {}
+        }
+      }
+
+      function show() {
+        if (opened || !cooledDown()) return;
+        writeStamp();
+        lastFocus = document.activeElement;
+        pop.hidden = false;
+        document.body.classList.add('book-finder-pop-open');
+        opened = true;
+        if (card && typeof card.focus === 'function') card.focus();
+      }
+
+      if (!cooledDown()) return;
+
+      function arm() {
+        window.setTimeout(show, DELAY);
+      }
+      if (document.readyState === 'complete') arm();
+      else window.addEventListener('load', arm);
+
+      pop.querySelectorAll('[data-book-finder-pop-close]').forEach(function (el) {
+        el.addEventListener('click', hide);
+      });
+      if (go) go.addEventListener('click', writeStamp);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && opened) {
+          e.preventDefault();
+          hide();
+        }
+      });
+    })();
+  </script>
+
   <script>
     import gsap from 'gsap';
     import ScrollTrigger from 'gsap/ScrollTrigger';
