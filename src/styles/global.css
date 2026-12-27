@@ -6,7 +6,6 @@
   /* brand tokens (colors, shadows, fonts, golden-ratio ladder) live in
      /assets/brand.css, shared with the Book Finder so both stay in sync. */
   --maxw:67.5rem;
-  --header-h:calc(var(--s2) + var(--s-1) + var(--s-1) + var(--hairline));
 }
 
 *{box-sizing:border-box;}
@@ -311,7 +310,7 @@ a.host:hover b{color:var(--gold);}
 
 /* ---- board member profiles (About): crafted, interactive ---- */
 .board{display:flex;flex-direction:column;gap:var(--s2);max-width:55rem;margin:var(--s1) auto 0;}
-.board-member{display:flex;gap:var(--s1);align-items:center;scroll-margin-top:calc(var(--header-h) + var(--s1));}
+.board-member{display:flex;gap:var(--s1);align-items:center;scroll-margin-top:var(--anchor-offset);}
 .board-member:nth-child(even){flex-direction:row-reverse;}
 /* staggered scroll reveal (armed pattern: visible unless JS confirms it can animate) */
 .board.armed .board-member{opacity:0;transform:translateY(1.625rem);
@@ -524,7 +523,7 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 
 /* ---- home: back-to-top and shared focus rings ---- */
 .btn:focus-visible,.card:focus-visible,.to-top:focus-visible,.gospel-fold-toggle:focus-visible{outline:0.1875rem solid var(--gold-fill);outline-offset:0.1875rem;}
-#gatherings{scroll-margin-top:calc(var(--header-h) + var(--s0));}
+#gatherings{scroll-margin-top:var(--anchor-offset);}
 .gatherings .features{margin:var(--s1) 0 var(--s1);}
 .gatherings .features li{padding:var(--s0) 0;}
 .gatherings .features li:first-child{padding-top:0;}

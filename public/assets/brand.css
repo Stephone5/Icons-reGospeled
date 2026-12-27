@@ -29,11 +29,21 @@
   --para-gap:var(--s0);
   --surface-warm:rgba(243, 237, 226, 0.78);
   --surface-stone:rgba(235, 240, 246, 0.76);
+  /* Sticky header: logo (--s2) + vertical padding (--s-1 twice) + hairline */
+  --header-h:calc(var(--s2) + var(--s-1) + var(--s-1) + var(--hairline));
+  --anchor-offset:calc(var(--header-h) + var(--s0));
 }
 
 /* body rhythm for the Astro site and the Book Finder */
 body{line-height:var(--body-leading);font-size:var(--s0);}
 p{margin:0 0 var(--para-gap);}
+
+/* Hash jumps and in-page anchors land below the sticky header, with a
+   little air so the heading is fully readable at every screen size. */
+[id],
+.divider{
+  scroll-margin-top:var(--anchor-offset);
+}
 
 /* unified section title: Cinzel display + gold color, at heading size */
 h1.stitle,h2.stitle,.stitle{font-family:var(--display);color:var(--gold);font-weight:700;
