@@ -18,12 +18,15 @@
     numbers: null,
     orig: { forms: {}, lemmas: {} },
     english: {},
+    explainers: {},
+    themes: {},
     cache: {},
     ready: false,
     trail: [],
     tab: "meaning",
     fromRef: "",
     peek: null,
+    skipScroll: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -87,6 +90,63 @@
 
   function oneLineMeaning(lex) {
     return sensesOf(lex).join(", ");
+  }
+
+  function explainOf(strong, lex) {
+    const text = state.explainers[strong];
+    if (text) return text;
+    return oneLineMeaning(lex || lexOf(strong));
+  }
+
+  function firstSentence(text) {
+    const parts = String(text || "").split(/(?<=[.!?])\s+/);
+    return parts[0] || text || "";
+  }
+
+  function symbolicThemeNote(total) {
+    const n = Number(total);
+    const themes = state.themes || {};
+    if (n === 373) {
+      return "373 carries the mirrored digits 3, 7, and 3. In biblical number symbolism, 3 points to divine fullness (the Trinity) and 7 points to completion, framing wholeness on both sides.";
+    }
+    if (themes[String(n)]) return themes[String(n)];
+    const core = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 40, 70];
+    const clean = [];
+    core.forEach((c) => {
+      if (n > c && n % c === 0) {
+        const k = n / c;
+        if ((k >= 2 && k <= 12) || core.indexOf(k) !== -1 || k === 111) clean.push([c, k]);
+      }
+    });
+    if (clean.length) {
+      clean.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+      const coreN = clean[0][0];
+      const k = clean[0][1];
+      const theme = themes[String(coreN)] || "";
+      const tail = theme.split("points to ").pop().replace(/\.$/, "");
+      return n + " is " + k + " times " + coreN + ". " + coreN + " points to " + tail + ".";
+    }
+    const digits = String(n);
+    const coreDigits = "12345678";
+    const mirrored = n >= 10 && digits === digits.split("").reverse().join("") &&
+      digits.split("").every((ch) => coreDigits.indexOf(ch) !== -1);
+    if (mirrored) {
+      const uniq = [];
+      digits.split("").forEach((ch) => { if (uniq.indexOf(ch) === -1) uniq.push(ch); });
+      const bits = uniq.map((ch) => {
+        const theme = themes[ch] || "";
+        return theme ? theme.charAt(0).toLowerCase() + theme.slice(1).replace(/\.$/, "") : "";
+      }).filter(Boolean);
+      if (bits.length) {
+        return n + " carries the mirrored digits " + digits.split("").join(", ") +
+          ". In biblical number symbolism, " + bits.join("; ") + ".";
+      }
+    }
+    if (n >= 100 && digits.split("").every((ch) => ch === digits.charAt(0)) && coreDigits.indexOf(digits.charAt(0)) !== -1) {
+      const theme = themes[digits.charAt(0)];
+      if (theme) return n + " repeats the digit " + digits.charAt(0) + ". " + theme;
+    }
+    return "No traditional biblical number theme is tied to " + n + ".";
   }
 
   function xlitOf(lex, sample) {
@@ -319,7 +379,10 @@
     results.hidden = false;
     renderTrail();
     out.innerHTML = html;
-    results.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!state.skipScroll) {
+      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    state.skipScroll = false;
   }
 
   function wordTokens(text) {
@@ -354,16 +417,31 @@
     }).join("") + "</div>";
   }
 
-  function letterTiles(rows) {
-    return '<div class="cc-tiles">' + rows.map((r) =>
-      '<article class="cc-tile"><div class="glyph"' + (/[\u0590-\u05ff]/.test(r.l) ? ' dir="rtl"' : "") + ">" +
-      esc(r.l) + "</div><p><b>" + esc(r.n) + "</b></p><p>" + esc(r.o) + "</p><p>" + r.v + "</p></article>"
-    ).join("") + "</div>";
+  function letterStrip(rows, lang) {
+    if (!rows.length) return "";
+    const rtl = lang === "heb";
+    const dir = rtl
+      ? '<p class="cc-dir">Hebrew is read from right to left.</p>'
+      : '<p class="cc-dir">Greek is read from left to right.</p>';
+    const cols = rows.map((r) => {
+      const picto = rtl && (r.t || r.o)
+        ? '<span class="cc-picto">' + esc(r.t || r.o) + "</span>"
+        : "";
+      return '<div class="cc-letter-col">' +
+        '<div class="glyph"' + (rtl ? ' dir="rtl"' : "") + ">" + esc(r.l) + "</div>" +
+        '<div class="cc-letter-name">' + esc(r.n) + "</div>" +
+        picto +
+        '<div class="cc-letter-val">' + r.v + "</div>" +
+        "</div>";
+    }).join("");
+    const fit = rows.length <= 7 ? " cc-strip-fit" : "";
+    return dir + '<div class="cc-strip' + fit + '" dir="' + (rtl ? "rtl" : "ltr") + '"><div class="cc-strip-row">' + cols + "</div></div>";
   }
 
   function sumLine(rows, total) {
     if (!rows.length) return "";
-    return '<p class="cc-sum">' + rows.map((r) => r.v).join(" + ") + " = <b>" + total + "</b></p>";
+    return '<p class="cc-sum">' + rows.map((r) => r.v).join(" + ") + " = <b>" + total + "</b></p>" +
+      '<div class="cc-theme"><b>Symbolic theme</b><p>' + esc(symbolicThemeNote(total)) + "</p></div>";
   }
 
   function numberChips(values) {
@@ -404,8 +482,10 @@
   function scholarNotes(lex) {
     const raw = cleanScholar(lex.def || "");
     const lsj = lex.lsj ? cleanScholar(lex.lsj) : "";
-    if (!raw && !lsj) return "";
+    const senses = sensesOf(lex);
+    if (!raw && !lsj && !senses.length) return "";
     return '<details class="cc-notes"><summary>Scholar notes</summary>' +
+      (senses.length ? "<p>Short glosses: " + esc(senses.join(", ")) + "</p>" : "") +
       (raw ? "<p>" + esc(raw) + "</p>" : "") +
       (lsj ? "<p>" + esc(lsj) + "</p>" : "") +
       "</details>";
@@ -474,7 +554,7 @@
     }
     return "<h3" + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lex.l || lemma) + "</h3>" +
       '<p class="cc-xlit">' + esc(xlitOf(lex, sample)) + "</p>" +
-      "<p>" + esc(oneLineMeaning(lex)) + "</p>" +
+      "<p>" + esc(firstSentence(explainOf(strong, lex))) + "</p>" +
       mini +
       '<button type="button" class="btn btn-gold" data-explore="' + esc(strong) + '">Explore full word</button>';
   }
@@ -723,11 +803,11 @@
     if (lang === "heb") {
       const br = hebrewBreakdown(letterSource);
       const values = br.rows.map((r) => r.v).concat([br.total]);
-      lettersHtml = letterTiles(br.rows) + sumLine(br.rows, br.total) + numberChips(values);
+      lettersHtml = letterStrip(br.rows, "heb") + sumLine(br.rows, br.total) + numberChips(values);
     } else {
       const br = greekLetters(letterSource);
       const values = br.rows.map((r) => r.v).concat([br.total]);
-      lettersHtml = letterTiles(br.rows) + sumLine(br.rows, br.total) + numberChips(values);
+      lettersHtml = letterStrip(br.rows, "grc") + sumLine(br.rows, br.total) + numberChips(values);
     }
 
     let ms = '<p class="cc-quiet">No manuscript note is stored for this word.</p>';
@@ -758,7 +838,8 @@
       "</article>" +
       tabsHtml("word", state.tab) +
       '<div class="cc-panel cc-tabpanel" data-panel="meaning"' + (state.tab === "meaning" ? "" : " hidden") + ">" +
-        "<ul class=\"cc-senses\">" + sensesOf(lex).map((s) => "<li>" + esc(s) + "</li>").join("") + "</ul>" +
+        '<p class="cc-explain">' + esc(explainOf(strong, lex)) + "</p>" +
+        '<div class="cc-sense-tags">' + sensesOf(lex).map((s) => "<span>" + esc(s) + "</span>").join("") + "</div>" +
         "<p>" + esc(usageLine(lex, occ)) + "</p>" +
         (grammar ? "<p>" + esc(grammar) + "</p>" : "") +
         bridgeCards(lex, lang) +
@@ -830,7 +911,7 @@
       list.map((s) => {
         const lex = lexOf(s);
         return '<button type="button" class="cc-hit" data-strong="' + esc(s) + '"><b>' +
-          esc(s) + "</b> " + esc(lex.l || "") + " · " + esc(oneLineMeaning(lex)) + "</button>";
+          esc(s) + "</b> " + esc(lex.l || "") + " · " + esc(firstSentence(explainOf(s, lex))) + "</button>";
       }).join("") + "</div>"
     );
     bindJumps();
@@ -1041,13 +1122,15 @@
   async function boot() {
     try {
       ensurePeekDom();
-      const [books, lexicon, letters, numbers, orig, english] = await Promise.all([
+      const [books, lexicon, letters, numbers, orig, english, explainers, themes] = await Promise.all([
         loadJSON("/books.json"),
         loadJSON("/lexicon.json"),
         loadJSON("/letters.json"),
         loadJSON("/numbers.json"),
         loadJSON("/orig.json"),
         loadJSON("/english.json"),
+        loadJSON("/word_explainers.json"),
+        loadJSON("/number_themes.json"),
       ]);
       state.books = books.books;
       state.refs = books.refs;
@@ -1058,6 +1141,8 @@
       state.numbers = numbers;
       state.orig = orig;
       state.english = english.index || {};
+      state.explainers = explainers.entries || {};
+      state.themes = themes.items || {};
       state.ready = true;
       fillLetters();
       fillNumbers();
@@ -1068,6 +1153,10 @@
       else {
         const params = new URLSearchParams(location.search);
         if (params.get("q")) runSearch(params.get("q"));
+        else {
+          state.skipScroll = true;
+          runSearch("John 1:1");
+        }
       }
     } catch (err) {
       console.error(err);

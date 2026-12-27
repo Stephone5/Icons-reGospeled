@@ -1432,6 +1432,11 @@ def main() -> None:
     log(f"H7225 tokens {occ_tokens.get('H7225')} verses {len(h7225 or [])}")
     if "Jhn.1.1" not in bsb or "Gen.1.1" not in bsb:
         raise SystemExit("Missing key verses")
+    log("word explainers")
+    import subprocess
+    import sys
+
+    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "build-explainers.py")])
     log("build complete")
 
 
