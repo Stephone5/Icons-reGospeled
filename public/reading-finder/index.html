@@ -6,6 +6,9 @@
 <title>Icons reGospeled Book Finder</title>
 <meta name="description" content="Answer three questions and find the two books most likely to meet you where you are.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>html{margin:0;background:#ECEEF2;} body{margin:0;padding:0;background:transparent;}</style>
 </head>
 <body>
@@ -127,7 +130,7 @@
   .book .a{color:var(--muted);font-size:12.5px;margin:0 0 10px;}
   .book .d{font-size:12.5px;color:var(--ink);margin:0 0 14px;flex:1;}
   .book .tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink);border:1px solid var(--line-2);border-radius:100px;padding:3px 9px;margin:0 0 13px;align-self:flex-start;}
-  .book .co{text-decoration:none;font-size:13px;font-weight:600;color:var(--ink);align-self:flex-start;border-bottom:1px solid var(--gold-fill);padding-bottom:2px;}
+  .book .co{text-decoration:none;font-size:clamp(0.72rem,2.7vw,0.8125rem);font-weight:600;color:var(--ink);align-self:flex-start;border-bottom:1px solid var(--gold-fill);padding-bottom:2px;white-space:nowrap;}
   .book .co:hover{color:var(--gold-ink);}
 
   .foot{text-align:center;margin:56px auto 0;color:var(--muted);font-size:12.5px;max-width:62ch;}
@@ -188,6 +191,10 @@
 </style>
 <!-- shared brand layer: tokens + ambient clouds, kept in sync with the main site -->
 <link rel="stylesheet" href="../assets/brand.css">
+<style>
+  /* brand.css sets h1.stitle margin to 0 after the finder rules, which left-aligns the 18ch heading. */
+  .rf .hero h1.stitle{margin-inline:auto;text-align:center;}
+</style>
 
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
