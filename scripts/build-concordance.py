@@ -337,7 +337,7 @@ def relation_rank(dstrong_field: str) -> int:
 def clean_xlit(text: str) -> str:
     s = (text or "").replace(".", "").replace("'", "").replace("/", "")
     s = re.sub(r"\s+", "", s)
-    return s
+    return s.lower()
 
 
 def clip_sense(text: str) -> str:
@@ -971,6 +971,7 @@ def enrich_lexicon_entry(rec: dict) -> dict:
     if not senses:
         senses = unique_senses([strip_html(gloss) or "See scholar notes"], 1)
     rec["senses"] = senses
+    rec["x"] = (rec.get("x") or "").lower()
     rec["xp"] = clean_xlit(rec.get("x") or "")
     rec["pos"] = plain_pos(rec.get("m") or "")
     rec.pop("xg", None)
@@ -1154,7 +1155,7 @@ def main() -> None:
             morph_table = morph_h if w["lang"] == "heb" else morph_g
             item = [
                 w["w"],
-                w["x"],
+                clean_xlit(w["x"]),
                 strong,
                 w["m"],
                 w["g"],
