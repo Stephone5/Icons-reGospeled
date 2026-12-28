@@ -1,302 +1,43 @@
 (function () {
   const DATA = "/concordance-data";
-  const PAGE = 40;
-  const NUMBERS = [3, 4, 7, 8, 12, 40, 70];
-  const TRANS = [
-    ["BSB", "bsb"],
-    ["WEB", "web"],
-    ["KJV", "kjv"],
-    ["ASV", "asv"],
-    ["YLT", "ylt"],
-  ];
-  const state = {
-    books: null,
-    refs: [],
-    lexicon: {},
-    letters: [],
-    letterMap: {},
-    numbers: null,
-    orig: { forms: {}, lemmas: {} },
-    english: {},
-    explainers: {},
-    themes: {},
-    cache: {},
-    ready: false,
-    trail: [],
-    tab: "meaning",
-    fromRef: "",
-    peek: null,
-    skipScroll: false,
-    chapters: {},
-    verseNums: {},
-    browse: { view: "books", testament: "OT", book: "", chapter: 0, verse: 0 },
-    xlitIndex: {},
-    xlitKeys: [],
-    englishKeys: [],
-    renderSeq: 0,
-    applyingHash: false,
+  const CACHE = "v6-20261228d";
+  const STOP = {
+    the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
+    at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
+    they: 1, i: 1, you: 1, we: 1, is: 1, was: 1, be: 1, my: 1, me: 1, or: 1,
   };
-
-  const $ = (id) => document.getElementById(id);
-  const statusEl = $("cc-status");
-  const out = $("cc-out");
-  const results = $("cc-results");
-  const trailEl = $("cc-trail");
-  const browseSec = $("cc-browse-sec");
-  const browseBody = $("cc-browse-body");
-  const browseHead = $("cc-browse-head");
-  const testamentEl = $("cc-testament");
-
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    }[c]));
-  }
-
-  function fold(text) {
-    return String(text || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/ς/g, "σ")
-      .toLowerCase();
-  }
-
-  function cleanEnglish(text) {
-    let s = String(text || "");
-    s = s.replace(/\\\+?w\s+([^|\\]+)\|[^\\]*\\\+?w\*/g, "$1");
-    s = s.replace(/\\[a-z+]+\*?/gi, " ");
-    s = s.replace(/\u2014|\u2013/g, ", ");
-    s = s.replace(/\s+/g, " ").trim();
-    return s;
-  }
-
-  function cleanScholar(text) {
-    let s = String(text || "");
-    s = s.replace(/<br\s*\/?>/gi, " ");
-    s = s.replace(/<\/?(?:b|i|em|strong|ref|re|a|span)(?:\s[^>]*)?>/gi, " ");
-    s = s.replace(/<[^>]+>/g, " ");
-    s = s.replace(/\u2014|\u2013/g, ", ");
-    s = s.replace(/_{2,}(\d+)\.?/g, " $1. ");
-    s = s.replace(/_{2,}/g, " ");
-    s = s.replace(/\s+/g, " ").trim();
-    return s;
-  }
-
-  function cleanXlit(text) {
-    return String(text || "").replace(/[.'/]/g, "").replace(/\s+/g, "").toLowerCase();
-  }
-
-  function searchKey(text) {
-    return fold(text).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
-  }
-
-  function countLabel(n, one, many) {
-    const num = Number(n) || 0;
-    return num + " " + (num === 1 ? one : many);
-  }
-
-  function isPhone() {
-    return window.matchMedia("(max-width:39.99rem)").matches;
-  }
-
-  function setDeepView(on) {
-    document.body.classList.toggle("cc-deep", !!on);
-  }
-
-  function closeNav() {
-    const btn = document.querySelector(".cc-toggle");
-    document.body.classList.remove("cc-nav-open");
-    if (btn) {
-      btn.setAttribute("aria-expanded", "false");
-      btn.setAttribute("aria-label", "Menu");
-    }
-  }
-
-  function setHash(value) {
-    const next = String(value || "").replace(/^#/, "");
-    const cur = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    if (cur === next) return;
-    state.applyingHash = true;
-    location.hash = next;
-    setTimeout(() => { state.applyingHash = false; }, 0);
-  }
-
-  function isTouchUi() {
-    return window.matchMedia("(hover: none), (pointer: coarse)").matches || window.innerWidth < 768;
-  }
-
-  function lexOf(strong) {
-    return state.lexicon[strong] || {};
-  }
-
-  function sensesOf(lex) {
-    if (lex.senses && lex.senses.length) return lex.senses.slice(0, 3);
-    const g = cleanScholar(lex.g || "");
-    return g ? [g] : ["Meaning not listed"];
-  }
-
-  function oneLineMeaning(lex) {
-    return sensesOf(lex).join(", ");
-  }
-
-  function explainOf(strong, lex) {
-    const text = state.explainers[strong];
-    if (text) return text;
-    return oneLineMeaning(lex || lexOf(strong));
-  }
-
-  function firstSentence(text) {
-    const parts = String(text || "").split(/(?<=[.!?])\s+/);
-    return parts[0] || text || "";
-  }
-
-  function symbolicThemeNote(total) {
-    const n = Number(total);
-    const themes = state.themes || {};
-    if (n === 373) {
-      return "373 carries the mirrored digits 3, 7, and 3. In biblical number symbolism, 3 points to divine fullness (the Trinity) and 7 points to completion, framing wholeness on both sides.";
-    }
-    if (themes[String(n)]) return themes[String(n)];
-    const core = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 40, 70];
-    const clean = [];
-    core.forEach((c) => {
-      if (n > c && n % c === 0) {
-        const k = n / c;
-        if ((k >= 2 && k <= 12) || core.indexOf(k) !== -1 || k === 111) clean.push([c, k]);
-      }
-    });
-    if (clean.length) {
-      clean.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-      const coreN = clean[0][0];
-      const k = clean[0][1];
-      const theme = themes[String(coreN)] || "";
-      const tail = theme.split("points to ").pop().replace(/\.$/, "");
-      return n + " is " + k + " times " + coreN + ". " + coreN + " points to " + tail + ".";
-    }
-    const digits = String(n);
-    const coreDigits = "12345678";
-    const mirrored = n >= 10 && digits === digits.split("").reverse().join("") &&
-      digits.split("").every((ch) => coreDigits.indexOf(ch) !== -1);
-    if (mirrored) {
-      const uniq = [];
-      digits.split("").forEach((ch) => { if (uniq.indexOf(ch) === -1) uniq.push(ch); });
-      const bits = uniq.map((ch) => {
-        const theme = themes[ch] || "";
-        return theme ? theme.charAt(0).toLowerCase() + theme.slice(1).replace(/\.$/, "") : "";
-      }).filter(Boolean);
-      if (bits.length) {
-        return n + " carries the mirrored digits " + digits.split("").join(", ") +
-          ". In biblical number symbolism, " + bits.join("; ") + ".";
-      }
-    }
-    if (n >= 100 && digits.split("").every((ch) => ch === digits.charAt(0)) && coreDigits.indexOf(digits.charAt(0)) !== -1) {
-      const theme = themes[digits.charAt(0)];
-      if (theme) return n + " repeats the digit " + digits.charAt(0) + ". " + theme;
-    }
-    return "No traditional biblical number theme is tied to " + n + ".";
-  }
-
-  function xlitOf(lex, sample) {
-    return cleanXlit(lex.xp || lex.x || (sample && sample[1]) || "");
-  }
-
-  function usageLine(lex, occ) {
-    const n = (occ && occ.n) || lex.n || 0;
-    const vc = (occ && occ.vc) || lex.vc || 0;
-    return "Used " + countLabel(n, "time", "times") + " in " + countLabel(vc, "verse", "verses");
-  }
-
-  function parseMorphMap(chunk) {
-    const map = {};
-    String(chunk || "").split(";").forEach((part) => {
-      const i = part.indexOf("=");
-      if (i === -1) return;
-      map[part.slice(0, i).trim()] = part.slice(i + 1).trim();
-    });
-    return map;
-  }
-
-  function plainMorphChunk(chunk, gloss) {
-    const raw = String(chunk || "").trim();
-    if (!raw) return "";
-    if (raw.indexOf("=") === -1) return raw;
-    const m = parseMorphMap(raw);
-    const fn = m.Function || "";
-    const num = (m.Number || "").toLowerCase();
-    const gen = (m.Gender || "").toLowerCase();
-    const cse = m.Case || "";
-    const tense = m.Tense || "";
-    const mood = m.Mood || "";
-    const stem = m.Stem || "";
-    const form = m.Form || "";
-    const bits = [];
-    if (fn === "Noun") {
-      if (num) bits.push(num);
-      if (gen) bits.push(gen);
-      bits.push("noun");
-      let line = bits.join(" ").replace(/^\w/, (c) => c.toUpperCase());
-      if (cse === "Genitive") line += ", possessive" + (gloss ? " ('of " + gloss.replace(/[.,]$/, "") + "')" : "");
-      else if (cse === "Dative") line += ", used as the indirect object";
-      else if (cse === "Accusative") line += ", used as the object";
-      else if (cse === "Nominative") line += ", used as the subject";
-      else if (cse === "Vocative") line += ", used in direct address";
-      if (m.State === "Construct") line += ", joined to the next word";
-      return line;
-    }
-    if (fn === "Verb") {
-      if (tense === "Present" || (form && form.indexOf("Imperfect") !== -1 && tense !== "Imperfect")) {
-        return "Verb, ongoing action happening now";
-      }
-      if (tense === "Imperfect") return "Verb, ongoing action in the past";
-      if (tense === "Aorist" || (form && form.indexOf("Perfect") !== -1 && !tense)) {
-        return "Verb, a completed action";
-      }
-      if (tense === "Future") return "Verb, action still to come";
-      if (tense === "Perfect" || tense === "Pluperfect") return "Verb, completed action with a lasting result";
-      if (mood === "Imperative") return "Verb, a command";
-      if (mood === "Infinitive") return "Verb, infinitive form";
-      if (mood === "Participle") return "Verb, describing action";
-      if (mood === "Subjunctive") return "Verb, possible or intended action";
-      if (stem) return "Verb, " + stem.replace(/ \(.*$/, "").toLowerCase() + " stem";
-      return "Verb";
-    }
-    if (fn === "Preposition") return "Preposition";
-    if (fn === "Conjunction") return "Connecting word";
-    if (fn === "Definite article" || (m.Form && m.Form.indexOf("Definite article") !== -1)) return "The word for 'the'";
-    if (fn === "Adjective") {
-      return ((num ? num + " " : "") + (gen ? gen + " " : "") + "adjective").replace(/^\w/, (c) => c.toUpperCase());
-    }
-    if (fn === "Personal pronoun" || fn === "Pronoun") return "Pronoun";
-    if (fn) return fn;
-    return raw.replace(/Function=/g, "").replace(/; /g, ", ");
-  }
-
-  function plainMorph(raw, gloss) {
-    return String(raw || "")
-      .split(" / ")
-      .map((part) => plainMorphChunk(part, gloss))
-      .filter(Boolean)
-      .join(". ");
-  }
-
-  function sameForm(a, b) {
-    return fold(a).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "") ===
-      fold(b).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
-  }
-
-  async function loadJSON(path) {
-    if (state.cache[path]) return state.cache[path];
-    const res = await fetch(DATA + path);
-    if (!res.ok) throw new Error("Could not load " + path);
-    const data = await res.json();
-    state.cache[path] = data;
-    return data;
-  }
-
-  function bookMeta(id) {
-    return (state.books || []).find((b) => b.id === id);
-  }
-
+  const SYN = {
+    yahweh: "lord", yhwh: "lord", jehovah: "lord", lack: "want", heaven: "heavens",
+    created: "created", create: "created",
+  };
+  const PICTO = {
+    Aleph: "first", Alef: "first", Bet: "house", Gimel: "camel", Dalet: "door",
+    He: "breath", Vav: "nail", Zayin: "weapon", Het: "fence", Tet: "basket",
+    Yod: "hand", Kaf: "palm", Lamed: "staff", Mem: "water", Nun: "seed",
+    Samekh: "support", Ayin: "eye", Pe: "mouth", Tsadi: "hook", Qof: "circle",
+    Resh: "head", Shin: "fire", Tav: "sign",
+  };
+  const LETTER_NAME = { Aleph: "Alef" };
+  const FEATURED = {
+    H7225: {
+      headline: "The beginning, the firstfruit",
+      note: "Built from the root rosh (head or first), bereshit marks the starting point of creation and the first place of honor.",
+    },
+  };
+  const SECTIONS = {
+    OT: [
+      { id: "law", title: "Law", range: "Genesis to Deuteronomy", books: ["Gen", "Exo", "Lev", "Num", "Deu"] },
+      { id: "history", title: "History", range: "Joshua to Esther", books: ["Jos", "Jdg", "Rut", "1Sa", "2Sa", "1Ki", "2Ki", "1Ch", "2Ch", "Ezr", "Neh", "Est"] },
+      { id: "poetry", title: "Poetry & Wisdom", range: "Job to Song of Songs", books: ["Job", "Psa", "Pro", "Ecc", "Sng"] },
+      { id: "prophets", title: "Prophets", range: "Isaiah to Malachi", books: ["Isa", "Jer", "Lam", "Ezk", "Dan", "Hos", "Jol", "Amo", "Oba", "Jon", "Mic", "Nam", "Hab", "Zep", "Hag", "Zec", "Mal"] },
+    ],
+    NT: [
+      { id: "gospels", title: "Gospels", range: "Matthew to John", books: ["Mat", "Mrk", "Luk", "Jhn"] },
+      { id: "nt-history", title: "History", range: "Acts", books: ["Act"] },
+      { id: "letters", title: "Epistles/Letters", range: "Romans to Jude", books: ["Rom", "1Co", "2Co", "Gal", "Eph", "Php", "Col", "1Th", "2Th", "1Ti", "2Ti", "Tit", "Phm", "Heb", "Jas", "1Pe", "2Pe", "1Jn", "2Jn", "3Jn", "Jud"] },
+      { id: "prophecy", title: "Prophecy", range: "Revelation", books: ["Rev"] },
+    ],
+  };
   const BOOK_ABBR = {
     Gen: "Gen", Exo: "Exod", Lev: "Lev", Num: "Num", Deu: "Deut",
     Jos: "Josh", Jdg: "Judg", Rut: "Ruth", "1Sa": "1 Sam", "2Sa": "2 Sam",
@@ -314,19 +55,125 @@
     "1Jn": "1 John", "2Jn": "2 John", "3Jn": "3 John", Jud: "Jude",
     Rev: "Rev",
   };
+  const THEME_WORD = {
+    1: "Unity", 2: "Witness", 3: "Divine fullness", 4: "Earth", 5: "Grace",
+    6: "Humanity", 7: "Completeness", 8: "New beginning", 10: "Order",
+    12: "God's people", 40: "Testing", 70: "Nations",
+  };
+
+  const state = {
+    books: [],
+    refs: [],
+    lexicon: {},
+    letters: [],
+    letterMap: {},
+    numbers: { items: {} },
+    orig: { forms: {}, lemmas: {} },
+    english: {},
+    explainers: {},
+    themes: {},
+    cache: {},
+    booksReady: false,
+    searchReady: false,
+    chapters: {},
+    verseNums: {},
+    testament: "OT",
+    openSection: "",
+    view: "home",
+    fromRef: "",
+    wordIndex: -1,
+    sheetOpen: false,
+    contextOn: false,
+    versePack: null,
+    xlitIndex: {},
+    xlitKeys: [],
+    englishKeys: [],
+    applyingHash: false,
+    pendingSearch: "",
+    backView: "home",
+    scholarOpen: false,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  function fold(text) {
+    return String(text || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ς/g, "σ")
+      .toLowerCase();
+  }
+
+  function cleanEnglish(text) {
+    let s = String(text || "");
+    s = s.replace(/\\\+?w\s+([^|\\]+)\|[^\\]*\\\+?w*/g, "$1");
+    s = s.replace(/\\[a-z+]+\*?/gi, " ");
+    s = s.replace(/\u2014|\u2013/g, ", ");
+    s = s.replace(/\s+/g, " ").trim();
+    return s;
+  }
+
+  function cleanScholar(text) {
+    let s = String(text || "");
+    s = s.replace(/<br\s*\/?>/gi, " ");
+    s = s.replace(/<\/?(?:b|i|em|strong|ref|re|a|span)(?:\s[^>]*)?>/gi, " ");
+    s = s.replace(/<[^>]+>/g, " ");
+    s = s.replace(/\u2014|\u2013/g, ", ");
+    s = s.replace(/\s+/g, " ").trim();
+    return s;
+  }
+
+  function searchKey(text) {
+    return fold(text).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
+  }
+
+  function setStatus(msg, busy) {
+    const el = $("cc-status");
+    if (!el) return;
+    const text = String(msg || "").trim();
+    el.textContent = text;
+    el.hidden = !text;
+    el.classList.toggle("is-busy", !!busy && !!text);
+  }
+
+  function setHash(value) {
+    const next = String(value || "").replace(/^#/, "");
+    const cur = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (cur === next) return;
+    state.applyingHash = true;
+    if (next) location.hash = next;
+    else history.replaceState(null, "", location.pathname + location.search);
+    setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
+  async function loadJSON(path) {
+    if (state.cache[path]) return state.cache[path];
+    const res = await fetch(DATA + path + (path.indexOf("?") === -1 ? "?v=" + CACHE : ""));
+    if (!res.ok) throw new Error("Could not load " + path);
+    const data = await res.json();
+    state.cache[path] = data;
+    return data;
+  }
+
+  function bookMeta(id) {
+    return (state.books || []).find((b) => b.id === id);
+  }
 
   function bookDisplayName(id) {
     if (id === "Psa") return "Psalms";
+    if (id === "Sng") return "Song of Songs";
     const meta = bookMeta(id);
     return meta ? meta.name : id;
   }
 
   function bookAbbr(id) {
     return BOOK_ABBR[id] || bookDisplayName(id);
-  }
-
-  function bookCrumbLabel(id) {
-    return isPhone() ? bookAbbr(id) : bookDisplayName(id);
   }
 
   function findBook(raw) {
@@ -336,9 +183,11 @@
     return (state.books || []).find((b) => {
       const abbr = String(BOOK_ABBR[b.id] || "").toLowerCase();
       const aliases = b.aliases || [];
+      const display = bookDisplayName(b.id).toLowerCase();
       return b.id.toLowerCase() === key ||
         b.id.toLowerCase() === compact ||
         String(b.name || "").toLowerCase() === key ||
+        display === key ||
         aliases.includes(key) ||
         aliases.includes(compact) ||
         abbr === key ||
@@ -351,97 +200,18 @@
     return bookDisplayName(b) + " " + c + ":" + v;
   }
 
-  function isSingleChapter(book) {
-    return ((state.chapters[book] || []).length === 1);
+  function headerRef(ref) {
+    const [b, c, v] = String(ref).split(".");
+    return (bookDisplayName(b) + " " + c + ":" + v).toUpperCase();
   }
 
-  function setBrowseFromRef(ref) {
-    const parts = String(ref || "").split(".");
-    const book = parts[0];
-    const chapter = Number(parts[1]) || 0;
-    const verse = Number(parts[2]) || 0;
-    if (!bookMeta(book)) return;
-    state.browse.book = book;
-    state.browse.chapter = chapter;
-    state.browse.verse = verse;
-    const meta = bookMeta(book);
-    if (meta && meta.t) state.browse.testament = meta.t;
-  }
-
-  function verseArrow(dir, targetRef) {
-    const prev = dir < 0;
-    const label = prev ? "Previous verse" : "Next verse";
-    const title = targetRef ? prettyRef(targetRef) : label;
-    const path = prev ? "M7.6 2.2 L3.4 6 L7.6 9.8" : "M4.4 2.2 L8.6 6 L4.4 9.8";
-    return '<button type="button" class="cc-verse-arrow" aria-label="' + label + '" title="' + esc(title) + '"' +
-      (targetRef ? ' data-verse="' + esc(targetRef) + '" data-verse-step="' + dir + '"' : " disabled") + ">" +
-      '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="' + path +
-      '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-      "</button>";
-  }
-
-  function stepOpenVerse(dir) {
-    if (!state.fromRef || results.hidden) return false;
-    if (!out.querySelector(".cc-verse-head")) return false;
-    const next = neighborVerse(state.fromRef, dir);
-    if (!next) return false;
-    setHash("v=" + encodeURIComponent(next));
-    state.tab = "translations";
-    renderVerse(next);
-    return true;
-  }
-
-  function neighborVerse(ref, dir) {
-    const parts = String(ref || "").split(".");
-    const book = parts[0];
-    const chapter = Number(parts[1]);
-    const verse = Number(parts[2]);
-    const books = state.books || [];
-    const bookIndex = books.findIndex((b) => b.id === book);
-    if (bookIndex === -1) return "";
-    const verses = state.verseNums[book + "." + chapter] || [];
-    const verseIndex = verses.indexOf(verse);
-    if (dir > 0) {
-      if (verseIndex !== -1 && verseIndex < verses.length - 1) {
-        return book + "." + chapter + "." + verses[verseIndex + 1];
-      }
-      const chapters = state.chapters[book] || [];
-      const chapterIndex = chapters.indexOf(chapter);
-      if (chapterIndex !== -1 && chapterIndex < chapters.length - 1) {
-        const nextChapter = chapters[chapterIndex + 1];
-        const nextVerses = state.verseNums[book + "." + nextChapter] || [];
-        if (nextVerses.length) return book + "." + nextChapter + "." + nextVerses[0];
-      }
-      if (bookIndex < books.length - 1) {
-        const nextBook = books[bookIndex + 1].id;
-        const nextChapters = state.chapters[nextBook] || [];
-        if (!nextChapters.length) return "";
-        const nextVerses = state.verseNums[nextBook + "." + nextChapters[0]] || [];
-        if (nextVerses.length) return nextBook + "." + nextChapters[0] + "." + nextVerses[0];
-      }
-      return "";
-    }
-    if (verseIndex > 0) return book + "." + chapter + "." + verses[verseIndex - 1];
-    const chapters = state.chapters[book] || [];
-    const chapterIndex = chapters.indexOf(chapter);
-    if (chapterIndex > 0) {
-      const prevChapter = chapters[chapterIndex - 1];
-      const prevVerses = state.verseNums[book + "." + prevChapter] || [];
-      if (prevVerses.length) return book + "." + prevChapter + "." + prevVerses[prevVerses.length - 1];
-    }
-    if (bookIndex > 0) {
-      const prevBook = books[bookIndex - 1].id;
-      const prevChapters = state.chapters[prevBook] || [];
-      if (!prevChapters.length) return "";
-      const lastChapter = prevChapters[prevChapters.length - 1];
-      const prevVerses = state.verseNums[prevBook + "." + lastChapter] || [];
-      if (prevVerses.length) return prevBook + "." + lastChapter + "." + prevVerses[prevVerses.length - 1];
-    }
-    return "";
+  function shortRef(ref) {
+    const [b, c, v] = String(ref).split(".");
+    return bookAbbr(b) + " " + c + ":" + v;
   }
 
   function parseQueryRef(q) {
-    const m = String(q).trim().match(/^([1-3]?\s*[A-Za-z]+)\.?\s+(\d+)(?::|\.)(\d+)$/);
+    const m = String(q).trim().match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)[:.](\d+)$/);
     if (!m) return null;
     const book = findBook(m[1]);
     if (!book) return null;
@@ -449,7 +219,7 @@
   }
 
   function parseQueryChapter(q) {
-    const m = String(q).trim().match(/^([1-3]?\s*[A-Za-z]+)\.?\s+(\d+)$/);
+    const m = String(q).trim().match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)$/);
     if (!m) return null;
     const book = findBook(m[1]);
     if (!book) return null;
@@ -465,16 +235,86 @@
     return m[1].toUpperCase() + String(Number(m[2]));
   }
 
+  function lexOf(strong) {
+    return state.lexicon[strong] || {};
+  }
+
+  function xlitOf(lex, sample) {
+    return String((sample && sample[1]) || lex.x || lex.xp || "").replace(/'/g, "");
+  }
+
+  function phoneticSyllable(raw, stressed) {
+    let t = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (!t) return "";
+    const endsE = /e$/.test(t);
+    const shortE = t.length <= 2 && /e$/.test(t) && !/^re$/.test(t) && !/^she$/.test(t);
+    t = t.replace(/a/g, "ah").replace(/i/g, "\u0001").replace(/o/g, "oh").replace(/u/g, "oo");
+    if (endsE) t = t.replace(/e/g, shortE ? "eh" : "ay");
+    else t = t.replace(/e/g, "eh");
+    t = t.replace(/\u0001/g, "ee");
+    return stressed ? t.toUpperCase() : t;
+  }
+
+  function plainHebrew(text) {
+    return String(text || "").replace(/[\u0591-\u05AF\u05BD\u05BF]/g, "");
+  }
+
+  function speakable(raw) {
+    const cleaned = fold(raw).replace(/[.'’ʾʿ]/g, " ").replace(/ch/g, "kh").trim();
+    if (!cleaned) return "";
+    let parts = cleaned.split(/[\s.\-]+/).filter(Boolean);
+    if (!parts.length) return cleaned;
+    if (parts.length === 1) {
+      const word = parts[0];
+      parts = word.match(/[^aeiou]*[aeiou]+(?:[^aeiou](?![aeiou]))?/g) || [word];
+    }
+    return parts.map((p, i) => phoneticSyllable(p, i === parts.length - 1)).join("-");
+  }
+
+  function sensesOf(lex) {
+    if (lex.senses && lex.senses.length) return lex.senses.slice(0, 3);
+    const g = cleanScholar(lex.g || "");
+    return g ? [g] : ["Meaning not listed"];
+  }
+
+  function headlineOf(strong, lex) {
+    if (FEATURED[strong]) return FEATURED[strong].headline;
+    const senses = sensesOf(lex).slice(0, 2).map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+    return senses.join(", ");
+  }
+
+  function noteOf(strong, lex) {
+    if (FEATURED[strong]) return FEATURED[strong].note;
+    const text = cleanScholar(state.explainers[strong] || "");
+    if (text) {
+      const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+      return parts.slice(0, 2).join(" ");
+    }
+    return sensesOf(lex).join(", ");
+  }
+
+  function posLabel(lex, lang) {
+    const pos = String(lex.pos || "").toLowerCase();
+    if (pos.indexOf("noun") !== -1) return (lang === "heb" ? "Hebrew" : "Greek") + " noun";
+    if (pos.indexOf("verb") !== -1) return (lang === "heb" ? "Hebrew" : "Greek") + " verb";
+    if (pos.indexOf("adj") !== -1) return (lang === "heb" ? "Hebrew" : "Greek") + " adjective";
+    if (lex.pos) return (lang === "heb" ? "Hebrew " : "Greek ") + lex.pos.toLowerCase();
+    return lang === "heb" ? "Hebrew word" : "Greek word";
+  }
+
   function hebrewBreakdown(word) {
     const rows = [];
-    let total = 0;
     for (const ch of Array.from(word || "")) {
       const info = state.letterMap[ch];
       if (!info) continue;
-      rows.push(info);
-      total += info.v;
+      const name = LETTER_NAME[info.n] || String(info.n || "").replace(" sofit", "");
+      rows.push({
+        l: info.l,
+        n: name,
+        picto: PICTO[info.n] || PICTO[name] || String(info.t || info.o || "").split(",")[0].trim().split(" ")[0],
+      });
     }
-    return { rows, total };
+    return rows;
   }
 
   function greekLetters(word) {
@@ -484,44 +324,12 @@
       ν: "Nu", ξ: "Xi", ο: "Omicron", π: "Pi", ρ: "Rho", σ: "Sigma", ς: "Sigma",
       τ: "Tau", υ: "Upsilon", φ: "Phi", χ: "Chi", ψ: "Psi", ω: "Omega",
     };
-    const map = {
-      α: 1, β: 2, γ: 3, δ: 4, ε: 5, ϛ: 6, ζ: 7, η: 8, θ: 9, ι: 10,
-      κ: 20, λ: 30, μ: 40, ν: 50, ξ: 60, ο: 70, π: 80, ϟ: 90, ρ: 100,
-      σ: 200, ς: 200, τ: 300, υ: 400, φ: 500, χ: 600, ψ: 700, ω: 800, ϡ: 900,
-    };
     const rows = [];
-    let total = 0;
     for (const ch of fold(word)) {
-      if (!map[ch]) continue;
-      rows.push({ l: ch, n: names[ch] || ch, o: "Greek letter", v: map[ch] });
-      total += map[ch];
+      if (!names[ch]) continue;
+      rows.push({ l: ch, n: names[ch], picto: "" });
     }
-    return { rows, total };
-  }
-
-  async function bookShard(book) {
-    return loadJSON("/verses/" + book + ".json");
-  }
-
-  async function lxxShard(book) {
-    try { return await loadJSON("/lxx/" + book + ".json"); }
-    catch (err) { return null; }
-  }
-
-  async function xrefShard(book) {
-    return loadJSON("/xref/" + book + ".json");
-  }
-
-  async function occFor(strong) {
-    const shard = strong.charAt(0) + strong.charAt(1);
-    const data = await loadJSON("/occ/" + shard + ".json");
-    return (data.entries || {})[strong] || { n: 0, vc: 0, v: [] };
-  }
-
-  function setStatus(msg) {
-    const text = String(msg || "").trim();
-    statusEl.textContent = text;
-    statusEl.hidden = !text;
+    return rows;
   }
 
   function buildVerseIndex() {
@@ -545,1064 +353,562 @@
     state.verseNums = verseNums;
   }
 
-  function crumbHtml(items) {
-    return '<div class="cc-crumb">' + items.map((item, i) => {
-      const current = i === items.length - 1 ? ' aria-current="true"' : "";
-      const sep = i ? '<span class="cc-trail-sep" aria-hidden="true">&gt;</span>' : "";
-      return sep + '<button type="button" data-crumb="' + esc(item.kind) + '"' +
-        (item.id ? ' data-id="' + esc(item.id) + '"' : "") + current + ">" + esc(item.label) + "</button>";
-    }).join("") + "</div>";
-  }
-
-  function browseCrumbs() {
-    const items = [{ kind: "books", label: "Books" }];
-    const book = state.browse.book;
-    if (!book) return items;
-    items.push({ kind: "book", id: book, label: bookCrumbLabel(book) });
-    if (state.browse.view === "verses" || state.browse.verse) {
-      if (!isSingleChapter(book) && state.browse.chapter) {
-        items.push({ kind: "chapter", id: String(state.browse.chapter), label: "Ch. " + state.browse.chapter });
+  function neighborVerse(ref, dir) {
+    const parts = String(ref || "").split(".");
+    const book = parts[0];
+    const chapter = Number(parts[1]);
+    const verse = Number(parts[2]);
+    const books = state.books || [];
+    const bookIndex = books.findIndex((b) => b.id === book);
+    if (bookIndex === -1) return "";
+    const verses = state.verseNums[book + "." + chapter] || [];
+    const verseIndex = verses.indexOf(verse);
+    if (dir > 0) {
+      if (verseIndex !== -1 && verseIndex < verses.length - 1) {
+        return book + "." + chapter + "." + verses[verseIndex + 1];
       }
-    }
-    return items;
-  }
-
-  function resultCrumbs(wordLabel) {
-    const items = [{ kind: "books", label: "Books" }];
-    const ref = state.fromRef;
-    if (ref) {
-      const parts = String(ref).split(".");
-      const book = parts[0];
-      const chapter = parts[1];
-      const verse = parts[2];
-      items.push({ kind: "book", id: book, label: bookCrumbLabel(book) });
-      if (wordLabel) {
-        items.push({ kind: "verse", id: ref, label: chapter + ":" + verse });
-        items.push({ kind: "word", id: wordLabel, label: wordLabel });
-      } else {
-        if (!isSingleChapter(book)) {
-          items.push({ kind: "chapter", id: chapter, label: "Ch. " + chapter });
-        }
-        items.push({ kind: "verse", id: ref, label: "v. " + verse });
+      const chs = state.chapters[book] || [];
+      const ci = chs.indexOf(chapter);
+      if (ci !== -1 && ci < chs.length - 1) {
+        const nextVerses = state.verseNums[book + "." + chs[ci + 1]] || [];
+        if (nextVerses.length) return book + "." + chs[ci + 1] + "." + nextVerses[0];
       }
-    } else if (wordLabel) {
-      items.push({ kind: "word", id: wordLabel, label: wordLabel });
+      if (bookIndex < books.length - 1) {
+        const nextBook = books[bookIndex + 1].id;
+        const nextChapters = state.chapters[nextBook] || [];
+        if (!nextChapters.length) return "";
+        const nextVerses = state.verseNums[nextBook + "." + nextChapters[0]] || [];
+        if (nextVerses.length) return nextBook + "." + nextChapters[0] + "." + nextVerses[0];
+      }
+      return "";
     }
-    return items;
+    if (verseIndex > 0) return book + "." + chapter + "." + verses[verseIndex - 1];
+    const chs = state.chapters[book] || [];
+    const ci = chs.indexOf(chapter);
+    if (ci > 0) {
+      const prevVerses = state.verseNums[book + "." + chs[ci - 1]] || [];
+      if (prevVerses.length) return book + "." + chs[ci - 1] + "." + prevVerses[prevVerses.length - 1];
+    }
+    if (bookIndex > 0) {
+      const prevBook = books[bookIndex - 1].id;
+      const prevChapters = state.chapters[prevBook] || [];
+      if (!prevChapters.length) return "";
+      const lastChapter = prevChapters[prevChapters.length - 1];
+      const prevVerses = state.verseNums[prevBook + "." + lastChapter] || [];
+      if (prevVerses.length) return prevBook + "." + lastChapter + "." + prevVerses[prevVerses.length - 1];
+    }
+    return "";
   }
 
-  function bindCrumbs(root) {
-    (root || document).querySelectorAll("[data-crumb]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const kind = btn.getAttribute("data-crumb");
-        const id = btn.getAttribute("data-id") || "";
-        if (kind === "books") openBooksView();
-        else if (kind === "book") openBookView(id || state.browse.book);
-        else if (kind === "chapter") openChapterView(state.browse.book, Number(id || state.browse.chapter));
-        else if (kind === "verse") {
-          state.tab = "translations";
-          renderVerse(id || state.fromRef);
+  function englishTokens(text) {
+    const tokens = [];
+    const re = /[A-Za-z0-9']+|[^A-Za-z0-9'\s]+|\s+/g;
+    let m;
+    while ((m = re.exec(String(text || "")))) {
+      const raw = m[0];
+      const word = /[A-Za-z0-9']/.test(raw);
+      tokens.push({
+        raw: raw,
+        word: word,
+        space: /^\s+$/.test(raw),
+        key: word ? raw.toLowerCase().replace(/[^a-z0-9']/g, "") : "",
+      });
+    }
+    return tokens;
+  }
+
+  function glossKeys(gloss) {
+    return String(gloss || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[\[\]]/g, " ")
+      .toLowerCase()
+      .split(/[^a-z0-9']+/)
+      .filter(Boolean)
+      .map((k) => SYN[k] || k);
+  }
+
+  function keysMatch(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (SYN[a] === b || SYN[b] === a) return true;
+    if (a.replace(/s$/, "") === b.replace(/s$/, "") && a.length > 3) return true;
+    return false;
+  }
+
+  function alignVerse(english, origWords) {
+    const tokens = englishTokens(english);
+    const words = [];
+    tokens.forEach((tok, i) => {
+      if (tok.word) words.push({ i: i, key: tok.key, raw: tok.raw });
+    });
+    const assigned = words.map(() => -1);
+    const used = {};
+    (origWords || []).forEach((w, oi) => {
+      const keys = glossKeys(w[4]).filter((k) => k && k !== "obj");
+      const content = keys.filter((k) => !STOP[k]);
+      const look = content.length ? content : keys;
+      look.forEach((key) => {
+        for (let i = 0; i < words.length; i++) {
+          if (used[i]) continue;
+          if (keysMatch(words[i].key, key)) {
+            assigned[i] = oi;
+            used[i] = true;
+            break;
+          }
         }
       });
     });
-  }
-
-  function hideBrowse() {
-    if (browseSec) browseSec.hidden = true;
-  }
-
-  function showBrowseShell() {
-    if (browseSec) browseSec.hidden = false;
-    results.hidden = true;
-    trailEl.hidden = true;
-    trailEl.innerHTML = "";
-    out.innerHTML = "";
-  }
-
-  function openBooksView() {
-    state.browse.view = "books";
-    state.browse.book = "";
-    state.browse.chapter = 0;
-    state.browse.verse = 0;
-    state.fromRef = "";
-    state.trail = [];
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-    showBrowseShell();
-    setDeepView(false);
-    renderBrowse();
-  }
-
-  function openBookView(book) {
-    if (!bookMeta(book)) return;
-    setBrowseFromRef(book + ".1.1");
-    state.browse.verse = 0;
-    if (isSingleChapter(book)) {
-      state.browse.chapter = (state.chapters[book] || [1])[0];
-      state.browse.view = "verses";
-    } else {
-      state.browse.chapter = 0;
-      state.browse.view = "chapters";
+    for (let i = 0; i < assigned.length; i++) {
+      if (assigned[i] !== -1) continue;
+      let next = -1;
+      let prev = -1;
+      for (let j = i + 1; j < assigned.length; j++) {
+        if (assigned[j] !== -1) { next = assigned[j]; break; }
+      }
+      for (let j = i - 1; j >= 0; j--) {
+        if (assigned[j] !== -1) { prev = assigned[j]; break; }
+      }
+      assigned[i] = next !== -1 ? next : (prev !== -1 ? prev : 0);
     }
-    state.fromRef = "";
-    showBrowseShell();
-    setDeepView(true);
-    closeNav();
-    renderBrowse();
+    const tokenOrig = tokens.map(() => -1);
+    words.forEach((w, wi) => { tokenOrig[w.i] = assigned[wi]; });
+    return { tokens: tokens, words: words, assigned: assigned, tokenOrig: tokenOrig };
   }
 
-  function openChapterView(book, chapter) {
-    if (!bookMeta(book)) return;
-    setBrowseFromRef(book + "." + Number(chapter) + ".1");
-    state.browse.verse = 0;
-    state.browse.view = "verses";
-    state.fromRef = "";
-    showBrowseShell();
-    setDeepView(true);
-    closeNav();
-    renderBrowse();
+  function firstContentIndex(pack) {
+    const words = pack.align.words;
+    for (let i = 0; i < words.length; i++) {
+      if (!STOP[words[i].key] && words[i].key.length > 2) return i;
+    }
+    return 0;
   }
 
-  function renderBookButtons(testament) {
-    return (state.books || []).filter((b) => b.t === testament).map((b) => {
-      const name = bookDisplayName(b.id);
-      return '<button type="button" class="cc-book-btn" data-book="' + esc(b.id) +
-        '" aria-label="' + esc(name) + '" title="' + esc(name) + '">' +
-        esc(bookAbbr(b.id)) + "</button>";
+  function showHome() {
+    state.view = "home";
+    state.fromRef = "";
+    state.sheetOpen = false;
+    state.versePack = null;
+    document.body.classList.remove("cc-verse-mode", "cc-sub-mode");
+    $("cc-home").hidden = false;
+    $("cc-sub").hidden = true;
+    $("cc-verse").hidden = true;
+    $("cc-hdr-land").hidden = false;
+    $("cc-hdr-verse").hidden = true;
+    $("cc-wheel").hidden = true;
+    $("cc-foot").hidden = false;
+    renderIndex();
+  }
+
+  function showSub(title, html, backView) {
+    state.view = "sub";
+    state.backView = backView || "home";
+    document.body.classList.add("cc-sub-mode");
+    document.body.classList.remove("cc-verse-mode");
+    $("cc-home").hidden = true;
+    $("cc-sub").hidden = false;
+    $("cc-verse").hidden = true;
+    $("cc-hdr-land").hidden = false;
+    $("cc-hdr-verse").hidden = true;
+    $("cc-wheel").hidden = true;
+    $("cc-foot").hidden = false;
+    $("cc-sub-title").textContent = title;
+    $("cc-sub-body").innerHTML = html;
+  }
+
+  function renderIndex() {
+    const root = $("cc-index");
+    if (!root) return;
+    const sections = SECTIONS[state.testament] || [];
+    root.innerHTML = sections.map((sec) => {
+      const open = state.openSection === sec.id;
+      const books = open
+        ? '<div class="cc-book-list">' + sec.books.map((id) =>
+            '<button type="button" class="cc-book-row" data-book="' + esc(id) + '">' +
+              '<span class="cc-book-name">' + esc(bookDisplayName(id)) + "</span>" +
+              '<span class="cc-chev" aria-hidden="true">&rsaquo;</span>' +
+            "</button>"
+          ).join("") + "</div>"
+        : "";
+      return '<button type="button" class="cc-index-row" data-section="' + esc(sec.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+          '<span class="cc-ir-copy"><span class="cc-ir-title">' + esc(sec.title) + '</span><span class="cc-ir-range">' + esc(sec.range) + "</span></span>" +
+          '<span class="cc-ir-right"><span class="cc-ir-count">' + sec.books.length + " books</span><span class=\"cc-chev\" aria-hidden=\"true\">&rsaquo;</span></span>" +
+        "</button>" + books;
     }).join("");
-  }
-
-  function renderBrowse() {
-    if (!browseBody) return;
-    const view = state.browse.view;
-    const mobileTabs = window.matchMedia("(max-width:39.99rem)").matches;
-    if (view === "books") {
-      if (testamentEl) testamentEl.hidden = !mobileTabs;
-      if (browseHead) {
-        browseHead.hidden = true;
-        browseHead.innerHTML = "";
-      }
-      if (testamentEl) {
-        testamentEl.querySelectorAll("[data-testament]").forEach((btn) => {
-          btn.setAttribute("aria-selected", btn.getAttribute("data-testament") === state.browse.testament ? "true" : "false");
-        });
-      }
-      if (mobileTabs) {
-        browseBody.innerHTML = '<div class="cc-book-grid">' + renderBookButtons(state.browse.testament) + "</div>";
-      } else {
-        browseBody.innerHTML =
-          '<section class="cc-book-section"><h2>Old Testament (39)</h2><div class="cc-book-grid">' +
-          renderBookButtons("OT") + "</div></section>" +
-          '<section class="cc-book-section"><h2>New Testament (27)</h2><div class="cc-book-grid">' +
-          renderBookButtons("NT") + "</div></section>";
-      }
-    } else if (view === "chapters") {
-      if (testamentEl) testamentEl.hidden = true;
-      const book = state.browse.book;
-      const name = bookDisplayName(book);
-      if (browseHead) {
-        browseHead.hidden = false;
-        browseHead.innerHTML = crumbHtml(browseCrumbs()) +
-          '<h2 class="cc-browse-title">' + esc(name) + "</h2>" +
-          '<p class="cc-browse-sub">Choose a chapter</p>';
-      }
-      const chapters = state.chapters[book] || [];
-      browseBody.innerHTML = '<div class="cc-num-grid-browse">' + chapters.map((n) =>
-        '<button type="button" class="cc-num-btn" data-chapter="' + n + '">' + n + "</button>"
-      ).join("") + "</div>";
-    } else {
-      if (testamentEl) testamentEl.hidden = true;
-      const book = state.browse.book;
-      const chapter = state.browse.chapter;
-      const name = bookDisplayName(book);
-      if (browseHead) {
-        browseHead.hidden = false;
-        browseHead.innerHTML = crumbHtml(browseCrumbs()) +
-          '<h2 class="cc-browse-title">' + esc(name) + (isSingleChapter(book) ? "" : " " + chapter) + "</h2>" +
-          '<p class="cc-browse-sub">Choose a verse</p>';
-      }
-      const verses = state.verseNums[book + "." + chapter] || [];
-      browseBody.innerHTML = '<div class="cc-num-grid-browse">' + verses.map((n) =>
-        '<button type="button" class="cc-num-btn" data-verse-pick="' + n + '">' + n + "</button>"
-      ).join("") + "</div>";
-    }
-    bindCrumbs(browseHead);
-    const currentCrumb = browseHead && browseHead.querySelector("[aria-current='true']");
-    if (currentCrumb && currentCrumb.scrollIntoView) {
-      currentCrumb.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }
-    browseBody.querySelectorAll("[data-book]").forEach((btn) => {
-      btn.addEventListener("click", () => openBookView(btn.getAttribute("data-book")));
-    });
-    browseBody.querySelectorAll("[data-chapter]").forEach((btn) => {
-      btn.addEventListener("click", () => openChapterView(state.browse.book, Number(btn.getAttribute("data-chapter"))));
-    });
-    browseBody.querySelectorAll("[data-verse-pick]").forEach((btn) => {
+    root.querySelectorAll("[data-section]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const ref = state.browse.book + "." + state.browse.chapter + "." + Number(btn.getAttribute("data-verse-pick"));
-        setHash("v=" + encodeURIComponent(ref));
-        state.tab = "translations";
-        state.trail = [];
-        renderVerse(ref);
+        const id = btn.getAttribute("data-section");
+        state.openSection = state.openSection === id ? "" : id;
+        renderIndex();
       });
     });
+    root.querySelectorAll("[data-book]").forEach((btn) => {
+      btn.addEventListener("click", () => openBook(btn.getAttribute("data-book")));
+    });
   }
 
-  function trailLabelForWord(strong) {
-    const lex = lexOf(strong);
-    return xlitOf(lex) || lex.l || strong;
-  }
-
-  function pushTrail(step) {
-    const last = state.trail[state.trail.length - 1];
-    if (last && last.kind === step.kind && last.id === step.id) return;
-    state.trail.push(step);
-  }
-
-  function renderTrail(wordLabel) {
-    const crumbs = resultCrumbs(wordLabel || "");
-    if (!crumbs.length) {
-      trailEl.hidden = true;
-      trailEl.innerHTML = "";
+  function openBook(book) {
+    if (!bookMeta(book)) return;
+    const chapters = state.chapters[book] || [];
+    if (chapters.length === 1) {
+      openChapter(book, chapters[0]);
       return;
     }
-    trailEl.hidden = false;
-    trailEl.innerHTML = crumbs.map((item, i) => {
-      const current = i === crumbs.length - 1 ? ' aria-current="true"' : "";
-      const sep = i ? '<span class="cc-trail-sep" aria-hidden="true">&gt;</span>' : "";
-      return sep + '<button type="button" data-crumb="' + esc(item.kind) + '"' +
-        (item.id ? ' data-id="' + esc(item.id) + '"' : "") + current + ">" + esc(item.label) + "</button>";
-    }).join("");
-    bindCrumbs(trailEl);
-    const current = trailEl.querySelector("[aria-current='true']");
-    if (current && current.scrollIntoView) {
-      current.scrollIntoView({ inline: "nearest", block: "nearest" });
-    }
-  }
-
-  async function restoreStep(step) {
-    if (!step) return;
-    if (step.kind === "verse") await renderVerse(step.id, step.strong || "", true);
-    else if (step.kind === "word") await renderWord(step.id, 0, true);
-    else if (step.kind === "number") await renderNumber(Number(step.id), true);
-    else if (step.kind === "english") await renderEnglish(step.id, true);
-  }
-
-  function showResults(html, wordLabel) {
-    hideBrowse();
-    results.hidden = false;
-    setDeepView(true);
-    closeNav();
-    renderTrail(wordLabel);
-    out.innerHTML = html;
-    if (!state.skipScroll) {
-      const rect = results.getBoundingClientRect();
-      if (rect.top > window.innerHeight * 0.72) {
-        results.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
-    state.skipScroll = false;
-  }
-
-  function wordTokens(text) {
-    return cleanEnglish(text).split(/(\s+)/).filter((t) => t.length);
-  }
-
-  function normToken(tok) {
-    return tok.toLowerCase().replace(/^[^a-z0-9']+|[^a-z0-9']+$/g, "");
-  }
-
-  function transSpread(verse) {
-    const sets = TRANS.map((pair) => {
-      const set = new Set();
-      wordTokens(verse[pair[1]] || "").forEach((tok) => {
-        const n = normToken(tok);
-        if (n) set.add(n);
-      });
-      return set;
+    setHash("book=" + encodeURIComponent(book));
+    showSub(bookDisplayName(book), '<div class="cc-num-grid">' + chapters.map((n) =>
+      '<button type="button" class="cc-pick" data-chapter="' + n + '">' + n + "</button>"
+    ).join("") + "</div>", "home");
+    $("cc-sub-body").querySelectorAll("[data-chapter]").forEach((btn) => {
+      btn.addEventListener("click", () => openChapter(book, Number(btn.getAttribute("data-chapter"))));
     });
-    return '<div class="cc-spread">' + TRANS.map((pair, idx) => {
-      const text = verse[pair[1]] || "";
-      if (!text) {
-        return '<div class="cc-trans"><b>' + pair[0] + "</b><p>This verse is not in this translation.</p></div>";
+  }
+
+  function openChapter(book, chapter) {
+    const verses = state.verseNums[book + "." + chapter] || [];
+    setHash("ch=" + encodeURIComponent(book + "." + chapter));
+    const title = bookDisplayName(book) + (chaptersLen(book) === 1 ? "" : " " + chapter);
+    showSub(title, '<div class="cc-verse-grid">' + verses.map((n) =>
+      '<button type="button" class="cc-pick" data-verse="' + n + '">' + n + "</button>"
+    ).join("") + "</div>", "book:" + book);
+    $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openVerse(book + "." + chapter + "." + Number(btn.getAttribute("data-verse")));
+      });
+    });
+  }
+
+  function chaptersLen(book) {
+    return (state.chapters[book] || []).length;
+  }
+
+  async function bookShard(book) {
+    return loadJSON("/verses/" + book + ".json");
+  }
+
+  async function occFor(strong) {
+    const shard = strong.charAt(0) + strong.charAt(1);
+    const data = await loadJSON("/occ/" + shard + ".json");
+    return (data.entries || {})[strong] || { n: 0, vc: 0, v: [] };
+  }
+
+  function fillTicks() {
+    const ticks = $("cc-ticks");
+    if (!ticks || ticks.childNodes.length) return;
+    let html = "";
+    for (let i = 0; i < 29; i++) {
+      const center = i === 14;
+      const mid = i % 4 === 3;
+      html += '<span class="cc-t' + (center ? " is-center" : mid ? " is-m" : "") + '"></span>';
+    }
+    ticks.innerHTML = html;
+  }
+
+  function renderWheel() {
+    const pack = state.versePack;
+    const track = $("cc-wheel-track");
+    if (!pack || !track) return;
+    fillTicks();
+    const words = pack.align.words;
+    const idx = Math.max(0, state.wordIndex);
+    const bits = [];
+    for (let i = Math.max(0, idx - 3); i <= Math.min(words.length - 1, idx + 3); i++) {
+      const near = Math.abs(i - idx) === 1;
+      bits.push('<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
+        '" data-wi="' + i + '">' + esc(words[i].raw) + "</button>");
+    }
+    track.innerHTML = bits.join("");
+    track.querySelectorAll("[data-wi]").forEach((btn) => {
+      btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
+    });
+  }
+
+  function renderAnchor() {
+    const pack = state.versePack;
+    const root = $("cc-anchor");
+    if (!pack || !root) return;
+    const selected = state.sheetOpen ? state.wordIndex : -1;
+    const html = pack.align.tokens.map((tok, ti) => {
+      if (tok.space) return tok.raw;
+      if (!tok.word) return esc(tok.raw);
+      const wi = pack.align.words.findIndex((w) => w.i === ti);
+      const on = wi === selected;
+      if (!on) {
+        return '<button type="button" class="cc-vw" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
       }
-      const html = wordTokens(text).map((tok) => {
-        if (/^\s+$/.test(tok)) return tok;
-        const n = normToken(tok);
-        const shared = n && sets.every((set) => set.has(n));
-        return shared ? esc(tok) : '<mark class="cc-diff">' + esc(tok) + "</mark>";
-      }).join("");
-      return '<div class="cc-trans"><b>' + pair[0] + "</b><p>" + html + "</p></div>";
-    }).join("") + "</div>";
-  }
-
-  function letterStrip(rows, lang) {
-    if (!rows.length) return "";
-    const rtl = lang === "heb";
-    const dir = rtl
-      ? '<p class="cc-dir">Hebrew is read from right to left.</p>'
-      : '<p class="cc-dir">Greek is read from left to right.</p>';
-    const cols = rows.map((r) => {
-      const picto = rtl && (r.t || r.o)
-        ? '<span class="cc-picto">' + esc(r.t || r.o) + "</span>"
-        : "";
-      return '<div class="cc-letter-col">' +
-        '<div class="glyph"' + (rtl ? ' dir="rtl"' : "") + ">" + esc(r.l) + "</div>" +
-        '<div class="cc-letter-name">' + esc(r.n) + "</div>" +
-        picto +
-        '<div class="cc-letter-val">' + r.v + "</div>" +
-        "</div>";
+      const orig = pack.verse.w[pack.align.assigned[wi]] || [];
+      const phone = speakable(orig[1] || "");
+      return '<span class="cc-annotated">' +
+        '<span class="cc-note"><strong>' + esc(plainHebrew(orig[0] || "")) + "</strong> · " + esc(phone) + "</span>" +
+        '<span class="cc-stem" aria-hidden="true"></span>' +
+        '<button type="button" class="cc-vw cc-glow" data-wi="' + wi + '">' + esc(tok.raw) + "</button>" +
+      "</span>";
     }).join("");
-    const fit = rows.length <= 7 ? " cc-strip-fit" : "";
-    return dir + '<div class="cc-strip' + fit + '" dir="' + (rtl ? "rtl" : "ltr") + '"><div class="cc-strip-row">' + cols + "</div></div>";
+    root.innerHTML = '<p class="cc-verse-text' + (state.sheetOpen ? " is-spot" : "") + '">' + html + "</p>";
+    root.querySelectorAll("[data-wi]").forEach((btn) => {
+      btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
+    });
   }
 
-  function sumLine(rows, total) {
+  async function renderContext() {
+    const box = $("cc-context");
+    if (!box) return;
+    if (!state.contextOn || !state.fromRef) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const prev = neighborVerse(state.fromRef, -1);
+    const next = neighborVerse(state.fromRef, 1);
+    const bits = [];
+    if (prev) {
+      const shard = await bookShard(prev.split(".")[0]);
+      const v = shard.verses[prev];
+      if (v) bits.push("<p>" + esc(prettyRef(prev)) + ". " + esc(cleanEnglish(v.bsb || "")) + "</p>");
+    }
+    if (next) {
+      const shard = await bookShard(next.split(".")[0]);
+      const v = shard.verses[next];
+      if (v) bits.push("<p>" + esc(prettyRef(next)) + ". " + esc(cleanEnglish(v.bsb || "")) + "</p>");
+    }
+    box.innerHTML = bits.join("");
+    box.hidden = !bits.length;
+  }
+
+  function letterTiles(rows, rtl) {
     if (!rows.length) return "";
-    return '<p class="cc-sum">' + rows.map((r) => r.v).join(" + ") + " = <b>" + total + "</b></p>" +
-      '<div class="cc-theme"><b>Symbolic theme</b><p>' + esc(symbolicThemeNote(total)) + "</p></div>";
-  }
-
-  function numberChips(values) {
-    const hits = NUMBERS.filter((n) => values.indexOf(n) !== -1);
-    if (!hits.length) return "";
-    return '<div class="cc-chips">' + hits.map((n) =>
-      '<button type="button" class="cc-chip" data-num="' + n + '">Number ' + n + "</button>"
+    return '<div class="cc-letters"' + (rtl ? ' dir="rtl"' : "") + ">" + rows.map((r) =>
+      '<div class="cc-ltile"><span class="cc-lt-char">' + esc(r.l) + '</span><span class="cc-lt-name">' +
+      esc(r.n) + "</span>" + (r.picto ? '<span class="cc-lt-def">' + esc(r.picto) + "</span>" : "") + "</div>"
     ).join("") + "</div>";
   }
 
-  function verseNumberHits(verse) {
-    const blob = TRANS.map((p) => cleanEnglish(verse[p[1]] || "")).join(" ").toLowerCase();
-    const words = {
-      3: ["three", "third"], 4: ["four", "fourth"], 7: ["seven", "seventh"],
-      8: ["eight", "eighth"], 12: ["twelve", "twelfth"], 40: ["forty"], 70: ["seventy"],
-    };
-    return NUMBERS.filter((n) => (words[n] || []).some((w) => blob.indexOf(w) !== -1) || blob.indexOf(String(n)) !== -1);
-  }
-
-  function bridgeCards(lex, lang) {
-    const links = lang === "heb" ? (lex.nt || []) : (lex.ot || []);
-    if (!links.length) return "";
-    return links.map((link) => {
-      const x = link.x || link.s;
-      const gloss = link.g || "";
-      const shown = cleanXlit(x) || x;
-      const line = lang === "heb"
-        ? "The Greek Old Testament often uses <b>" + esc(shown) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " for this Hebrew word."
-        : "Echoes Hebrew <b>" + esc(shown) + "</b>" + (gloss ? " (" + esc(gloss) + ")" : "") + " in the Old Testament.";
-      return '<div class="cc-bridge">' +
-        "<p>" + line + "</p>" +
-        '<div class="cc-bridge-actions">' +
-          '<button type="button" class="btn btn-gold cc-bridge-pill" data-strong="' + esc(link.s) +
-          '" data-preview="' + esc(link.s) + '">Explore ' + esc(cleanXlit(x) || x) + "</button>" +
-        "</div></div>";
-    }).join("");
-  }
-
-  function scholarNotes(lex) {
-    const raw = cleanScholar(lex.def || "");
-    const lsj = lex.lsj ? cleanScholar(lex.lsj) : "";
-    const senses = sensesOf(lex);
-    if (!raw && !lsj && !senses.length) return "";
-    return '<details class="cc-notes"><summary>Scholar notes</summary>' +
-      (senses.length ? "<p>Short glosses: " + esc(senses.join(", ")) + "</p>" : "") +
-      (raw ? "<p>" + esc(raw) + "</p>" : "") +
-      (lsj ? "<p>" + esc(lsj) + "</p>" : "") +
-      "</details>";
-  }
-
-  function tabsHtml(kind, active) {
-    const tabs = kind === "word"
-      ? [["meaning", "Meaning"], ["translations", "Translations"], ["letters", "Letters & Numbers"], ["manuscripts", "Manuscripts"], ["verses", "Verses"]]
-      : [["translations", "Translations"], ["manuscripts", "Manuscripts"], ["verses", "Verses"]];
-    return '<div class="cc-tabs-wrap"><div class="cc-tabs" role="tablist">' + tabs.map((t) =>
-      '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === active ? "true" : "false") + '">' +
-      t[1] + "</button>"
-    ).join("") + "</div></div>";
-  }
-
-  function bindTabs() {
-    out.querySelectorAll("[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.tab = btn.getAttribute("data-tab");
-        out.querySelectorAll("[data-tab]").forEach((b) => {
-          b.setAttribute("aria-selected", b.getAttribute("data-tab") === state.tab ? "true" : "false");
-        });
-        out.querySelectorAll("[data-panel]").forEach((panel) => {
-          panel.hidden = panel.getAttribute("data-panel") !== state.tab;
-        });
-      });
-    });
-  }
-
-  function ensurePeekDom() {
-    if ($("cc-peek")) return;
-    const peek = document.createElement("div");
-    peek.id = "cc-peek";
-    peek.className = "cc-peek";
-    peek.hidden = true;
-    peek.setAttribute("role", "dialog");
-    const back = document.createElement("div");
-    back.id = "cc-sheet-back";
-    back.className = "cc-sheet-back";
-    back.hidden = true;
-    const sheet = document.createElement("div");
-    sheet.id = "cc-sheet";
-    sheet.className = "cc-sheet";
-    sheet.hidden = true;
-    sheet.setAttribute("role", "dialog");
-    sheet.setAttribute("aria-modal", "true");
-    document.body.appendChild(peek);
-    document.body.appendChild(back);
-    document.body.appendChild(sheet);
-    back.addEventListener("click", closePeek);
-    peek.addEventListener("click", () => {
-      if (state.peek && state.peek.strong) openWord(state.peek.strong);
-    });
-  }
-
-  function peekHtml(strong, sample) {
+  async function renderSheet() {
+    const sheet = $("cc-sheet");
+    const body = $("cc-sheet-body");
+    const pack = state.versePack;
+    if (!sheet || !body || !pack || !state.sheetOpen || state.wordIndex < 0) {
+      if (sheet) sheet.hidden = true;
+      return;
+    }
+    const oi = pack.align.assigned[state.wordIndex];
+    const sample = (pack.verse.w || [])[oi] || [];
+    const strong = sample[2] || "";
     const lex = lexOf(strong);
     const lang = lex.lang || (strong.charAt(0) === "H" ? "heb" : "grc");
-    const lemma = (sample && sample[0]) || lex.l || strong;
-    let mini = "";
-    if (lang === "heb") {
-      const br = hebrewBreakdown(lemma);
-      mini = '<div class="cc-peek-mini">' + br.rows.map((r) =>
-        "<span>" + esc(r.l) + " " + r.v + "</span>"
-      ).join("") + (br.rows.length ? "<span>Total " + br.total + "</span>" : "") + "</div>";
-    }
-    return "<h3" + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lex.l || lemma) + "</h3>" +
-      '<p class="cc-xlit">' + esc(xlitOf(lex, sample)) + "</p>" +
-      "<p>" + esc(firstSentence(explainOf(strong, lex))) + "</p>" +
-      mini +
-      '<button type="button" class="btn btn-gold" data-explore="' + esc(strong) + '">Explore full word</button>';
-  }
-
-  function placePeek(anchor) {
-    const peek = $("cc-peek");
-    const rect = anchor.getBoundingClientRect();
-    const pad = 8;
-    peek.hidden = false;
-    const pw = peek.offsetWidth;
-    const ph = peek.offsetHeight;
-    let left = rect.left;
-    let top = rect.bottom + pad;
-    if (left + pw > window.innerWidth - pad) left = window.innerWidth - pw - pad;
-    if (left < pad) left = pad;
-    if (top + ph > window.innerHeight - pad) top = rect.top - ph - pad;
-    if (top < pad) top = pad;
-    peek.style.left = left + "px";
-    peek.style.top = top + "px";
-  }
-
-  function openDesktopPeek(anchor, strong, sample) {
-    ensurePeekDom();
-    state.peek = { strong: strong };
-    const peek = $("cc-peek");
-    peek.innerHTML = peekHtml(strong, sample);
-    bindExploreButton(peek.querySelector("[data-explore]"), strong);
-    placePeek(anchor);
-  }
-
-  function openSheet(strong, sample) {
-    ensurePeekDom();
-    state.peek = { strong: strong };
-    const sheet = $("cc-sheet");
-    const back = $("cc-sheet-back");
-    sheet.innerHTML = '<div class="cc-sheet-handle" aria-hidden="true"></div>' +
-      '<button type="button" class="cc-sheet-close" aria-label="Close preview">×</button>' +
-      peekHtml(strong, sample);
+    const surface = plainHebrew(sample[0] || lex.l || "");
+    const phone = speakable(sample[1] || lex.x || lex.xp || "");
+    const rows = lang === "heb" ? hebrewBreakdown(surface || lex.l) : greekLetters(sample[0] || lex.l);
+    const wordCount = (pack.verse.w || []).length;
+    const theme = THEME_WORD[wordCount] || "";
+    const langWord = lang === "heb" ? "Hebrew" : "Greek";
+    const count = lex.n || 0;
     sheet.hidden = false;
-    back.hidden = false;
-    document.body.classList.add("cc-sheet-open");
-    sheet.querySelector(".cc-sheet-close").addEventListener("click", closePeek);
-    bindExploreButton(sheet.querySelector("[data-explore]"), strong);
-    bindSheetDrag(sheet);
-  }
+    body.innerHTML =
+      '<div class="cc-word-head"><div>' +
+        '<div class="cc-orig-word' + (lang === "heb" ? "" : " is-greek") + '"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(surface) + "</div>" +
+        '<div class="cc-pron-row"><span class="cc-phonetic">' + esc(phone) + "</span>" +
+        '<button type="button" class="cc-listen" id="cc-listen" aria-label="Listen">' +
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>' +
+          "Listen</button></div></div>" +
+        '<button type="button" class="cc-close" id="cc-close" aria-label="Close">×</button></div>' +
+      '<p class="cc-meaning-hl">' + esc(headlineOf(strong, lex)) + "</p>" +
+      '<p class="cc-meaning-note">' + esc(noteOf(strong, lex)) + "</p>" +
+      '<div class="cc-rule"></div>' +
+      (rows.length
+        ? '<div class="cc-eyebrow-row"><span class="cc-eyebrow">LETTERS</span>' +
+          (lang === "heb" ? '<span class="cc-rtl-cue">&larr; reads right to left</span>' : '<span class="cc-rtl-cue">reads left to right</span>') +
+          "</div>" + letterTiles(rows, lang === "heb")
+        : "") +
+      (theme
+        ? '<button type="button" class="cc-numline" id="cc-numline"><span class="cc-num-left"><span class="cc-num-badge">' +
+          wordCount + '</span><span class="cc-num-txt">' + wordCount + " " + langWord + " words in " +
+          esc(prettyRef(state.fromRef)) + '</span></span><span class="cc-num-right">' + esc(theme) + " &rsaquo;</span></button>"
+        : "") +
+      '<div class="cc-eyebrow-row"><span class="cc-eyebrow">WHERE ELSE IT SHOWS UP</span></div>' +
+      '<div id="cc-occ-list"><p class="cc-meaning-note">Loading other verses.</p></div>' +
+      '<button type="button" class="cc-scholar" id="cc-scholar" aria-expanded="' + (state.scholarOpen ? "true" : "false") + '">' +
+        "<span><strong>Scholar details</strong> · " + esc(strong) + " · " + esc(posLabel(lex, lang)) + " · " + count + "×</span>" +
+        "<span aria-hidden=\"true\">" + (state.scholarOpen ? "⌃" : "⌄") + "</span></button>" +
+      (state.scholarOpen
+        ? '<div class="cc-scholar-body"><p>' + esc(cleanScholar(lex.def || lex.g || "")) + "</p>" +
+          (lex.lsj ? "<p>" + esc(cleanScholar(lex.lsj)) + "</p>" : "") +
+          "<p>" + esc(xlitOf(lex, sample)) + (sample[7] ? " · " + esc(cleanScholar(sample[7])) : "") + "</p></div>"
+        : "");
 
-  function bindExploreButton(btn, strong) {
-    if (!btn) return;
-    let opened = false;
-    const go = (e) => {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      if (opened) return;
-      opened = true;
-      openWord(strong);
-    };
-    btn.addEventListener("click", go);
-    btn.addEventListener("pointerup", go);
-  }
-
-  function bindSheetDrag(sheet) {
-    let startY = 0;
-    let dy = 0;
-    let tracking = false;
-    const onStart = (e) => {
-      if (e.target && e.target.closest && e.target.closest("button")) {
-        tracking = false;
-        dy = 0;
-        return;
-      }
-      tracking = true;
-      startY = (e.touches ? e.touches[0].clientY : e.clientY);
-      dy = 0;
-    };
-    const onMove = (e) => {
-      if (!tracking) return;
-      const y = (e.touches ? e.touches[0].clientY : e.clientY);
-      dy = Math.max(0, y - startY);
-      sheet.style.transform = "translateY(" + dy + "px)";
-    };
-    const onEnd = () => {
-      sheet.style.transform = "";
-      if (tracking && dy > 70) closePeek();
-      tracking = false;
-    };
-    sheet.ontouchstart = onStart;
-    sheet.ontouchmove = onMove;
-    sheet.ontouchend = onEnd;
-  }
-
-  function closePeek() {
-    const peek = $("cc-peek");
-    const sheet = $("cc-sheet");
-    const back = $("cc-sheet-back");
-    if (peek) peek.hidden = true;
-    if (sheet) {
-      sheet.hidden = true;
-      sheet.style.transform = "";
-    }
-    if (back) back.hidden = true;
-    document.body.classList.remove("cc-sheet-open");
-    state.peek = null;
-  }
-
-  async function openWord(strong) {
-    closePeek();
-    state.tab = "meaning";
-    setHash("q=" + encodeURIComponent(strong));
-    await renderWord(strong, 0);
-    const card = out.querySelector(".cc-card");
-    if (card && card.getBoundingClientRect().top > window.innerHeight * 0.55) {
-      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  }
-
-  function manuscriptNotesGreek(words, ref) {
-    const diffs = [];
-    (words || []).forEach((w) => {
-      const flags = w[9];
-      if (!flags) return;
-      const missing = ["NA28", "SBL", "TR", "Byz"].filter((k) => !flags[k]);
-      const present = ["NA28", "SBL", "TR", "Byz"].filter((k) => flags[k]);
-      if (missing.length && present.length) {
-        diffs.push(esc(w[0]) + " is in " + present.join(", ") + " and absent from " + missing.join(", ") + ".");
-      } else if (!present.length) {
-        diffs.push(esc(w[0]) + " is not marked in the four major editions.");
-      }
+    $("cc-close").addEventListener("click", () => {
+      state.sheetOpen = false;
+      state.scholarOpen = false;
+      renderAnchor();
+      renderSheet();
     });
-    if (!diffs.length) {
-      return '<p class="cc-quiet">Included in all four major Greek editions (NA28, SBL, TR, Byz).</p>';
-    }
-    return diffs.map((d) => '<div class="cc-diffnote"><p>' + d + "</p></div>").join("");
-  }
-
-  async function manuscriptNotesHebrew(verse, ref) {
-    const notes = [];
-    (verse.w || []).forEach((w) => {
-      if (w[5] && w[5] !== "L") {
-        notes.push("One Hebrew reading in this verse follows a variant text type rather than the Leningrad text.");
-      }
+    $("cc-listen").addEventListener("click", () => speakWord(surface, phone, lang));
+    const numBtn = $("cc-numline");
+    if (numBtn) numBtn.addEventListener("click", () => openNumbers(wordCount));
+    $("cc-scholar").addEventListener("click", () => {
+      state.scholarOpen = !state.scholarOpen;
+      renderSheet();
     });
-    const book = ref.split(".")[0];
-    const lxx = await lxxShard(book);
-    const row = lxx && lxx.verses ? lxx.verses[ref] : null;
-    if (row) {
-      const hebCount = (verse.w || []).length;
-      const lxxCount = (row.w || []).length;
-      if (hebCount !== lxxCount) {
-        notes.push("The Hebrew verse has " + hebCount + " tagged words. The Greek Old Testament has " + lxxCount + ".");
-      }
-      notes.push("Greek Old Testament reading: " + (row.t || ""));
+
+    if (!strong) {
+      $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
+      return;
     }
-    if (!notes.length) {
-      return '<p class="cc-quiet">The Hebrew manuscripts used here agree, and no extra wording note is stored for this verse.</p>';
+    const occ = await occFor(strong);
+    if (!state.versePack || state.fromRef !== pack.ref) return;
+    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 6);
+    if (!ids.length) {
+      $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">This wording is unique to this verse in the tagged text.</p>';
+      return;
     }
-    return notes.map((n) => '<div class="cc-diffnote"><p>' + esc(n) + "</p></div>").join("");
+    const items = [];
+    for (const ref of ids) {
+      const shard = await bookShard(ref.split(".")[0]);
+      const verse = shard.verses[ref] || {};
+      const preview = cleanEnglish(verse.bsb || "");
+      const clipped = preview.length > 52 ? preview.slice(0, 50).replace(/\s+\S*$/, "") + "..." : preview;
+      items.push('<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
+        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
+        '<span class="cc-xref-q">"' + esc(clipped) + '"</span></span>' +
+        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
+    }
+    const list = $("cc-occ-list");
+    if (!list) return;
+    list.innerHTML = items.join("");
+    list.querySelectorAll("[data-verse]").forEach((btn) => {
+      btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
+    });
   }
 
-  async function renderVerse(ref, highlightStrong, fromTrail) {
-    closePeek();
+  function speakWord(surface, phone, lang) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(phone || surface);
+    utter.lang = lang === "heb" ? "he-IL" : "el-GR";
+    const voices = window.speechSynthesis.getVoices() || [];
+    const match = voices.find((v) => (v.lang || "").toLowerCase().indexOf(lang === "heb" ? "he" : "el") === 0);
+    if (match) utter.voice = match;
+    else {
+      utter.lang = "en-US";
+      utter.text = phone || surface;
+    }
+    window.speechSynthesis.speak(utter);
+  }
+
+  function selectWord(index, openSheet) {
+    const pack = state.versePack;
+    if (!pack) return;
+    const max = pack.align.words.length - 1;
+    state.wordIndex = Math.max(0, Math.min(max, index));
+    if (openSheet) state.sheetOpen = true;
+    renderAnchor();
+    renderWheel();
+    renderSheet();
+  }
+
+  async function openVerse(ref, preferStrong) {
+    if (!ref) return;
+    setStatus("Loading verse.", true);
     const book = ref.split(".")[0];
     const shard = await bookShard(book);
     const verse = shard.verses[ref];
     if (!verse) {
-      showResults('<div class="cc-card"><p>No verse found for ' + esc(prettyRef(ref)) + ".</p></div>");
+      setStatus("No verse found for " + prettyRef(ref) + ".");
       return;
     }
+    const english = cleanEnglish(verse.bsb || verse.web || verse.kjv || "");
+    const align = alignVerse(english, verse.w || []);
+    state.versePack = { ref: ref, verse: verse, align: align };
     state.fromRef = ref;
-    setBrowseFromRef(ref);
-    state.browse.view = "verses";
-    if (!fromTrail) pushTrail({ kind: "verse", id: ref, label: prettyRef(ref), strong: highlightStrong || "" });
-    const meta = bookMeta(book);
-    const isHeb = meta && meta.t === "OT";
-    const words = verse.w || [];
-    const orig = words.map((w, i) => {
-      const strong = w[2] || "";
-      const mark = highlightStrong && strong === highlightStrong ? " style=\"border-color:var(--gold-fill)\"" : "";
-      return '<button type="button" class="cc-word" data-strong="' + esc(strong) +
-        '" data-ref="' + esc(ref) + '" data-i="' + i + '" data-preview="' + esc(strong) + '"' + mark + ">" +
-        esc(w[0]) + "<small>" + esc(cleanXlit(w[1]) || w[4] || strong) + "</small></button>";
-    }).join(" ");
-
-    if (state.tab !== "translations" && state.tab !== "manuscripts" && state.tab !== "verses") {
-      state.tab = "translations";
+    state.view = "verse";
+    state.sheetOpen = true;
+    state.scholarOpen = false;
+    let start = firstContentIndex(state.versePack);
+    if (preferStrong) {
+      const hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
+      if (hit !== -1) start = hit;
     }
-
-    const xref = await xrefShard(book);
-    const links = (xref.verses && xref.verses[ref]) || [];
-    const xrefHtml = links.length
-      ? '<ul class="cc-occ">' + links.map((x) => {
-          const id = x.id && state.refs.includes(x.id) ? x.id : null;
-          const label = id ? prettyRef(id) : x.to;
-          return "<li>" + (id
-            ? '<a href="#v=' + encodeURIComponent(id) + '" data-verse="' + esc(id) + '">' + esc(label) + "</a>"
-            : esc(x.to)) + "</li>";
-        }).join("") + "</ul>"
-      : "<p>No cross-references are listed for this verse.</p>";
-
-    const ms = isHeb ? await manuscriptNotesHebrew(verse, ref) : manuscriptNotesGreek(words, ref);
-    const numHits = verseNumberHits(verse);
-    const prevRef = neighborVerse(ref, -1);
-    const nextRef = neighborVerse(ref, 1);
-    const bsb = cleanEnglish(verse.bsb || "");
-    const verseText = bsb
-      ? '<p class="cc-verse-text"><span class="cc-verse-bsb">BSB</span> ' + esc(bsb) + "</p>"
-      : "";
-
-    showResults(
-      '<article class="cc-card">' +
-        '<div class="cc-verse-head">' +
-          verseArrow(-1, prevRef) +
-          "<h2 class=\"stitle\">" + esc(prettyRef(ref)) + "</h2>" +
-          verseArrow(1, nextRef) +
-        "</div>" +
-        verseText +
-        (isHeb ? '<p class="cc-dir">Reads right to left</p>' : "") +
-        '<p class="cc-orig"' + (isHeb ? ' dir="rtl"' : "") + ">" + orig + "</p>" +
-        numberChips(numHits) +
-      "</article>" +
-      tabsHtml("verse", state.tab) +
-      '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
-        transSpread(verse) +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="manuscripts"' + (state.tab === "manuscripts" ? "" : " hidden") + ">" +
-        ms +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="verses"' + (state.tab === "verses" ? "" : " hidden") + ">" +
-        xrefHtml +
-      "</div>"
-    );
-    bindTabs();
-    bindJumps();
-  }
-
-  async function firstSample(strong, occ) {
-    const refs = [];
-    if (state.fromRef) refs.push(state.fromRef);
-    // Keep fromRef first only when that verse actually contains the word.
-    (occ.v || []).slice(0, 8).forEach((id) => {
-      const ref = state.refs[id];
-      if (ref && refs.indexOf(ref) === -1) refs.push(ref);
-    });
-    for (const ref of refs) {
-      const shard = await bookShard(ref.split(".")[0]);
-      const verse = shard.verses[ref];
-      if (!verse) continue;
-      const sample = (verse.w || []).find((w) => w[2] === strong);
-      if (sample) return { ref: ref, verse: verse, sample: sample };
-    }
-    return { ref: refs[0] || "", verse: null, sample: null };
-  }
-
-  async function renderWord(strong, page, fromTrail) {
-    closePeek();
-    page = page || 0;
-    const seq = ++state.renderSeq;
-    const lex = lexOf(strong);
-    const lang = lex.lang || (strong.charAt(0) === "H" ? "heb" : "grc");
-    const lemma = lex.l || strong;
-    if (state.fromRef) setBrowseFromRef(state.fromRef);
-    if (!fromTrail) {
-      pushTrail({ kind: "word", id: strong, label: trailLabelForWord(strong) });
-      if (!page) state.tab = "meaning";
-    }
-    if (["meaning", "translations", "letters", "manuscripts", "verses"].indexOf(state.tab) === -1) {
-      state.tab = "meaning";
-    }
-
-    let lettersHtml = "";
-    if (lang === "heb") {
-      const br = hebrewBreakdown(lemma);
-      const values = br.rows.map((r) => r.v).concat([br.total]);
-      lettersHtml = letterStrip(br.rows, "heb") + sumLine(br.rows, br.total) + numberChips(values);
-    } else {
-      const br = greekLetters(lemma);
-      const values = br.rows.map((r) => r.v).concat([br.total]);
-      lettersHtml = letterStrip(br.rows, "grc") + sumLine(br.rows, br.total) + numberChips(values);
-    }
-
-    showResults(
-      '<article class="cc-card">' +
-        '<h2 class="stitle cc-lemma-word"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lemma) + "</h2>" +
-        '<p class="cc-xlit">' + esc(xlitOf(lex)) + " · " + esc(strong) + "</p>" +
-      "</article>" +
-      tabsHtml("word", state.tab) +
-      '<div class="cc-panel cc-tabpanel" data-panel="meaning"' + (state.tab === "meaning" ? "" : " hidden") + ">" +
-        '<p class="cc-explain">' + esc(explainOf(strong, lex)) + "</p>" +
-        '<div class="cc-sense-tags">' + sensesOf(lex).map((s) => "<span>" + esc(s) + "</span>").join("") + "</div>" +
-        "<p>" + esc(usageLine(lex, { n: lex.n, vc: lex.vc })) + "</p>" +
-        (lex.pos ? "<p>" + esc(lex.pos) + "</p>" : "") +
-        bridgeCards(lex, lang) +
-        scholarNotes(lex) +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
-        "<p>Loading a sample verse.</p>" +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="letters"' + (state.tab === "letters" ? "" : " hidden") + ">" +
-        lettersHtml +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="manuscripts"' + (state.tab === "manuscripts" ? "" : " hidden") + ">" +
-        "<p>Loading manuscript notes.</p>" +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="verses"' + (state.tab === "verses" ? "" : " hidden") + ">" +
-        "<p>Loading verses.</p>" +
-      "</div>",
-      trailLabelForWord(strong)
-    );
-    bindTabs();
-    bindJumps();
+    state.wordIndex = start;
+    document.body.classList.add("cc-verse-mode");
+    document.body.classList.remove("cc-sub-mode");
+    $("cc-home").hidden = true;
+    $("cc-sub").hidden = true;
+    $("cc-verse").hidden = false;
+    $("cc-hdr-land").hidden = true;
+    $("cc-hdr-verse").hidden = false;
+    $("cc-wheel").hidden = false;
+    $("cc-foot").hidden = true;
+    $("cc-verse-ref").textContent = headerRef(ref);
+    $("cc-prev").disabled = !neighborVerse(ref, -1);
+    $("cc-next").disabled = !neighborVerse(ref, 1);
+    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
+    setHash("v=" + encodeURIComponent(ref) + (preferStrong ? "&w=" + encodeURIComponent(preferStrong) : ""));
+    renderAnchor();
+    renderWheel();
+    await renderContext();
+    await renderSheet();
     setStatus("");
-
-    const occ = await occFor(strong);
-    if (seq !== state.renderSeq) return;
-    const start = page * PAGE;
-    const slice = (occ.v || []).slice(start, start + PAGE);
-    const refs = slice.map((id) => state.refs[id]).filter(Boolean);
-    const found = await firstSample(strong, occ);
-    if (seq !== state.renderSeq) return;
-    const sample = found.sample;
-    const sampleInContext = !!(sample && state.fromRef && found.ref === state.fromRef);
-    const surface = sample ? sample[0] : "";
-    const showForm = sampleInContext && surface && !sameForm(surface, lemma);
-    const glossHint = (sample && sample[4] ? cleanEnglish(sample[4]).replace(/[\[\]<>]/g, "") : sensesOf(lex)[0]) || "";
-    const grammar = sampleInContext && sample ? plainMorph(sample[7], glossHint) : (lex.pos || "");
-
-    let ms = '<p class="cc-quiet">No manuscript note is stored for this word.</p>';
-    if (found.verse && found.ref) {
-      if (lang === "grc") ms = manuscriptNotesGreek(found.verse.w, found.ref);
-      else ms = await manuscriptNotesHebrew(found.verse, found.ref);
-    }
-    if (seq !== state.renderSeq) return;
-
-    const occItems = [];
-    for (const ref of refs) {
-      const shard = await bookShard(ref.split(".")[0]);
-      if (seq !== state.renderSeq) return;
-      const verse = shard.verses[ref] || {};
-      occItems.push('<li><a href="#v=' + encodeURIComponent(ref) + '" data-verse="' + esc(ref) +
-        '" data-strong="' + esc(strong) + '">' + esc(prettyRef(ref)) + "</a> " +
-        esc(cleanEnglish(verse.bsb || "")) + "</li>");
-    }
-    const pages = Math.max(1, Math.ceil((occ.v || []).length / PAGE));
-    const transVerse = found.verse;
-    const transHtml = transVerse
-      ? '<p class="cc-meta">Translations of ' + esc(prettyRef(found.ref)) + ". Highlighted words are the places the five translations differ.</p>" + transSpread(transVerse)
-      : "<p>No sample verse is stored for this word.</p>";
-
-    const meaning = out.querySelector('[data-panel="meaning"]');
-    const translations = out.querySelector('[data-panel="translations"]');
-    const manuscripts = out.querySelector('[data-panel="manuscripts"]');
-    const versesPanel = out.querySelector('[data-panel="verses"]');
-    const card = out.querySelector(".cc-card");
-    if (card && showForm) {
-      const form = document.createElement("p");
-      form.className = "cc-form";
-      if (lang === "heb") form.setAttribute("dir", "rtl");
-      form.textContent = "Form in this verse: " + surface;
-      card.appendChild(form);
-    }
-    if (meaning) {
-      meaning.innerHTML =
-        '<p class="cc-explain">' + esc(explainOf(strong, lex)) + "</p>" +
-        '<div class="cc-sense-tags">' + sensesOf(lex).map((s) => "<span>" + esc(s) + "</span>").join("") + "</div>" +
-        "<p>" + esc(usageLine(lex, occ)) + "</p>" +
-        (grammar ? "<p>" + esc(grammar) + "</p>" : "") +
-        bridgeCards(lex, lang) +
-        scholarNotes(lex);
-    }
-    if (translations) translations.innerHTML = transHtml;
-    if (manuscripts) manuscripts.innerHTML = ms;
-    if (versesPanel) {
-      versesPanel.innerHTML =
-        (occItems.length ? '<ul class="cc-occ">' + occItems.join("") + "</ul>" : "<p>No tagged occurrences.</p>") +
-        '<div class="cc-pager">' +
-          '<button type="button" data-page="' + (page - 1) + '" data-strong="' + esc(strong) + '"' + (page <= 0 ? " disabled" : "") + ">Previous</button>" +
-          "<span>Page " + (page + 1) + " of " + pages + "</span>" +
-          '<button type="button" data-page="' + (page + 1) + '" data-strong="' + esc(strong) + '"' + (page + 1 >= pages ? " disabled" : "") + ">Next</button>" +
-        "</div>";
-    }
-    bindTabs();
-    bindJumps();
+    window.scrollTo(0, 0);
   }
 
-  async function renderEnglish(word, fromTrail) {
-    closePeek();
-    if (!fromTrail) pushTrail({ kind: "english", id: word, label: word });
-    const ids = state.english[word] || [];
-    if (!ids.length) {
-      showNoMatch(word);
-      return;
-    }
-    const refs = ids.slice(0, 80).map((id) => state.refs[id]);
-    const items = [];
-    for (const ref of refs) {
-      const shard = await bookShard(ref.split(".")[0]);
-      const verse = shard.verses[ref] || {};
-      items.push('<li><a href="#v=' + encodeURIComponent(ref) + '" data-verse="' + esc(ref) + '">' +
-        esc(prettyRef(ref)) + "</a> " + esc(cleanEnglish(verse.bsb || "")) + "</li>");
-    }
-    showResults(
-      '<div class="cc-card"><h2 class="stitle">' + esc(word) + "</h2>" +
-      "<p>" + countLabel(ids.length, "verse", "verses") + " in the Berean Standard Bible " +
-      (ids.length === 1 ? "contains" : "contain") + " this word.</p></div>" +
-      '<div class="cc-panel"><ul class="cc-occ">' + items.join("") + "</ul>" +
-      (ids.length > 80 ? "<p class=\"cc-meta\">Showing the first 80 verses.</p>" : "") +
-      "</div>"
-    );
-    bindJumps();
+  function fillLetters() {
+    const base = state.letters.filter((r) => String(r.n).indexOf("sofit") === -1);
+    return base.map((r) => {
+      const name = LETTER_NAME[r.n] || r.n;
+      const meaning = [r.o, r.t].filter(Boolean).join(", ");
+      return '<div class="cc-letter-row"><span class="cc-letter-glyph" dir="rtl">' + esc(r.l) + "</span>" +
+        '<span><p class="cc-letter-name">' + esc(name) + '</p><p class="cc-letter-note">' + esc(meaning) + "</p></span>" +
+        '<span class="cc-letter-val">' + r.v + "</span></div>";
+    }).join("");
   }
 
-  function xlitMatches(q, prefix) {
-    const key = searchKey(q);
-    if (!key) return [];
-    if (!prefix) return (state.xlitIndex[key] || []).slice();
-    const hits = [];
-    const seen = {};
-    prefixKeys(state.xlitKeys, key, 80).forEach((k) => {
-      (state.xlitIndex[k] || []).forEach((s) => {
-        if (seen[s]) return;
-        seen[s] = true;
-        hits.push(s);
-      });
+  function numberThemeHeadline(n) {
+    if (THEME_WORD[n]) return THEME_WORD[n];
+    const raw = String((state.themes || {})[String(n)] || "").trim();
+    const match = raw.match(/points to\s+(.+?)\.?$/i);
+    const text = match ? match[1].trim() : raw.replace(/\.$/, "");
+    if (!text) return "Number " + n;
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function fillNumbers() {
+    const items = state.numbers.items || {};
+    return Object.keys(items).sort((a, b) => Number(a) - Number(b)).map((k) => {
+      const it = items[k];
+      const note = ((it.patterns || [])[0] || {}).note || "";
+      return '<button type="button" class="cc-num-row" data-num="' + esc(k) + '">' +
+        '<span class="cc-num-n">' + k + "</span><span><p class=\"cc-num-theme\">" + esc(numberThemeHeadline(k)) +
+        "</p>" + (note ? '<p class="cc-num-note">' + esc(note) + "</p>" : "") + "</span></button>";
+    }).join("");
+  }
+
+  function openLetters() {
+    setHash("letters");
+    showSub("Hebrew Alphabet", fillLetters() || "<p>Loading letters.</p>", "home");
+  }
+
+  async function openNumbers(focus) {
+    setHash("numbers");
+    showSub("Biblical Numbers", fillNumbers() || "<p>Loading numbers.</p>", "home");
+    $("cc-sub-body").querySelectorAll("[data-num]").forEach((btn) => {
+      btn.addEventListener("click", () => openNumberDetail(btn.getAttribute("data-num")));
     });
-    return hits.slice(0, 20);
+    if (focus) openNumberDetail(String(focus));
   }
 
-  function showNoMatch(q) {
-    const suggestions = suggestFor(q).slice(0, 6);
-    const sugHtml = suggestions.length
-      ? '<p>Closest matches:</p><div class="cc-suggest-inline">' + suggestions.map((item) =>
-          '<button type="button" class="cc-hit" data-suggest="' + esc(item.q) + '">' + esc(item.label) + "</button>"
-        ).join("") + "</div>"
-      : "";
-    showResults(
-      '<div class="cc-card cc-nomatch"><h2 class="stitle">No match</h2>' +
-      "<p>Nothing matched \"" + esc(q) + "\". Try a verse, a book and chapter, a Strong's number, or a Greek or Hebrew word.</p>" +
-      sugHtml + "</div>"
-    );
-    out.querySelectorAll("[data-suggest]").forEach((btn) => {
-      btn.addEventListener("click", () => runSearch(btn.getAttribute("data-suggest")));
-    });
-  }
-
-  async function renderOriginal(q, prefix) {
-    const list = xlitMatches(q, !!prefix);
-    if (list.length === 1) {
-      await renderWord(list[0], 0);
-      return true;
-    }
-    if (!list.length) return false;
-    showResults(
-      '<div class="cc-card"><h2 class="stitle">Original-language matches</h2>' +
-      list.map((s) => {
-        const lex = lexOf(s);
-        return '<button type="button" class="cc-hit" data-strong="' + esc(s) + '"><b>' +
-          esc(s) + "</b> " + esc(lex.l || "") + " · " + esc(xlitOf(lex) || "") + " · " +
-          esc(countLabel(lex.vc || 0, "verse", "verses")) + "</button>";
-      }).join("") + "</div>"
-    );
-    bindJumps();
-    return true;
-  }
-
-  async function renderNumber(n, fromTrail) {
-    closePeek();
-    const item = state.numbers.items[String(n)];
+  async function openNumberDetail(n) {
+    const item = (state.numbers.items || {})[String(n)];
     if (!item) {
-      await renderEnglish(String(n), fromTrail);
+      await runSearch(String(n));
       return;
     }
-    if (!fromTrail) pushTrail({ kind: "number", id: String(n), label: String(n) });
-    const examples = (item.examples || []).slice(0, 20).map((ref) =>
-      '<li><a href="#v=' + encodeURIComponent(ref) + '" data-verse="' + esc(ref) + '">' +
-      esc(prettyRef(ref)) + "</a></li>"
-    ).join("");
     const patterns = (item.patterns || []).map((p) =>
-      '<li><a href="#v=' + encodeURIComponent(p.ref) + '" data-verse="' + esc(p.ref) + '">' +
-      esc(prettyRef(p.ref)) + "</a> " + esc(p.note) + "</li>"
+      '<button type="button" class="cc-hit-row" data-verse="' + esc(p.ref) + '"><span class="cc-hit-copy">' +
+      '<span class="cc-hit-ref">' + esc(prettyRef(p.ref)) + '</span><span class="cc-hit-preview">' + esc(p.note) +
+      "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>"
     ).join("");
-    const theme = numberThemeHeadline(n);
-    const note = ((item.patterns || [])[0] || {}).note || "";
-    showResults(
-      '<div class="cc-card"><h2 class="stitle">Number ' + n + "</h2>" +
-      (theme ? "<p class=\"cc-num-detail-theme\">" + esc(theme) + "</p>" : "") +
-      (note ? "<p class=\"cc-num-detail-note\">" + esc(note) + "</p>" : "") +
-      "<p class=\"cc-meta\">" + countLabel(item.english_verses, "verse", "verses") + " · " +
-      item.hebrew_tokens + " Heb · " + item.greek_tokens + " Grk</p>" +
-      "<p class=\"cc-quiet\">Counts come from the tagged Hebrew and Greek text and the Berean Standard Bible.</p></div>" +
-      '<div class="cc-panel"><h3>Passages in the text</h3><ul class="cc-occ">' + patterns + "</ul></div>" +
-      '<div class="cc-panel"><h3>English examples</h3><ul class="cc-occ">' + examples + "</ul></div>"
-    );
-    bindJumps();
-  }
-
-  function bindPreviewables() {
-    const nodes = out.querySelectorAll("[data-preview], .cc-word, .cc-chip, .cc-bridge-pill");
-    nodes.forEach((el) => {
-      el.addEventListener("mouseenter", async () => {
-        if (isTouchUi()) return;
-        const strong = el.getAttribute("data-strong") || el.getAttribute("data-preview");
-        if (el.classList.contains("cc-chip")) return;
-        if (!strong) return;
-        let sample = null;
-        if (el.classList.contains("cc-word")) {
-          const ref = el.getAttribute("data-ref");
-          const i = Number(el.getAttribute("data-i"));
-          const shard = await bookShard(ref.split(".")[0]);
-          sample = shard.verses[ref].w[i];
-        }
-        openDesktopPeek(el, strong, sample);
-      });
-      el.addEventListener("mouseleave", () => {
-        if (isTouchUi()) return;
-        setTimeout(() => {
-          const peek = $("cc-peek");
-          if (peek && !peek.matches(":hover") && !el.matches(":hover")) closePeek();
-        }, 120);
-      });
+    showSub("Number " + n, '<p class="cc-meaning-note">' + esc(numberThemeHeadline(n)) + "</p>" + patterns, "numbers");
+    $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
+      btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse")));
     });
-    const peek = $("cc-peek");
-    if (peek) {
-      peek.addEventListener("mouseleave", () => {
-        if (!isTouchUi()) closePeek();
-      });
-    }
-  }
-
-  function bindJumps() {
-    out.querySelectorAll("[data-verse]").forEach((el) => {
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        const ref = el.getAttribute("data-verse");
-        const strong = el.getAttribute("data-strong");
-        setHash("v=" + encodeURIComponent(ref));
-        state.tab = "translations";
-        renderVerse(ref, strong);
-      });
-    });
-    out.querySelectorAll("[data-strong]").forEach((el) => {
-      if (el.hasAttribute("data-verse") || el.classList.contains("cc-word")) return;
-      el.addEventListener("click", (e) => {
-        e.preventDefault();
-        const strong = el.getAttribute("data-strong");
-        if (!strong) return;
-        if (isTouchUi() && (el.classList.contains("cc-bridge-pill") || el.hasAttribute("data-preview"))) {
-          openSheet(strong, null);
-          return;
-        }
-        state.tab = "meaning";
-        if (el.classList.contains("cc-bridge-pill")) state.fromRef = "";
-        openWord(strong);
-      });
-    });
-    out.querySelectorAll("[data-page]").forEach((el) => {
-      el.addEventListener("click", () => {
-        if (el.disabled) return;
-        state.tab = "verses";
-        renderWord(el.getAttribute("data-strong"), Number(el.getAttribute("data-page")), true);
-      });
-    });
-    out.querySelectorAll(".cc-word").forEach((el) => {
-      el.addEventListener("click", async (e) => {
-        const ref = el.getAttribute("data-ref");
-        const i = Number(el.getAttribute("data-i"));
-        const shard = await bookShard(ref.split(".")[0]);
-        const word = shard.verses[ref].w[i];
-        if (!word || !word[2]) return;
-        if (isTouchUi()) {
-          e.preventDefault();
-          openSheet(word[2], word);
-          return;
-        }
-        state.tab = "meaning";
-        state.fromRef = ref;
-        openWord(word[2]);
-      });
-    });
-    out.querySelectorAll(".cc-chip").forEach((el) => {
-      el.addEventListener("click", () => {
-        const n = el.getAttribute("data-num");
-        if (isTouchUi()) {
-          openNumberSheet(n);
-          return;
-        }
-        state.trail && pushTrail({ kind: "number", id: n, label: n });
-        renderNumber(Number(n), true);
-      });
-      el.addEventListener("mouseenter", () => {
-        if (isTouchUi()) return;
-        ensurePeekDom();
-        const peek = $("cc-peek");
-        peek.innerHTML = "<h3>Number " + esc(el.getAttribute("data-num")) + "</h3><p>Open the biblical number view.</p>" +
-          '<button type="button" class="btn btn-gold" data-num="' + esc(el.getAttribute("data-num")) + '">Explore number</button>';
-        peek.querySelector("[data-num]").addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          renderNumber(Number(el.getAttribute("data-num")));
-        });
-        placePeek(el);
-      });
-    });
-    bindPreviewables();
-  }
-
-  function openNumberSheet(n) {
-    ensurePeekDom();
-    const sheet = $("cc-sheet");
-    const back = $("cc-sheet-back");
-    sheet.innerHTML = '<div class="cc-sheet-handle" aria-hidden="true"></div>' +
-      '<button type="button" class="cc-sheet-close" aria-label="Close preview">×</button>' +
-      "<h3>Number " + esc(n) + "</h3><p>Open the biblical number view.</p>" +
-      '<button type="button" class="btn btn-gold" data-num="' + esc(n) + '">Explore number</button>';
-    sheet.hidden = false;
-    back.hidden = false;
-    document.body.classList.add("cc-sheet-open");
-    sheet.querySelector(".cc-sheet-close").addEventListener("click", closePeek);
-    const numBtn = sheet.querySelector("[data-num]");
-    const openNum = (e) => {
-      if (e) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      closePeek();
-      renderNumber(Number(n));
-    };
-    numBtn.addEventListener("click", openNum);
-    numBtn.addEventListener("pointerup", openNum);
-    bindSheetDrag(sheet);
   }
 
   function addXlit(raw, strong) {
@@ -1630,6 +936,7 @@
     });
     state.xlitKeys = Object.keys(state.xlitIndex).sort();
     state.englishKeys = Object.keys(state.english || {}).sort();
+    state.searchReady = true;
   }
 
   function prefixKeys(keys, prefix, limit) {
@@ -1656,85 +963,57 @@
     const items = [];
     const seen = {};
     const push = (query, label) => {
-      if (!query || seen[query]) return;
+      if (!query || seen[query] || items.length >= 8) return;
       seen[query] = true;
       items.push({ q: query, label: label });
     };
     if (!raw) return items;
-
+    const chapterGuess = parseQueryChapter(raw);
+    if (chapterGuess) push(raw, bookDisplayName(chapterGuess.book) + " " + chapterGuess.chapter);
+    const verseGuess = parseQueryRef(raw);
+    if (verseGuess) push(raw, prettyRef(verseGuess));
     (state.books || []).forEach((b) => {
       const name = bookDisplayName(b.id);
-      const abbr = bookAbbr(b.id);
-      const hay = [name, abbr, b.id].concat(b.aliases || []).join(" ").toLowerCase();
-      if (hay.indexOf(lower) !== -1 || searchKey(name).indexOf(key) === 0 || searchKey(abbr).indexOf(key) === 0) {
-        const chapterMatch = raw.match(/(\d+)\s*$/);
-        if (chapterMatch && (state.chapters[b.id] || []).indexOf(Number(chapterMatch[1])) !== -1) {
-          push(name + " " + chapterMatch[1], name + " " + chapterMatch[1]);
-        } else {
-          push(name, name);
-        }
-      }
+      const hay = [name, bookAbbr(b.id), b.id].concat(b.aliases || []).join(" ").toLowerCase();
+      if (hay.indexOf(lower) !== -1) push(name, name);
     });
-
-    if (/^[gh]\s*\d+/i.test(raw) || /^\d+$/.test(raw)) {
-      const strong = parseStrong(raw.indexOf(" ") === -1 && /^[gh]/i.test(raw) ? raw : raw);
-      if (strong && state.lexicon[strong]) push(strong, strong + " · " + (xlitOf(lexOf(strong)) || strong));
-      Object.keys(state.lexicon).forEach((s) => {
-        if (items.length > 10) return;
-        if (s.toLowerCase().indexOf(raw.replace(/\s+/g, "").toLowerCase()) === 0) {
-          push(s, s + " · " + (xlitOf(lexOf(s)) || s));
-        }
-      });
+    if (state.searchReady && key) {
+      prefixKeys(state.englishKeys, lower, 6).forEach((word) => push(word, word));
+      const strongish = /^[gh]\d/i.test(raw) || /[\u0370-\u03ff\u0590-\u05ff]/.test(raw) || key.length >= 4;
+      if (strongish) {
+        (state.xlitIndex[key] || []).forEach((s) => {
+          const lex = lexOf(s);
+          push(s, (speakable(xlitOf(lex)) || s) + " · " + s);
+        });
+        prefixKeys(state.xlitKeys, key, 16).forEach((k) => {
+          (state.xlitIndex[k] || []).forEach((s) => push(s, s));
+        });
+      }
     }
-
-    if (/^\d+$/.test(raw) && state.numbers && state.numbers.items && state.numbers.items[raw]) {
-      push(raw, "Number " + raw);
-    } else if (/^\d/.test(raw) && state.numbers && state.numbers.items) {
-      Object.keys(state.numbers.items).forEach((n) => {
-        if (String(n).indexOf(raw) === 0) push(String(n), "Number " + n);
-      });
-    }
-
-    if (key) {
-      const seenStrong = {};
-      const addStrong = (s, query) => {
-        if (!s || seenStrong[s] || items.length >= 8) return;
-        seenStrong[s] = true;
-        const lex = lexOf(s);
-        push(query || s, (xlitOf(lex) || query || s) + " · " + s);
-      };
-      (state.xlitIndex[key] || []).forEach((s) => addStrong(s, key));
-      prefixKeys(state.xlitKeys, key, 24).forEach((k) => {
-        (state.xlitIndex[k] || []).forEach((s) => addStrong(s, k));
-      });
-      prefixKeys(state.englishKeys, lower, 8).forEach((word) => push(word, word));
-    }
+    if (/^\d+$/.test(raw) && state.numbers.items && state.numbers.items[raw]) push(raw, "Number " + raw);
     return items.slice(0, 8);
   }
 
   let suggestTimer = 0;
-
   function hideSuggest() {
     clearTimeout(suggestTimer);
     const box = $("cc-suggest");
+    document.body.classList.remove("cc-suggest-open");
     if (!box) return;
     box.hidden = true;
     box.innerHTML = "";
-    const input = $("cc-q");
-    if (input) input.setAttribute("aria-expanded", "false");
   }
 
   function renderSuggest(q) {
     const box = $("cc-suggest");
-    const input = $("cc-q");
-    if (!box || !input) return;
+    if (!box) return;
     const items = suggestFor(q);
     if (!String(q || "").trim() || !items.length) {
       hideSuggest();
       return;
     }
     box.hidden = false;
-    input.setAttribute("aria-expanded", "true");
+    document.body.classList.add("cc-suggest-open");
     box.innerHTML = items.map((item, i) =>
       '<button type="button" class="cc-suggest-item" role="option" id="cc-sug-' + i +
       '" data-suggest="' + esc(item.q) + '">' + esc(item.label) + "</button>"
@@ -1748,132 +1027,193 @@
     });
   }
 
-  async function runSearch(q, resetTrail) {
+  async function settleStatus(started) {
+    const wait = Math.max(0, 180 - (Date.now() - started));
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    setStatus("");
+  }
+
+  async function waitUntil(check) {
+    if (check()) return;
+    setStatus("Searching.", true);
+    const start = Date.now();
+    while (!check() && Date.now() - start < 20000) {
+      await new Promise((r) => setTimeout(r, 40));
+    }
+  }
+
+  async function waitForBooks() {
+    await waitUntil(() => state.booksReady);
+  }
+
+  async function waitForSearch() {
+    await waitUntil(() => state.searchReady && state.booksReady);
+  }
+
+  async function showEnglishHits(word) {
+    const ids = state.english[word] || [];
+    if (!ids.length) return false;
+    const refs = ids.slice(0, 40).map((id) => state.refs[id]).filter(Boolean);
+    const rows = [];
+    for (const ref of refs) {
+      const shard = await bookShard(ref.split(".")[0]);
+      const verse = shard.verses[ref] || {};
+      rows.push('<button type="button" class="cc-hit-row" data-verse="' + esc(ref) + '"><span class="cc-hit-copy">' +
+        '<span class="cc-hit-ref">' + esc(prettyRef(ref)) + '</span><span class="cc-hit-preview">' +
+        esc(cleanEnglish(verse.bsb || "")) + "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>");
+    }
+    showSub(word, rows.join("") + (ids.length > 40 ? '<p class="cc-meaning-note">Showing the first 40 verses.</p>' : ""), "home");
+    $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
+      btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse")));
+    });
+    return true;
+  }
+
+  async function openStrong(strong) {
+    const occ = await occFor(strong);
+    const first = (occ.v || []).map((id) => state.refs[id]).filter(Boolean)[0];
+    if (first) {
+      await openVerse(first, strong);
+      return;
+    }
+    showSub(strong, "<p>No tagged verses are stored for this word.</p>", "home");
+  }
+
+  async function runSearch(q) {
     q = String(q || "").trim();
     if (!q) return;
     hideSuggest();
     $("cc-q").value = q;
-    if (resetTrail !== false) state.trail = [];
-    if (!parseQueryRef(q)) state.fromRef = "";
-    setStatus("Searching.");
+    setStatus("Searching.", true);
+    const started = Date.now();
     try {
-      const strong = parseStrong(q);
-      if (strong) { state.tab = "meaning"; await renderWord(strong, 0); setStatus(""); return; }
+      if (!state.booksReady) await waitForBooks();
       const ref = parseQueryRef(q);
-      if (ref) { state.tab = "translations"; await renderVerse(ref); setStatus(""); return; }
+      if (ref) { await openVerse(ref); await settleStatus(started); return; }
       const chapter = parseQueryChapter(q);
-      if (chapter) { openChapterView(chapter.book, chapter.chapter); setStatus(""); return; }
-      if (/^\d+$/.test(q)) { await renderNumber(Number(q)); setStatus(""); return; }
-      const originalHit = await renderOriginal(q, false);
-      if (originalHit) { setStatus(""); return; }
-      if (/^[A-Za-z']+$/.test(q) && (state.english[q.toLowerCase()] || []).length) {
-        await renderEnglish(q.toLowerCase());
-        setStatus("");
+      if (chapter) { openChapter(chapter.book, chapter.chapter); await settleStatus(started); return; }
+      const bookOnly = findBook(q);
+      if (bookOnly) { openBook(bookOnly.id); await settleStatus(started); return; }
+      await waitForSearch();
+      const strong = parseStrong(q);
+      if (strong && state.lexicon[strong]) { await openStrong(strong); await settleStatus(started); return; }
+      if (/^\d+$/.test(q)) { await openNumbers(q); await settleStatus(started); return; }
+      const key = searchKey(q);
+      const origHits = state.xlitIndex[key] || [];
+      if (origHits.length === 1) { await openStrong(origHits[0]); await settleStatus(started); return; }
+      if (origHits.length > 1) {
+        showSub("Original-language matches", origHits.slice(0, 20).map((s) => {
+          const lex = lexOf(s);
+          return '<button type="button" class="cc-hit-row" data-strong="' + esc(s) + '"><span class="cc-hit-copy">' +
+            '<span class="cc-hit-ref">' + esc(s) + '</span><span class="cc-hit-preview">' + esc(lex.l || "") +
+            " · " + esc(speakable(xlitOf(lex))) + "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>";
+        }).join(""), "home");
+        $("cc-sub-body").querySelectorAll("[data-strong]").forEach((btn) => {
+          btn.addEventListener("click", () => openStrong(btn.getAttribute("data-strong")));
+        });
+        await settleStatus(started);
         return;
       }
-      const prefixHit = await renderOriginal(q, true);
-      if (prefixHit) { setStatus(""); return; }
-      showNoMatch(q);
-      setStatus("");
+      if (await showEnglishHits(q.toLowerCase())) { await settleStatus(started); return; }
+      showSub("No match", "<p>Nothing matched \"" + esc(q) + "\". Try a verse, a book and chapter, a Strong's number, or a Hebrew or Greek word.</p>", "home");
+      await settleStatus(started);
     } catch (err) {
       console.error(err);
       setStatus("The search could not finish. Reload the page and try again.");
     }
   }
 
-  function numberThemeHeadline(n) {
-    const raw = String((state.themes || {})[String(n)] || "").trim();
-    const match = raw.match(/points to\s+(.+?)\.?$/i);
-    const text = match ? match[1].trim() : raw.replace(/\.$/, "");
-    if (!text) return "";
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  }
-
-  function fillLetters() {
-    const grid = $("cc-letter-grid");
-    const base = state.letters.filter((r) => r.n.indexOf("sofit") === -1);
-    grid.innerHTML = base.map((r) => {
-      const meaning = [r.o, r.t].filter(Boolean).join(", ");
-      return '<article class="cc-letter">' +
-        '<div class="glyph" dir="rtl">' + esc(r.l) + "</div>" +
-        '<div class="cc-letter-copy">' +
-        '<p class="cc-letter-name">' + esc(r.n) + "</p>" +
-        '<p class="cc-letter-note">' + esc(meaning) + "</p>" +
-        "</div>" +
-        '<div class="cc-letter-val" aria-label="Numeric value ' + r.v + '">' + r.v + "</div>" +
-        "</article>";
-    }).join("");
-  }
-
-  function fillNumbers() {
-    const grid = $("cc-num-grid");
-    const items = state.numbers.items || {};
-    const keys = Object.keys(items).sort((a, b) => Number(a) - Number(b));
-    grid.innerHTML = keys.map((k) => {
-      const it = items[k];
-      const theme = numberThemeHeadline(k);
-      const note = ((it.patterns || [])[0] || {}).note || "";
-      const meta = countLabel(it.english_verses, "verse", "verses") + " · " + it.hebrew_tokens + " Heb · " + it.greek_tokens + " Grk";
-      const label = "Number " + k + (theme ? ", " + theme : "");
-      return '<button type="button" class="cc-num" data-q="' + k + '" aria-label="' + esc(label) + '">' +
-        '<span class="cc-num-n">' + k + "</span>" +
-        '<span class="cc-num-copy">' +
-        '<span class="cc-num-theme">' + esc(theme || ("Number " + k)) + "</span>" +
-        (note ? '<span class="cc-num-note">' + esc(note) + "</span>" : "") +
-        '<span class="cc-num-meta">' + esc(meta) + "</span>" +
-        "</span>" +
-        '<span class="cc-num-go" aria-hidden="true"></span>' +
-        "</button>";
-    }).join("");
-    grid.querySelectorAll("[data-q]").forEach((btn) => {
-      btn.addEventListener("click", () => runSearch(btn.getAttribute("data-q")));
-    });
+  function goBack() {
+    if (state.view === "verse") {
+      const parts = String(state.fromRef || "").split(".");
+      if (parts[0] && parts[1]) openChapter(parts[0], Number(parts[1]));
+      else showHome();
+      setHash("");
+      return;
+    }
+    if (state.backView === "numbers") {
+      openNumbers();
+      return;
+    }
+    if (String(state.backView).indexOf("book:") === 0) {
+      openBook(state.backView.slice(5));
+      return;
+    }
+    showHome();
+    setHash("");
   }
 
   async function boot() {
     try {
-      ensurePeekDom();
-      const [books, lexicon, letters, numbers, orig, english, explainers, themes] = await Promise.all([
-        loadJSON("/books.json"),
-        loadJSON("/lexicon.json"),
+      setStatus("Loading the concordance.", true);
+      const books = await loadJSON("/books.json");
+      state.books = books.books || [];
+      state.refs = books.refs || [];
+      buildVerseIndex();
+      state.booksReady = true;
+      renderIndex();
+      setStatus("");
+
+      const [letters, numbers, themes] = await Promise.all([
         loadJSON("/letters.json"),
         loadJSON("/numbers.json"),
-        loadJSON("/orig.json"),
-        loadJSON("/english.json"),
-        loadJSON("/word_explainers.json"),
         loadJSON("/number_themes.json"),
       ]);
-      state.books = books.books;
-      state.refs = books.refs;
-      state.lexicon = lexicon.entries || {};
       state.letters = letters.letters || [];
       state.letterMap = {};
       state.letters.forEach((r) => { state.letterMap[r.l] = r; });
       state.numbers = numbers;
+      state.themes = themes.items || {};
+
+      const [lexicon, orig, english, explainers] = await Promise.all([
+        loadJSON("/lexicon.json"),
+        loadJSON("/orig.json"),
+        loadJSON("/english.json"),
+        loadJSON("/word_explainers.json"),
+      ]);
+      state.lexicon = lexicon.entries || {};
       state.orig = orig;
       state.english = english.index || {};
       state.explainers = explainers.entries || {};
-      state.themes = themes.items || {};
-      state.ready = true;
-      buildVerseIndex();
       buildSearchIndex();
-      fillLetters();
-      fillNumbers();
-      setStatus("");
-      $("cc-q").value = "";
+
       const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
       const params = new URLSearchParams(location.search);
       if (params.get("q")) runSearch(params.get("q"));
-      else if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
-      else if (hash.indexOf("q=") === 0) runSearch(hash.slice(2));
-      else {
-        state.skipScroll = true;
-        openBooksView();
-      }
+      else if (state.pendingSearch) runSearch(state.pendingSearch);
+      else applyHash(hash);
     } catch (err) {
       console.error(err);
       setStatus("The concordance tables could not load.");
     }
+  }
+
+  function applyHash(hash) {
+    if (!hash) {
+      if (state.view !== "home") showHome();
+      return;
+    }
+    if (hash.indexOf("v=") === 0) {
+      const raw = hash.slice(2);
+      const [ref, extra] = raw.split("&w=");
+      openVerse(decodeURIComponent(ref), extra ? decodeURIComponent(extra) : "");
+      return;
+    }
+    if (hash.indexOf("q=") === 0) {
+      runSearch(hash.slice(2));
+      return;
+    }
+    if (hash.indexOf("book=") === 0) {
+      openBook(decodeURIComponent(hash.slice(5)));
+      return;
+    }
+    if (hash.indexOf("ch=") === 0) {
+      const parts = decodeURIComponent(hash.slice(3)).split(".");
+      openChapter(parts[0], Number(parts[1]));
+      return;
+    }
+    if (hash === "letters") openLetters();
+    if (hash === "numbers") openNumbers();
   }
 
   $("cc-form").addEventListener("submit", (e) => {
@@ -1881,24 +1221,25 @@
     const q = String($("cc-q").value || "").trim();
     hideSuggest();
     if (!q) {
-      openBooksView();
+      showHome();
       return;
     }
+    setStatus("Searching.", true);
     runSearch(q);
   });
+
   (function bindTypeahead() {
     const input = $("cc-q");
     if (!input) return;
     let active = -1;
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-controls", "cc-suggest");
-    input.setAttribute("aria-expanded", "false");
     input.addEventListener("input", () => {
       clearTimeout(suggestTimer);
       suggestTimer = setTimeout(() => {
         active = -1;
         renderSuggest(input.value);
-      }, 60);
+      }, 40);
     });
     input.addEventListener("keydown", (e) => {
       const box = $("cc-suggest");
@@ -1914,54 +1255,98 @@
           ? (active + 1) % opts.length
           : (active - 1 + opts.length) % opts.length;
         opts.forEach((el, i) => el.classList.toggle("is-active", i === active));
-        input.setAttribute("aria-activedescendant", opts[active].id);
       } else if (e.key === "Enter" && active >= 0 && opts[active]) {
         e.preventDefault();
         hideSuggest();
         runSearch(opts[active].getAttribute("data-suggest"));
       }
     });
-    input.addEventListener("blur", () => {
-      setTimeout(hideSuggest, 120);
-    });
+    input.addEventListener("blur", () => { setTimeout(hideSuggest, 120); });
   })();
+
   document.addEventListener("click", (e) => {
     if (!e.target.closest || e.target.closest(".cc-search")) return;
     hideSuggest();
   });
-  if (testamentEl) {
-    testamentEl.querySelectorAll("[data-testament]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.browse.testament = btn.getAttribute("data-testament") || "OT";
-        state.browse.view = "books";
-        renderBrowse();
+
+  $("cc-testament").querySelectorAll("[data-testament]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.testament = btn.getAttribute("data-testament") || "OT";
+      state.openSection = "";
+      $("cc-testament").querySelectorAll("[data-testament]").forEach((b) => {
+        const on = b.getAttribute("data-testament") === state.testament;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
       });
+      renderIndex();
     });
-  }
-  window.addEventListener("resize", () => {
-    if (!state.ready) return;
-    if (!browseSec || browseSec.hidden) return;
-    if (state.browse.view === "books") renderBrowse();
-    else renderBrowse();
-  });
-  window.addEventListener("hashchange", () => {
-    if (!state.ready || state.applyingHash) return;
-    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
-    else if (hash.indexOf("q=") === 0) runSearch(hash.slice(2));
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      closePeek();
-      closeNav();
-      hideSuggest();
-    }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const t = e.target;
-    if (t && t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
-    if (stepOpenVerse(e.key === "ArrowLeft" ? -1 : 1)) e.preventDefault();
   });
 
+  $("cc-open-letters").addEventListener("click", openLetters);
+  $("cc-open-numbers").addEventListener("click", () => openNumbers());
+  $("cc-back").addEventListener("click", goBack);
+  $("cc-sub-back").addEventListener("click", goBack);
+  $("cc-prev").addEventListener("click", () => {
+    const prev = neighborVerse(state.fromRef, -1);
+    if (prev) openVerse(prev);
+  });
+  $("cc-next").addEventListener("click", () => {
+    const next = neighborVerse(state.fromRef, 1);
+    if (next) openVerse(next);
+  });
+  $("cc-ctx").addEventListener("click", () => {
+    state.contextOn = !state.contextOn;
+    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
+    renderContext();
+  });
+  $("cc-wheel-prev").addEventListener("click", () => selectWord(state.wordIndex - 1, true));
+  $("cc-wheel-next").addEventListener("click", () => selectWord(state.wordIndex + 1, true));
+
+  (function bindWheelDrag() {
+    const wheel = $("cc-wheel");
+    if (!wheel) return;
+    let startX = 0;
+    let dragging = false;
+    const onStart = (x) => { startX = x; dragging = true; };
+    const onMove = (x) => {
+      if (!dragging) return;
+      const dx = x - startX;
+      if (Math.abs(dx) < 28) return;
+      selectWord(state.wordIndex + (dx < 0 ? 1 : -1), true);
+      startX = x;
+    };
+    const onEnd = () => { dragging = false; };
+    wheel.addEventListener("pointerdown", (e) => {
+      if (e.target.closest && e.target.closest("button")) return;
+      wheel.setPointerCapture(e.pointerId);
+      onStart(e.clientX);
+    });
+    wheel.addEventListener("pointermove", (e) => onMove(e.clientX));
+    wheel.addEventListener("pointerup", onEnd);
+    wheel.addEventListener("pointercancel", onEnd);
+  })();
+
+  window.addEventListener("hashchange", () => {
+    if (state.applyingHash) return;
+    applyHash(decodeURIComponent((location.hash || "").replace(/^#/, "")));
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideSuggest();
+    if (state.view !== "verse") return;
+    if (e.key === "ArrowLeft") {
+      if (e.shiftKey) {
+        const prev = neighborVerse(state.fromRef, -1);
+        if (prev) openVerse(prev);
+      } else selectWord(state.wordIndex - 1, true);
+    }
+    if (e.key === "ArrowRight") {
+      if (e.shiftKey) {
+        const next = neighborVerse(state.fromRef, 1);
+        if (next) openVerse(next);
+      } else selectWord(state.wordIndex + 1, true);
+    }
+  });
+
+  renderIndex();
   boot();
 })();

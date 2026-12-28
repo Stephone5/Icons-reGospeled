@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Original-language concordance, Icons reGospeled</title>
-<meta name="description" content="Search the Hebrew and Greek Bible by verse, English word, original word, Strong's number, or biblical number. Compare public-domain English translations and see grammar, editions, and cross-references.">
+<title>Concordance, Icons reGospeled</title>
+<meta name="description" content="Hebrew and Greek words, in plain English. Search any verse or word, then read the original language with letter tiles, biblical numbers, and other verses where the word appears.">
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/brand.css">
-<link rel="stylesheet" href="/concordance/concordance.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Epilogue:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/brand.css?v=v6-20261228d">
+<link rel="stylesheet" href="/concordance/concordance.css?v=v6-20261228d">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -26,13 +26,13 @@
   })(window, document, "clarity", "script", "zzs20odfxv");
 </script>
 </head>
-<body>
+<body class="cc-landing">
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
-<header class="cc-hdr">
+<header class="cc-hdr" id="cc-hdr-land">
   <div class="cc-hdr-in">
     <a class="cc-brand" href="/"><img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled"></a>
-    <button class="cc-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span><span></span></button>
+    <button class="cc-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span></button>
     <nav class="cc-menu" id="cc-menu" aria-label="Primary">
       <a href="/about/">About</a>
       <a href="/community/">Community</a>
@@ -45,101 +45,107 @@
   </div>
 </header>
 
+<header class="cc-verse-hdr" id="cc-hdr-verse" hidden>
+  <button type="button" class="cc-back" id="cc-back">&lsaquo; Back</button>
+  <p class="cc-verse-ref" id="cc-verse-ref">GENESIS 1:1</p>
+  <div class="cc-verse-tools">
+    <button type="button" class="cc-ctx" id="cc-ctx" aria-pressed="false">Context</button>
+    <button type="button" class="cc-arrow" id="cc-prev" aria-label="Previous verse">&lsaquo;</button>
+    <button type="button" class="cc-arrow" id="cc-next" aria-label="Next verse">&rsaquo;</button>
+  </div>
+</header>
+
 <main class="cc">
-  <section class="cc-hero">
-    <div class="cc-wrap">
-      <h1 class="stitle">Original-language concordance</h1>
-      <p class="lead">Hebrew and Greek words, with plain-English notes.</p>
+  <section class="cc-home" id="cc-home">
+    <div class="cc-hero">
+      <svg class="cc-cross" viewBox="0 0 170 215" fill="none" aria-hidden="true">
+        <rect x="77" y="10" width="16" height="195" rx="4" fill="#8A6413"/>
+        <rect x="24" y="64" width="122" height="16" rx="4" fill="#8A6413"/>
+      </svg>
+      <h1>CONCORDANCE</h1>
+      <p>Hebrew and Greek words, in plain English.</p>
     </div>
-  </section>
 
-  <section class="cc-search-sec">
-    <div class="cc-wrap">
-      <form class="cc-search" id="cc-form" role="search">
-        <label class="sr-only" for="cc-q">Search the concordance</label>
-        <div class="cc-search-field">
-          <input id="cc-q" name="q" type="search" autocomplete="off" value="" placeholder="Try John 3:16, grace, H7225, or 7" enterkeyhint="search">
-          <div class="cc-suggest" id="cc-suggest" role="listbox" hidden></div>
-        </div>
-        <button class="btn btn-gold" type="submit">Search</button>
-      </form>
-      <p class="cc-status" id="cc-status" role="status">Loading the concordance tables.</p>
-    </div>
-  </section>
-
-  <section class="cc-browse-sec" id="cc-browse-sec">
-    <div class="cc-wrap">
-      <div class="cc-browse" id="cc-browse">
-        <div class="cc-testament" id="cc-testament" role="tablist" aria-label="Testament">
-          <button type="button" role="tab" data-testament="OT" aria-selected="true">Old Testament (39)</button>
-          <button type="button" role="tab" data-testament="NT" aria-selected="false">New Testament (27)</button>
-        </div>
-        <div class="cc-browse-head" id="cc-browse-head" hidden></div>
-        <div id="cc-browse-body"></div>
+    <form class="cc-search" id="cc-form" role="search">
+      <label class="sr-only" for="cc-q">Search any verse or word</label>
+      <div class="cc-search-bar">
+        <svg class="cc-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="cc-q" name="q" type="search" autocomplete="off" value="" placeholder="Search any verse or word..." enterkeyhint="search">
+        <button class="cc-search-go" type="submit" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
       </div>
+      <div class="cc-suggest" id="cc-suggest" role="listbox" hidden></div>
+    </form>
+    <p class="cc-status" id="cc-status" role="status">Loading the concordance.</p>
+
+    <div class="cc-tabs" id="cc-testament" role="tablist" aria-label="Testament">
+      <button type="button" class="cc-tab is-active" role="tab" data-testament="OT" aria-selected="true">OLD TESTAMENT <span>(39)</span></button>
+      <button type="button" class="cc-tab" role="tab" data-testament="NT" aria-selected="false">NEW TESTAMENT <span>(27)</span></button>
+    </div>
+
+    <div class="cc-index" id="cc-index"></div>
+
+    <div class="cc-ref-divider" aria-hidden="true"></div>
+
+    <div class="cc-refs">
+      <button type="button" class="cc-ref-row" id="cc-open-letters">
+        <span class="cc-ref-left"><span class="cc-ref-glyph" lang="he">א</span><span class="cc-ref-title">Hebrew Alphabet</span></span>
+        <span class="cc-ref-right"><span>22 letters</span><span class="cc-chev" aria-hidden="true">&rsaquo;</span></span>
+      </button>
+      <button type="button" class="cc-ref-row" id="cc-open-numbers">
+        <span class="cc-ref-left"><span class="cc-ref-glyph">7</span><span class="cc-ref-title">Biblical Numbers</span></span>
+        <span class="cc-ref-right"><span>Recurring patterns</span><span class="cc-chev" aria-hidden="true">&rsaquo;</span></span>
+      </button>
     </div>
   </section>
 
-  <section class="cc-results" id="cc-results" hidden>
-    <div class="cc-wrap">
-      <nav class="cc-trail" id="cc-trail" hidden aria-label="Bible path"></nav>
-      <div id="cc-out"></div>
+  <section class="cc-sub" id="cc-sub" hidden>
+    <div class="cc-sub-head">
+      <button type="button" class="cc-back" id="cc-sub-back">&lsaquo; Back</button>
+      <h1 class="cc-sub-title" id="cc-sub-title">Genesis</h1>
     </div>
+    <div id="cc-sub-body"></div>
   </section>
 
-  <section class="cc-letters" id="letters">
-    <div class="cc-wrap">
-      <details class="cc-drawer" id="cc-letters-drawer">
-        <summary>
-          <span>Hebrew Alphabet (22 letters)</span>
-          <svg class="cc-drawer-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <p>Each of the 22 letters has an ancient pictographic origin and a numeric value. Final forms keep the value of the base letter. Open a Hebrew word to see its letter tiles and total.</p>
-        <div class="cc-letter-grid" id="cc-letter-grid"></div>
-      </details>
-    </div>
-  </section>
-
-  <section class="cc-numbers" id="numbers">
-    <div class="cc-wrap">
-      <details class="cc-drawer" id="cc-numbers-drawer">
-        <summary>
-          <span>Biblical Numbers</span>
-          <svg class="cc-drawer-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <p>Tap any number to see where it appears in Scripture and how it is used.</p>
-        <div class="cc-num-grid" id="cc-num-grid"></div>
-      </details>
-    </div>
-  </section>
-
-  <section class="cc-credits" id="credits">
-    <div class="cc-wrap">
-      <details class="cc-drawer cc-credits-drawer" id="cc-credits-drawer">
-        <summary>
-          <span>Credits and licenses</span>
-          <svg class="cc-drawer-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </summary>
-        <ul class="cc-credit-list">
-          <li><a href="https://www.STEPBible.org">STEP Bible</a> TAGNT, TAHOT, TBESH, TBESG, TFLSJ, TVTMS, TEGMC, and TEHMC, used under CC BY 4.0. The CC BY-NC ESV tagging file is not used.</li>
-          <li><a href="https://openlxx.org">OpenLXX</a> Septuagint text with lemma, Strong's number, and grammar, dedicated to the public domain under CC0.</li>
-          <li><a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> cross-references, used under CC BY 4.0.</li>
-          <li>Berean Standard Bible, public domain / CC0. World English Bible, King James Version, American Standard Version 1901, and Young's Literal Translation, public domain.</li>
-          <li>Word explanations are original plain-English notes drawn from those public-domain and CC BY 4.0 sources, with STEP Bible attribution.</li>
-        </ul>
-      </details>
-    </div>
+  <section class="cc-verse" id="cc-verse" hidden>
+    <div class="cc-context" id="cc-context" hidden></div>
+    <div class="cc-anchor" id="cc-anchor"></div>
+    <article class="cc-sheet" id="cc-sheet" hidden>
+      <div class="cc-grab" aria-hidden="true"></div>
+      <div id="cc-sheet-body"></div>
+    </article>
   </section>
 </main>
 
-<footer class="cc-foot">
-  <div class="cc-wrap">
-    <p>Icons reGospeled. Grace = peace.</p>
-    <p><a href="/contact/">Contact</a></p>
+<div class="cc-wheel" id="cc-wheel" hidden>
+  <div class="cc-wheel-words">
+    <button type="button" class="cc-wheel-chev" id="cc-wheel-prev" aria-label="Previous word">&lsaquo;</button>
+    <div class="cc-wheel-track" id="cc-wheel-track"></div>
+    <button type="button" class="cc-wheel-chev" id="cc-wheel-next" aria-label="Next word">&rsaquo;</button>
   </div>
+  <div class="cc-ticks" id="cc-ticks" aria-hidden="true"></div>
+</div>
+
+<footer class="cc-foot" id="cc-foot">
+  <details class="cc-credits">
+    <summary>Credits and licenses</summary>
+    <ul>
+      <li><a href="https://www.STEPBible.org">STEP Bible</a> TAGNT, TAHOT, TBESH, TBESG, TFLSJ, TVTMS, TEGMC, and TEHMC, used under CC BY 4.0. The CC BY-NC ESV tagging file is not used.</li>
+      <li><a href="https://openlxx.org">OpenLXX</a> Septuagint text with lemma, Strong's number, and grammar, dedicated to the public domain under CC0.</li>
+      <li><a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> cross-references, used under CC BY 4.0.</li>
+      <li>Berean Standard Bible, public domain / CC0. World English Bible, King James Version, American Standard Version 1901, and Young's Literal Translation, public domain.</li>
+      <li>Word explanations are original plain-English notes drawn from those public-domain and CC BY 4.0 sources, with STEP Bible attribution.</li>
+    </ul>
+  </details>
+  <p>Icons reGospeled. Grace = peace. <a href="/contact/">Contact</a></p>
 </footer>
 
-<script src="/concordance/concordance.js"></script>
+<script src="/concordance/concordance.js?v=v6-20261228d"></script>
 <script>
 (function(){
   var b=document.querySelector('.cc-toggle'), n=document.getElementById('cc-menu');
