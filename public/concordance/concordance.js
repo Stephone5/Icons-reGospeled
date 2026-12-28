@@ -309,6 +309,29 @@
     if (meta && meta.t) state.browse.testament = meta.t;
   }
 
+  function verseArrow(dir, targetRef) {
+    const prev = dir < 0;
+    const label = prev ? "Previous verse" : "Next verse";
+    const title = targetRef ? prettyRef(targetRef) : label;
+    const path = prev ? "M7.6 2.2 L3.4 6 L7.6 9.8" : "M4.4 2.2 L8.6 6 L4.4 9.8";
+    return '<button type="button" class="cc-verse-arrow" aria-label="' + label + '" title="' + esc(title) + '"' +
+      (targetRef ? ' data-verse="' + esc(targetRef) + '" data-verse-step="' + dir + '"' : " disabled") + ">" +
+      '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="' + path +
+      '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      "</button>";
+  }
+
+  function stepOpenVerse(dir) {
+    if (!state.fromRef || results.hidden) return false;
+    if (!out.querySelector(".cc-verse-head")) return false;
+    const next = neighborVerse(state.fromRef, dir);
+    if (!next) return false;
+    location.hash = "v=" + encodeURIComponent(next);
+    state.tab = "translations";
+    renderVerse(next);
+    return true;
+  }
+
   function neighborVerse(ref, dir) {
     const parts = String(ref || "").split(".");
     const book = parts[0];
@@ -1052,18 +1075,23 @@
     const numHits = verseNumberHits(verse);
     const prevRef = neighborVerse(ref, -1);
     const nextRef = neighborVerse(ref, 1);
+    const bsb = cleanEnglish(verse.bsb || "");
+    const verseText = bsb
+      ? '<p class="cc-verse-text"><span class="cc-verse-bsb">BSB</span> ' + esc(bsb) + "</p>"
+      : "";
 
     showResults(
       '<article class="cc-card">' +
-        "<h2 class=\"stitle\">" + esc(prettyRef(ref)) + "</h2>" +
+        '<div class="cc-verse-head">' +
+          verseArrow(-1, prevRef) +
+          "<h2 class=\"stitle\">" + esc(prettyRef(ref)) + "</h2>" +
+          verseArrow(1, nextRef) +
+        "</div>" +
+        verseText +
         (isHeb ? '<p class="cc-dir">Reads right to left</p>' : "") +
         '<p class="cc-orig"' + (isHeb ? ' dir="rtl"' : "") + ">" + orig + "</p>" +
         '<p class="cc-meta">Hover or tap a word for a short preview. Open the full word card from the preview.</p>' +
         numberChips(numHits) +
-        '<div class="cc-verse-nav">' +
-          '<button type="button" data-verse-step="-1"' + (prevRef ? ' data-verse="' + esc(prevRef) + '"' : " disabled") + ">Previous verse</button>" +
-          '<button type="button" data-verse-step="1"' + (nextRef ? ' data-verse="' + esc(nextRef) + '"' : " disabled") + ">Next verse</button>" +
-        "</div>" +
       "</article>" +
       tabsHtml("verse", state.tab) +
       '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
@@ -1542,7 +1570,14 @@
     if (!browseSec || browseSec.hidden) return;
     if (state.browse.view === "books") renderBrowse();
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePeek(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePeek();
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && t.closest && t.closest("input, textarea, select, [contenteditable='true']")) return;
+    if (stepOpenVerse(e.key === "ArrowLeft" ? -1 : 1)) e.preventDefault();
+  });
 
   boot();
 })();
