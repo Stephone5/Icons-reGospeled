@@ -32,7 +32,7 @@
 <header class="cc-hdr">
   <div class="cc-hdr-in">
     <a class="cc-brand" href="/"><img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled"></a>
-    <button class="cc-toggle" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span><span></span></button>
+    <button class="cc-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span><span></span></button>
     <nav class="cc-menu" id="cc-menu" aria-label="Primary">
       <a href="/about/">About</a>
       <a href="/community/">Community</a>
@@ -49,7 +49,7 @@
   <section class="cc-hero">
     <div class="cc-wrap">
       <h1 class="stitle">Original-language concordance</h1>
-      <p class="lead">Search a verse, word, Strong's number, or biblical number.</p>
+      <p class="lead">Hebrew and Greek words, with plain-English notes.</p>
     </div>
   </section>
 
@@ -57,7 +57,10 @@
     <div class="cc-wrap">
       <form class="cc-search" id="cc-form" role="search">
         <label class="sr-only" for="cc-q">Search the concordance</label>
-        <input id="cc-q" name="q" type="search" autocomplete="off" value="" placeholder="Search a verse, word, Strong's number, or number" enterkeyhint="search">
+        <div class="cc-search-field">
+          <input id="cc-q" name="q" type="search" autocomplete="off" value="" placeholder="Try John 3:16, grace, H7225, or 7" enterkeyhint="search">
+          <div class="cc-suggest" id="cc-suggest" role="listbox" hidden></div>
+        </div>
         <button class="btn btn-gold" type="submit">Search</button>
       </form>
       <p class="cc-status" id="cc-status" role="status">Loading the concordance tables.</p>
@@ -140,16 +143,27 @@
 <script>
 (function(){
   var b=document.querySelector('.cc-toggle'), n=document.getElementById('cc-menu');
+  function setNav(open){
+    document.body.classList.toggle('cc-nav-open', open);
+    if(!b) return;
+    b.setAttribute('aria-expanded', open?'true':'false');
+    b.setAttribute('aria-label', open?'Close menu':'Menu');
+  }
   if(b&&n){
-    b.addEventListener('click',function(){
-      var o=document.body.classList.toggle('cc-nav-open');
-      b.setAttribute('aria-expanded', o?'true':'false');
+    b.addEventListener('click',function(e){
+      e.stopPropagation();
+      setNav(!document.body.classList.contains('cc-nav-open'));
     });
     n.querySelectorAll('a').forEach(function(a){
-      a.addEventListener('click',function(){
-        document.body.classList.remove('cc-nav-open');
-        b.setAttribute('aria-expanded','false');
-      });
+      a.addEventListener('click',function(){ setNav(false); });
+    });
+    document.addEventListener('click',function(e){
+      if(!document.body.classList.contains('cc-nav-open')) return;
+      if(e.target.closest && (e.target.closest('.cc-menu') || e.target.closest('.cc-toggle'))) return;
+      setNav(false);
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape') setNav(false);
     });
   }
   document.querySelectorAll('a[href]').forEach(function(a){
