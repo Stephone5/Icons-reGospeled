@@ -22,7 +22,8 @@ const {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/brand.css" />
+  <link rel="stylesheet" href="/assets/brand.css?v=v7-20261228h" />
+  <script is:inline src="/assets/site-chrome.js?v=v7-20261228h"></script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
   <script is:inline>
@@ -377,6 +378,7 @@ const {
     const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
     const emailOk = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
     document.querySelectorAll('form.signup').forEach((f) => {
+      if (f.closest('footer')) return;
       const nameInput = f.querySelector('input[name=name], input[autocomplete=name]');
       const emailInput = f.querySelector('input[type=email]');
       const msg =

@@ -86,6 +86,40 @@ h3{font-size:var(--s0);font-weight:700;}
   66%{transform:translate(24vw,-6vw) rotate(150deg) scale(.88,1.22);border-radius:40% 60% 58% 42% / 44% 58% 42% 56%;}
   100%{transform:translate(0,0) rotate(360deg) scale(1,1);border-radius:50% 50% 55% 45% / 48% 52% 48% 52%;}}
 @media(prefers-reduced-motion:reduce){.aurora span{animation:none;}}
+
+/* ---- shared site header (Astro, Concordance, Book Finder) ---- */
+[data-site-header]{min-height:var(--header-h);}
+.site-header{position:sticky;top:0;z-index:50;background:rgba(236,238,242,.86);
+  backdrop-filter:saturate(140%) blur(0.625rem);-webkit-backdrop-filter:saturate(140%) blur(0.625rem);
+  border-bottom:var(--hairline) solid var(--line);font-family:var(--sans);}
+.site-header .wrap{max-width:67.5rem;margin:0 auto;padding-inline:var(--s1);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:var(--s0);padding-top:var(--s-1);padding-bottom:var(--s-1);}
+.site-header .brand{flex-shrink:0;display:inline-flex;align-items:center;text-decoration:none;line-height:0;}
+.site-header .brand-logo{height:var(--s2);width:auto;max-width:none;display:block;}
+.site-header .nav{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap;}
+.site-header .nav a{color:var(--ink);text-decoration:none;font-size:var(--s0);font-weight:600;}
+.site-header .nav a:hover{color:var(--gold);}
+.site-header .nav a[aria-current]{color:var(--gold);}
+.site-header .nav a.give{background:var(--gold-fill);color:var(--on-gold);padding:var(--s-1) var(--s0);border-radius:62.5rem;}
+.site-header .nav a.give:hover{color:var(--on-gold);box-shadow:var(--shadow);}
+.site-header .nav-toggle{display:none;flex-direction:column;justify-content:center;gap:var(--s-3);
+  width:var(--s2);height:var(--s2);padding:var(--s-1);background:none;border:0;cursor:pointer;border-radius:0.625rem;}
+.site-header .nav-toggle span{display:block;height:0.125rem;width:100%;background:var(--ink);border-radius:0.125rem;
+  transition:transform .2s ease,opacity .2s ease;}
+@media(max-width:51.25rem){
+  .site-header .nav-toggle{display:flex;}
+  .site-header .nav{position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;
+    gap:var(--s-2);padding:var(--s0) var(--s1) var(--s1);background:var(--ground);border-bottom:var(--hairline) solid var(--line);
+    box-shadow:var(--shadow);display:none;}
+  body.nav-open .site-header .nav{display:flex;}
+  .site-header .nav a{padding:var(--s-1) var(--s-2);font-size:var(--s0);border-bottom:var(--hairline) solid var(--line);}
+  .site-header .nav a:last-child{border-bottom:0;}
+  .site-header .nav a.give{text-align:center;margin-top:var(--s-1);border-bottom:0;}
+  body.nav-open .site-header .nav-toggle span:nth-child(1){transform:translateY(calc(var(--s-3) + 0.125rem)) rotate(45deg);}
+  body.nav-open .site-header .nav-toggle span:nth-child(2){opacity:0;}
+  body.nav-open .site-header .nav-toggle span:nth-child(3){transform:translateY(calc((var(--s-3) + 0.125rem) * -1)) rotate(-45deg);}
+}
 /* mobile: small viewports need bigger blobs + less blur, or the clouds vanish */
 @media(max-width:40rem){
   .aurora{filter:blur(2.5rem) saturate(128%);inset:-8%;}
@@ -750,10 +784,28 @@ section{padding-block:var(--s2);}
 .program-body p{margin:0 0 var(--s0);}
 .program-body .cta-row{margin-top:var(--s1);}
 footer.site-footer{
+  background:var(--ink);
+  color:#CDC7BB;
+  position:relative;
+  z-index:1;
+  font-family:var(--sans);
   padding:var(--s1) 0 calc(var(--s1) + var(--s2));
   border-top:var(--hairline) solid rgba(243,239,231,.22);
 }
-footer.site-footer .wrap{padding-inline:var(--s1);}
+footer.site-footer a{color:#E7C77A;text-decoration:none;}
+footer.site-footer a:hover{text-decoration:underline;}
+footer.site-footer .wrap{max-width:67.5rem;margin:0 auto;padding-inline:var(--s1);}
+footer.site-footer .btn{
+  display:inline-block;text-decoration:none;font-weight:700;font-size:var(--s0);
+  font-family:var(--sans);padding:var(--s-1) var(--s1);border-radius:62.5rem;
+  border:0.09375rem solid transparent;cursor:pointer;
+}
+footer.site-footer .btn-gold{background:var(--gold-fill);color:var(--on-gold);box-shadow:var(--shadow);}
+footer.site-footer .signup input{
+  border-radius:62.5rem;border:0.09375rem solid var(--line);
+  font-family:var(--sans);background:var(--white);color:var(--ink);
+}
+footer.site-footer .signup input:focus{outline:none;border-color:var(--gold-fill);}
 footer.site-footer .footer-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr);
