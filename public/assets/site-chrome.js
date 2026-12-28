@@ -13,7 +13,7 @@
     { href: '/give/', label: 'Give', give: true }
   ];
 
-  var SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
+  var SIGNUP = 'https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec';
 
   function normalizePath(pathname) {
     var path = String(pathname || '/');
@@ -176,13 +176,8 @@
         try {
           fetch(SIGNUP, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              'entry.2115050494': name,
-              'entry.1140839318': email,
-              'entry.164307142': source
-            })
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ email: email, name: name, source: source })
           }).catch(function () {});
         } catch (err) {}
         f.reset();

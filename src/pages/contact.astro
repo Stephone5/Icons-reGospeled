@@ -90,8 +90,7 @@ import Base from '../layouts/Base.astro';
       const msg = form.querySelector('.form-msg');
       if (!subjectInput || !messageInput || !emailPrompt || !emailInput || !button || !msg) return;
 
-      const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
-      const ENDPOINT = 'https://formsubmit.co/ajax/jdkrider@iconsrg.org';
+      const ENDPOINT = 'https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec';
       const FALLBACK = 'The message did not send. Please email jdkrider@iconsrg.org.';
       const emailOk = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
 
@@ -145,33 +144,22 @@ import Base from '../layouts/Base.astro';
         button.textContent = 'Sending...';
         setMsg('', false);
 
-        const payload = {
-          email: visitorEmail,
-          _replyto: visitorEmail,
-          _subject: subject,
-          message: message,
-          _template: 'basic',
-          _captcha: 'false',
-          _honey: (honeyInput && honeyInput.value) || '',
-        };
-
-        const signupData = new FormData();
-        signupData.append('entry.2115050494', '');
-        signupData.append('entry.1140839318', visitorEmail);
-        signupData.append('entry.164307142', 'Contact message');
-        try {
-          fetch(SIGNUP, { method: 'POST', mode: 'no-cors', body: signupData }).catch(() => {});
-        } catch (err) {}
-
         try {
           const res = await fetch(ENDPOINT, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify(payload),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              email: visitorEmail,
+              name: '',
+              source: 'Contact message',
+              subject: subject,
+              message: message,
+              honey: (honeyInput && honeyInput.value) || '',
+            }),
           });
           let data = null;
           try { data = await res.json(); } catch (err) {}
-          const ok = res.ok && data && (data.success === true || data.success === 'true');
+          const ok = res.ok && data && data.ok === true;
           if (ok) {
             form.reset();
             resetToStep1();
