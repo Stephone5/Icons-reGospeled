@@ -22,8 +22,8 @@ const {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@500;600;700&family=Epilogue:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/assets/brand.css?v=v7-20261228h" />
-  <script is:inline src="/assets/site-chrome.js?v=v7-20261228h"></script>
+  <link rel="stylesheet" href="/assets/brand.css?v=v7-20261228j" />
+  <script is:inline src="/assets/site-chrome.js?v=v7-20261228j"></script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
   <script is:inline>
@@ -374,8 +374,8 @@ const {
       upd();
     }
 
-    // Email signup writes straight into the IrG Google Sheet.
-    const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
+    // Email signup writes through the deduplicating Apps Script Web App.
+    const SIGNUP = 'https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec';
     const emailOk = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
     document.querySelectorAll('form.signup').forEach((f) => {
       if (f.closest('footer')) return;
@@ -412,13 +412,8 @@ const {
         try {
           fetch(SIGNUP, {
             method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-              'entry.2115050494': name,
-              'entry.1140839318': email,
-              'entry.164307142': source,
-            }),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ email: email, name: name, source: source }),
           }).catch(() => {});
         } catch (err) {}
         f.reset();

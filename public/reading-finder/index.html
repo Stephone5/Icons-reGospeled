@@ -172,7 +172,7 @@
   .sugg .none{color:var(--muted);font-size:13.5px;padding:10px 12px;cursor:default;}
 </style>
 <!-- shared brand layer: tokens + ambient clouds, kept in sync with the main site -->
-<link rel="stylesheet" href="/assets/brand.css?v=v7-20261228h">
+<link rel="stylesheet" href="/assets/brand.css?v=v7-20261228j">
 <style>
   /* brand.css sets h1.stitle margin to 0 after the finder rules, which left-aligns the 18ch heading. */
   .rf .hero h1.stitle{margin-inline:auto;text-align:center;}
@@ -181,7 +181,7 @@
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
 <div data-site-header></div>
-<script src="/assets/site-chrome.js?v=v7-20261228h"></script>
+<script src="/assets/site-chrome.js?v=v7-20261228j"></script>
 
 <div class="rf">
 <h2 class="sr-only">Icons reGospeled Book Finder: answer three questions to receive two book recommendations, then browse the full library.</h2>
@@ -284,8 +284,8 @@
   var CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vTptRvry0Ir-FBVTPp1znnSLQx89LN8wHRufZWnhQnuaARqFlHFu7HFdc-mM6YkBjI2pagnZKSy3_q7/pub?output=csv";
   var B=[];
   var AFF="";
-  var SHEET="https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse";
-  function subscribe(nm, em){try{fetch(SHEET,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"entry.2115050494":nm,"entry.1140839318":em,"entry.164307142":"Book Finder"})}).catch(function(){});}catch(e){}}
+  var SHEET="https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec";
+  function subscribe(nm, em){try{fetch(SHEET,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({email:em,name:nm,source:"Book Finder"})}).catch(function(){});}catch(e){}}
 
   var CATTONE={Grace:"#4A4038",Restoration:"#39342C",Fathers:"#454049",Healing:"#3E4A45",Contemplation:"#3B4353",Formation:"#4A4636"};
   var LEAD={worn:"For a faith that's left you worn out, this ",hell:"For the hell-and-restoration question, this ",church:"For the ancient church's vision, this ",healing:"For whole-person healing, this ",beauty:"For beauty and contemplation, this "};
