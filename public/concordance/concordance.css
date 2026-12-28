@@ -743,6 +743,7 @@ body.cc-occ-lock{
 }
 .cc-occ-jump-label{
   font-size:0.72rem;font-weight:600;color:var(--cc-muted);flex-shrink:0;
+  white-space:nowrap;
 }
 .cc-occ-jump{
   flex:1;min-width:0;min-height:var(--cc-tap);

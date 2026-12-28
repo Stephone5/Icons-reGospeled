@@ -1,9 +1,9 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261228k";
+  const BUILD = "v7-20261228l";
   const OCC_INLINE = 2;
-  const OCC_CHUNK = 36;
+  const OCC_CHUNK = 48;
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -104,7 +104,9 @@
     occModalOpen: false,
     occModalScroll: 0,
     occModalStrong: "",
+    occModalAllRefs: [],
     occModalRefs: [],
+    occModalBook: "",
     occModalShown: 0,
     occModalBusy: false,
     occModalSeq: 0,
@@ -1202,6 +1204,31 @@
     return data;
   }
 
+  async function fullBookShard(book) {
+    const path = "/verses/" + book + ".json";
+    if (state.cache[path] && state.cache[path].verses) return state.cache[path];
+    const cached = readBookCache(book);
+    if (cached && cached.full && cached.verses) {
+      const data = { verses: cached.verses };
+      state.cache[path] = data;
+      return data;
+    }
+    return loadJSON(path);
+  }
+
+  function readyBookShard(book) {
+    const path = "/verses/" + book + ".json";
+    if (state.cache[path] && state.cache[path].verses) return state.cache[path];
+    return null;
+  }
+
+  function occModalSnippet(shard, ref, strong) {
+    if (!shard || !shard.verses || !shard.verses[ref]) return "";
+    const verse = shard.verses[ref];
+    const preview = cleanEnglish(verse.bsb || "");
+    return xrefPreviewHtml(preview, verse.w || [], strong);
+  }
+
   async function occFor(strong) {
     const shard = strong.charAt(0) + strong.charAt(1);
     const data = await loadJSON("/occ/" + shard + ".json");
@@ -1629,7 +1656,7 @@
           '<button type="button" class="cc-occ-close" id="cc-occ-close" aria-label="Close">Close</button>' +
         "</div>" +
         '<div class="cc-occ-jump-wrap">' +
-          '<label class="cc-occ-jump-label" for="cc-occ-jump">Jump to book</label>' +
+          '<label class="cc-occ-jump-label" for="cc-occ-jump">Filter by book</label>' +
           '<select class="cc-occ-jump" id="cc-occ-jump"></select>' +
         "</div>" +
         '<div class="cc-occ-scroll" id="cc-occ-scroll" tabindex="0"></div>' +
@@ -1650,18 +1677,50 @@
     }
     const jump = modal.querySelector("#cc-occ-jump");
     if (jump) {
-      jump.addEventListener("change", () => jumpOccModalBook(jump.value));
+      jump.addEventListener("change", () => filterOccModalBook(jump.value));
     }
     return modal;
   }
 
-  function occModalBooks(refs) {
+  function occModalBookCounts(refs) {
     const books = [];
+    const counts = {};
     (refs || []).forEach((ref) => {
       const id = String(ref).split(".")[0];
-      if (id && books.indexOf(id) === -1) books.push(id);
+      if (!id) return;
+      if (!counts[id]) {
+        counts[id] = 0;
+        books.push(id);
+      }
+      counts[id] += 1;
     });
-    return books;
+    return { books: books, counts: counts };
+  }
+
+  function occModalCountLabel(refs, book) {
+    const n = (refs || []).length;
+    const noun = n === 1 ? " verse" : " verses";
+    if (book) return formatCount(n) + noun + " in " + bookDisplayName(book);
+    return formatCount(n) + noun + " across the Bible";
+  }
+
+  function occModalOptionHtml(refs) {
+    const info = occModalBookCounts(refs);
+    return '<option value="">All books (' + formatCount((refs || []).length) + ")</option>" +
+      info.books.map((id) =>
+        '<option value="' + esc(id) + '">' + esc(bookDisplayName(id)) + " (" + formatCount(info.counts[id]) + ")</option>"
+      ).join("");
+  }
+
+  function bindOccModalRows(rows) {
+    (rows || []).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ref = btn.getAttribute("data-verse");
+        const hitStrong = btn.getAttribute("data-strong");
+        closeOccModal();
+        openFromXref(ref, hitStrong);
+      });
+    });
   }
 
   async function fillOccModalChunk() {
@@ -1672,96 +1731,94 @@
     if (!scroller) return;
     const seq = state.occModalSeq;
     const strong = state.occModalStrong;
+    const filteredBook = state.occModalBook || "";
     state.occModalBusy = true;
     const start = state.occModalShown;
     const end = Math.min(refs.length, start + OCC_CHUNK);
     const slice = refs.slice(start, end);
-    let lastBook = start > 0 ? String(refs[start - 1]).split(".")[0] : "";
-    const frag = document.createDocumentFragment();
-    for (const ref of slice) {
-      if (seq !== state.occModalSeq || !state.occModalOpen) {
-        state.occModalBusy = false;
-        return;
-      }
+    const booksNeeded = [];
+    slice.forEach((ref) => {
       const book = String(ref).split(".")[0];
-      if (book !== lastBook) {
-        const heading = document.createElement("p");
-        heading.className = "cc-occ-book";
-        heading.id = "cc-occ-book-" + book;
-        heading.textContent = bookDisplayName(book);
-        frag.appendChild(heading);
-        lastBook = book;
-      }
-      const row = document.createElement("button");
-      row.type = "button";
-      row.className = "cc-xref";
-      row.setAttribute("data-verse", ref);
-      row.setAttribute("data-strong", strong);
-      row.innerHTML =
-        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + "</span>" +
-        '<span class="cc-xref-q">Loading verse.</span></span>' +
-        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span>';
-      frag.appendChild(row);
-    }
-    scroller.appendChild(frag);
-    state.occModalShown = end;
-    for (const ref of slice) {
-      if (seq !== state.occModalSeq || !state.occModalOpen) {
-        state.occModalBusy = false;
-        return;
-      }
-      const shard = await bookShard(ref.split(".")[0], ref);
-      if (seq !== state.occModalSeq || !state.occModalOpen) {
-        state.occModalBusy = false;
-        return;
-      }
-      const verse = (shard.verses || {})[ref] || {};
-      const preview = cleanEnglish(verse.bsb || "");
-      const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
-      const btn = scroller.querySelector('[data-verse="' + ref + '"]');
-      if (btn) {
-        const q = btn.querySelector(".cc-xref-q");
-        if (q) q.innerHTML = '"' + snippet + '"';
-      }
-    }
-    scroller.querySelectorAll("[data-verse]").forEach((btn) => {
-      if (btn.getAttribute("data-bound") === "1") return;
-      btn.setAttribute("data-bound", "1");
-      btn.addEventListener("click", () => {
-        const ref = btn.getAttribute("data-verse");
-        const hitStrong = btn.getAttribute("data-strong");
-        closeOccModal();
-        openFromXref(ref, hitStrong);
-      });
+      if (book && booksNeeded.indexOf(book) === -1) booksNeeded.push(book);
     });
-    state.occModalBusy = false;
-    if (state.occModalOpen && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 240) {
+    const shards = {};
+    const missing = [];
+    booksNeeded.forEach((book) => {
+      const ready = readyBookShard(book);
+      if (ready) shards[book] = ready;
+      else missing.push(book);
+    });
+    try {
+      let lastBook = start > 0 ? String(refs[start - 1]).split(".")[0] : "";
+      const frag = document.createDocumentFragment();
+      const newRows = [];
+      slice.forEach((ref) => {
+        const book = String(ref).split(".")[0];
+        if (!filteredBook && book !== lastBook) {
+          const heading = document.createElement("p");
+          heading.className = "cc-occ-book";
+          heading.id = "cc-occ-book-" + book;
+          heading.textContent = bookDisplayName(book);
+          frag.appendChild(heading);
+          lastBook = book;
+        }
+        const snippet = occModalSnippet(shards[book], ref, strong);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "cc-xref";
+        row.setAttribute("data-verse", ref);
+        row.setAttribute("data-strong", strong);
+        row.innerHTML =
+          '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + "</span>" +
+          '<span class="cc-xref-q">' + (snippet ? '"' + snippet + '"' : "Loading verse.") + "</span></span>" +
+          '<span class="cc-chev" aria-hidden="true">&rsaquo;</span>';
+        frag.appendChild(row);
+        newRows.push(row);
+      });
+      scroller.appendChild(frag);
+      state.occModalShown = end;
+      bindOccModalRows(newRows);
+      if (missing.length) {
+        await Promise.all(missing.map(async (book) => {
+          shards[book] = await fullBookShard(book);
+        }));
+        if (seq !== state.occModalSeq || !state.occModalOpen) return;
+        newRows.forEach((row) => {
+          const ref = row.getAttribute("data-verse");
+          const book = String(ref).split(".")[0];
+          const snippet = occModalSnippet(shards[book], ref, strong);
+          const q = row.querySelector(".cc-xref-q");
+          if (q) q.innerHTML = snippet ? '"' + snippet + '"' : '""';
+        });
+      }
+    } finally {
+      if (seq === state.occModalSeq) state.occModalBusy = false;
+    }
+    if (seq === state.occModalSeq && state.occModalOpen &&
+        scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 240) {
       fillOccModalChunk();
     }
   }
 
-  async function jumpOccModalBook(book) {
-    if (!book || !state.occModalOpen) return;
+  async function filterOccModalBook(book) {
+    if (!state.occModalOpen) return;
+    const selected = book || "";
+    const all = state.occModalAllRefs || [];
+    const refs = selected ? all.filter((ref) => String(ref).split(".")[0] === selected) : all.slice();
     const scroller = $("cc-occ-scroll");
-    if (!scroller) return;
-    const seq = state.occModalSeq;
-    const started = Date.now();
-    while (state.occModalOpen && seq === state.occModalSeq && !$("cc-occ-book-" + book) &&
-        state.occModalShown < (state.occModalRefs || []).length && Date.now() - started < 20000) {
-      if (state.occModalBusy) {
-        await new Promise((r) => setTimeout(r, 40));
-        continue;
-      }
-      const before = state.occModalShown;
-      await fillOccModalChunk();
-      if (state.occModalShown === before && state.occModalBusy) {
-        await new Promise((r) => setTimeout(r, 40));
-      }
+    const count = $("cc-occ-count");
+    state.occModalSeq += 1;
+    state.occModalBusy = false;
+    state.occModalBook = selected;
+    state.occModalRefs = refs;
+    state.occModalShown = 0;
+    if (count) count.textContent = occModalCountLabel(refs, selected);
+    if (scroller) {
+      scroller.innerHTML = "";
+      scroller.scrollTop = 0;
     }
-    const heading = $("cc-occ-book-" + book);
-    if (heading && scroller) {
-      scroller.scrollTop += heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
-    }
+    if (selected) fullBookShard(selected).catch(() => {});
+    await fillOccModalChunk();
   }
 
   async function openOccModal(strong) {
@@ -1784,20 +1841,19 @@
       title.setAttribute("dir", lang === "heb" ? "rtl" : "ltr");
       title.classList.toggle("is-greek", lang !== "heb");
     }
-    if (count) {
-      count.textContent = formatCount(refs.length) + (refs.length === 1 ? " verse" : " verses") +
-        " across the Bible";
-    }
-    const books = occModalBooks(refs);
+    if (count) count.textContent = occModalCountLabel(refs, "");
     if (jump) {
-      jump.innerHTML = '<option value="">All books</option>' + books.map((id) =>
-        '<option value="' + esc(id) + '">' + esc(bookDisplayName(id)) + "</option>"
-      ).join("");
+      jump.innerHTML = occModalOptionHtml(refs);
       jump.value = "";
     }
-    if (scroller) scroller.innerHTML = "";
+    if (scroller) {
+      scroller.innerHTML = "";
+      scroller.scrollTop = 0;
+    }
     state.occModalStrong = strong;
+    state.occModalAllRefs = refs;
     state.occModalRefs = refs;
+    state.occModalBook = "";
     state.occModalShown = 0;
     state.occModalBusy = false;
     state.occModalSeq += 1;
