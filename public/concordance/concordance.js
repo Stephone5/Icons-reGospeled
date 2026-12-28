@@ -1,6 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
+  const BUILD = "v7-20261228e";
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -325,13 +326,165 @@
     } catch (err) {}
   }
 
-  async function loadJSON(path) {
-    if (state.cache[path]) return state.cache[path];
+  const inflight = {};
+
+  function bookKey(book) {
+    return "cc-book:" + BUILD + ":" + book;
+  }
+
+  function snapKey(hash) {
+    return "cc-snap:" + BUILD + ":" + (hash || "");
+  }
+
+  function readBookCache(book) {
+    try {
+      const raw = sessionStorage.getItem(bookKey(book));
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.verses) return null;
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function rememberVerse(book, ref, verse) {
+    if (!book || !ref || !verse) return;
+    try {
+      const key = bookKey(book);
+      const prev = sessionStorage.getItem(key);
+      if (prev) {
+        const parsed = JSON.parse(prev);
+        if (parsed && parsed.full) return;
+      }
+      const pack = prev ? JSON.parse(prev) : null;
+      const data = pack && pack.verses ? pack : { verses: {} };
+      data.verses[ref] = verse;
+      const ids = Object.keys(data.verses);
+      while (ids.length > 24) delete data.verses[ids.shift()];
+      sessionStorage.setItem(key, JSON.stringify(data));
+    } catch (err) {
+      try { sessionStorage.removeItem(bookKey(book)); } catch (e2) {}
+    }
+  }
+
+  function persistLoadedBook(path, data) {
+    const match = /^\/verses\/([0-9A-Za-z]+)\.json$/.exec(path);
+    if (!match || !data || !data.verses) return;
+    const ids = Object.keys(data.verses);
+    if (!ids.length || ids.length > 80) return;
+    try {
+      const raw = JSON.stringify({ full: 1, verses: data.verses });
+      if (raw.length > 700000) return;
+      sessionStorage.setItem(bookKey(match[1]), raw);
+    } catch (err) {
+      try { sessionStorage.removeItem(bookKey(match[1])); } catch (e2) {}
+    }
+  }
+
+  function purgeStaleStore() {
+    try {
+      const drop = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const key = sessionStorage.key(i);
+        if (!key) continue;
+        const owned = key.indexOf("cc-snap:") === 0 || key.indexOf("cc-book:") === 0;
+        if (owned && key.indexOf(BUILD) === -1) drop.push(key);
+      }
+      drop.forEach((key) => sessionStorage.removeItem(key));
+    } catch (err) {}
+  }
+
+  function clearBoot() {
+    document.documentElement.classList.remove("cc-boot-verse", "cc-boot-sub");
+    const wheel = $("cc-wheel");
+    if (wheel) wheel.classList.remove("cc-boot-show");
+  }
+
+  function abortBootToHome() {
+    const booting = document.documentElement.classList.contains("cc-boot-verse")
+      || document.documentElement.classList.contains("cc-boot-sub");
+    showHome();
+    if (booting && historyWrite === "none") {
+      state.applyingHash = true;
+      history.replaceState({ cc: 1, depth: 0, route: { view: "home" } }, "", pageUrl(""));
+      setTimeout(() => { state.applyingHash = false; }, 0);
+    }
+  }
+
+  function saveVerseSnapshot() {
+    if (state.view !== "verse" || !state.fromRef || !location.hash) return;
+    try {
+      const sheet = $("cc-sheet");
+      const crumbs = $("cc-crumbs");
+      const prev = $("cc-context-prev");
+      const next = $("cc-context-next");
+      const snap = {
+        refText: ($("cc-verse-ref") && $("cc-verse-ref").textContent) || "",
+        crumbsHtml: crumbs ? crumbs.innerHTML : "",
+        showCrumbs: !!(crumbs && !crumbs.hidden && state.trail && state.trail.length),
+        anchorHtml: ($("cc-anchor") && $("cc-anchor").innerHTML) || "",
+        sheetHtml: ($("cc-sheet-body") && $("cc-sheet-body").innerHTML) || "",
+        showSheet: !!(sheet && !sheet.hidden && state.sheetOpen),
+        contextOn: !!state.contextOn,
+        prevHtml: prev ? prev.innerHTML : "",
+        nextHtml: next ? next.innerHTML : "",
+        showPrev: !!(prev && !prev.hidden),
+        showNext: !!(next && !next.hidden),
+        wheelHtml: ($("cc-wheel-track") && $("cc-wheel-track").innerHTML) || "",
+      };
+      const raw = JSON.stringify(snap);
+      if (raw.length > 200000) return;
+      const key = snapKey(location.hash);
+      try {
+        sessionStorage.setItem(key, raw);
+      } catch (err) {
+        const drop = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (k && k.indexOf("cc-snap:" + BUILD + ":") === 0 && k !== key) drop.push(k);
+        }
+        drop.forEach((k) => sessionStorage.removeItem(k));
+        sessionStorage.setItem(key, raw);
+      }
+    } catch (err) {}
+  }
+
+  async function fetchJSON(path) {
+    const pre = window.__ccVersePrefetch;
+    if (pre && pre.path === path) {
+      window.__ccVersePrefetch = null;
+      try {
+        const warmed = await pre.promise;
+        if (warmed && typeof warmed === "object") {
+          state.cache[path] = warmed;
+          persistLoadedBook(path, warmed);
+          return warmed;
+        }
+      } catch (err) {}
+    }
     const res = await fetch(DATA + path + (path.indexOf("?") === -1 ? "?v=" + CACHE : ""));
     if (!res.ok) throw new Error("Could not load " + path);
     const data = await res.json();
     state.cache[path] = data;
+    persistLoadedBook(path, data);
     return data;
+  }
+
+  async function loadJSON(path) {
+    if (state.cache[path]) return state.cache[path];
+    if (inflight[path]) return inflight[path];
+    inflight[path] = fetchJSON(path);
+    try {
+      return await inflight[path];
+    } finally {
+      delete inflight[path];
+    }
+  }
+
+  function ensureBook(path) {
+    if (state.cache[path] || inflight[path]) return;
+    loadJSON(path).catch(() => {});
   }
 
   function bookMeta(id) {
@@ -889,6 +1042,7 @@
     $("cc-foot").hidden = false;
     renderIndex();
     commitRoute({ view: "home" });
+    clearBoot();
   }
 
   function showSub(title, html) {
@@ -906,6 +1060,7 @@
     $("cc-foot").hidden = false;
     $("cc-sub-title").textContent = title;
     $("cc-sub-body").innerHTML = html;
+    clearBoot();
   }
 
   function renderIndex() {
@@ -940,7 +1095,12 @@
   }
 
   function openBook(book) {
-    if (!bookMeta(book)) return;
+    if (!bookMeta(book)) {
+      if (document.documentElement.classList.contains("cc-boot-sub") || document.documentElement.classList.contains("cc-boot-verse")) {
+        abortBootToHome();
+      }
+      return;
+    }
     const chapters = state.chapters[book] || [];
     if (chapters.length === 1) {
       openChapter(book, chapters[0]);
@@ -973,8 +1133,25 @@
     return (state.chapters[book] || []).length;
   }
 
-  async function bookShard(book) {
-    return loadJSON("/verses/" + book + ".json");
+  async function bookShard(book, ref) {
+    const path = "/verses/" + book + ".json";
+    if (state.cache[path]) {
+      rememberVerse(book, ref, state.cache[path].verses ? state.cache[path].verses[ref] : null);
+      return state.cache[path];
+    }
+    const cached = readBookCache(book);
+    if (cached && cached.full && cached.verses) {
+      const data = { verses: cached.verses };
+      state.cache[path] = data;
+      return data;
+    }
+    if (ref && cached && cached.verses && cached.verses[ref]) {
+      ensureBook(path);
+      return { verses: cached.verses };
+    }
+    const data = await loadJSON(path);
+    rememberVerse(book, ref, data && data.verses ? data.verses[ref] : null);
+    return data;
   }
 
   async function occFor(strong) {
@@ -1089,7 +1266,7 @@
       box.innerHTML = "";
       return;
     }
-    const shard = await bookShard(ref.split(".")[0]);
+    const shard = await bookShard(ref.split(".")[0], ref);
     const v = shard.verses[ref];
     if (!v) {
       box.hidden = true;
@@ -1109,10 +1286,12 @@
       nextBox.hidden = true;
       prevBox.innerHTML = "";
       nextBox.innerHTML = "";
+      saveVerseSnapshot();
       return;
     }
     await fillContextBox(prevBox, neighborVerse(state.fromRef, -1));
     await fillContextBox(nextBox, neighborVerse(state.fromRef, 1));
+    saveVerseSnapshot();
   }
 
   function lettersHead(lang) {
@@ -1307,12 +1486,57 @@
     requestAnimationFrame(() => bindLetterSlider());
   }
 
+  async function occurrenceMarkup(strong, pack) {
+    if (!strong) {
+      return '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
+    }
+    const occ = await occFor(strong);
+    if (!state.versePack || state.fromRef !== pack.ref) return null;
+    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 12);
+    if (!ids.length) {
+      return '<p class="cc-meaning-note">This wording is unique to this verse in the tagged text.</p>';
+    }
+    const shown = state.occMore ? ids : ids.slice(0, 2);
+    const items = [];
+    for (const ref of shown) {
+      const shard = await bookShard(ref.split(".")[0], ref);
+      if (!state.versePack || state.fromRef !== pack.ref) return null;
+      const verse = shard.verses[ref] || {};
+      const preview = cleanEnglish(verse.bsb || "");
+      const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
+      items.push('<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
+        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
+        '<span class="cc-xref-q">"' + snippet + '"</span></span>' +
+        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
+    }
+    if (ids.length > 2) {
+      items.push('<button type="button" class="cc-more" id="cc-occ-more">' + (state.occMore ? "Show less" : "Show more") + "</button>");
+    }
+    return items.join("");
+  }
+
+  function bindOccurrenceList() {
+    const list = $("cc-occ-list");
+    if (!list) return;
+    list.querySelectorAll("[data-verse]").forEach((btn) => {
+      btn.addEventListener("click", () => openFromXref(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
+    });
+    const more = $("cc-occ-more");
+    if (more) {
+      more.addEventListener("click", () => {
+        state.occMore = !state.occMore;
+        renderSheet();
+      });
+    }
+  }
+
   async function renderSheet() {
     const sheet = $("cc-sheet");
     const body = $("cc-sheet-body");
     const pack = state.versePack;
     if (!sheet || !body || !pack || !state.sheetOpen || state.wordIndex < 0) {
       if (sheet) sheet.hidden = true;
+      saveVerseSnapshot();
       return;
     }
     const oi = pack.align.assigned[state.wordIndex];
@@ -1327,6 +1551,15 @@
     const theme = THEME_WORD[wordCount] || "";
     const langWord = lang === "heb" ? "Hebrew" : "Greek";
     const count = lex.n || 0;
+    const hold = document.documentElement.classList.contains("cc-boot-verse");
+    let occInner = strong
+      ? '<p class="cc-meaning-note">Loading other verses.</p>'
+      : '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
+    if (hold && strong) {
+      const built = await occurrenceMarkup(strong, pack);
+      if (built == null || !state.versePack || state.fromRef !== pack.ref || !state.sheetOpen) return;
+      occInner = built;
+    }
     sheet.hidden = false;
     body.innerHTML =
       '<div class="cc-word-head"><div>' +
@@ -1348,7 +1581,7 @@
           esc(prettyRef(state.fromRef)) + '</span></span><span class="cc-num-right">' + esc(theme) + " &rsaquo;</span></button>"
         : "") +
       '<div class="cc-eyebrow-row"><span class="cc-eyebrow">WHERE ELSE IT SHOWS UP</span></div>' +
-      '<div id="cc-occ-list"><p class="cc-meaning-note">Loading other verses.</p></div>' +
+      '<div id="cc-occ-list">' + occInner + '</div>' +
       '<button type="button" class="cc-scholar" id="cc-scholar" aria-expanded="' + (state.scholarOpen ? "true" : "false") + '">' +
         "<span><strong>Scholar details</strong> · " + esc(strong) + " · " + esc(posLabel(lex, lang)) + " · " + count + "×</span>" +
         "<span aria-hidden=\"true\">" + (state.scholarOpen ? "⌃" : "⌄") + "</span></button>" +
@@ -1374,47 +1607,18 @@
     });
     bindLettersUi();
     keepWordVisible();
+    bindOccurrenceList();
 
-    if (!strong) {
-      $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
-      return;
+    if (strong && !(hold && strong)) {
+      const built = await occurrenceMarkup(strong, pack);
+      if (built == null || !state.versePack || state.fromRef !== pack.ref) return;
+      const list = $("cc-occ-list");
+      if (!list) return;
+      list.innerHTML = built;
+      keepWordVisible();
+      bindOccurrenceList();
     }
-    const occ = await occFor(strong);
-    if (!state.versePack || state.fromRef !== pack.ref) return;
-    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 12);
-    if (!ids.length) {
-      $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">This wording is unique to this verse in the tagged text.</p>';
-      return;
-    }
-    const shown = state.occMore ? ids : ids.slice(0, 2);
-    const items = [];
-    for (const ref of shown) {
-      const shard = await bookShard(ref.split(".")[0]);
-      const verse = shard.verses[ref] || {};
-      const preview = cleanEnglish(verse.bsb || "");
-      const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
-      items.push('<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
-        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
-        '<span class="cc-xref-q">"' + snippet + '"</span></span>' +
-        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
-    }
-    if (ids.length > 2) {
-      items.push('<button type="button" class="cc-more" id="cc-occ-more">' + (state.occMore ? "Show less" : "Show more") + "</button>");
-    }
-    const list = $("cc-occ-list");
-    if (!list) return;
-    list.innerHTML = items.join("");
-    keepWordVisible();
-    list.querySelectorAll("[data-verse]").forEach((btn) => {
-      btn.addEventListener("click", () => openFromXref(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
-    });
-    const more = $("cc-occ-more");
-    if (more) {
-      more.addEventListener("click", () => {
-        state.occMore = !state.occMore;
-        renderSheet();
-      });
-    }
+    saveVerseSnapshot();
   }
 
   function speakWord(surface, phone, lang) {
@@ -1483,13 +1687,16 @@
   async function openVerse(ref, preferStrong, opts) {
     if (!ref) return;
     const seq = ++state.navSeq;
-    setStatus("Loading verse.", true);
+    if (!document.documentElement.classList.contains("cc-boot-verse")) setStatus("Loading verse.", true);
     const book = ref.split(".")[0];
-    const shard = await bookShard(book);
+    const shard = await bookShard(book, ref);
     if (seq !== state.navSeq) return;
     const verse = shard.verses[ref];
     if (!verse) {
       setStatus("No verse found for " + prettyRef(ref) + ".");
+      if (document.documentElement.classList.contains("cc-boot-verse") || document.documentElement.classList.contains("cc-boot-sub")) {
+        abortBootToHome();
+      }
       return;
     }
     if (opts && opts.t) state.translation = opts.t;
@@ -1545,6 +1752,8 @@
     window.scrollTo(0, 0);
     syncStackHeight();
     keepWordVisible();
+    saveVerseSnapshot();
+    clearBoot();
   }
 
   function currentCrumb() {
@@ -1809,7 +2018,7 @@
     const refs = ids.slice(0, 40).map((id) => state.refs[id]).filter(Boolean);
     const rows = [];
     for (const ref of refs) {
-      const shard = await bookShard(ref.split(".")[0]);
+      const shard = await bookShard(ref.split(".")[0], ref);
       const verse = shard.verses[ref] || {};
       rows.push('<button type="button" class="cc-hit-row" data-verse="' + esc(ref) + '"><span class="cc-hit-copy">' +
         '<span class="cc-hit-ref">' + esc(prettyRef(ref)) + '</span><span class="cc-hit-preview">' +
@@ -1927,9 +2136,21 @@
   }
 
   async function boot() {
+    const away = document.documentElement.classList.contains("cc-boot-verse")
+      || document.documentElement.classList.contains("cc-boot-sub");
     try {
-      setStatus("Loading the concordance.", true);
-      const books = await loadJSON("/books.json");
+      purgeStaleStore();
+      if (!away) setStatus("Loading the concordance.", true);
+      const booksP = loadJSON("/books.json");
+      const lettersP = loadJSON("/letters.json");
+      const numbersP = loadJSON("/numbers.json");
+      const themesP = loadJSON("/number_themes.json");
+      const lexiconP = loadJSON("/lexicon.json");
+      const origP = loadJSON("/orig.json");
+      const englishP = loadJSON("/english.json");
+      const explainersP = loadJSON("/word_explainers.json");
+
+      const books = await booksP;
       state.books = books.books || [];
       state.refs = books.refs || [];
       buildVerseIndex();
@@ -1937,23 +2158,14 @@
       renderIndex();
       setStatus("");
 
-      const [letters, numbers, themes] = await Promise.all([
-        loadJSON("/letters.json"),
-        loadJSON("/numbers.json"),
-        loadJSON("/number_themes.json"),
+      const [letters, numbers, themes, lexicon, orig, english, explainers] = await Promise.all([
+        lettersP, numbersP, themesP, lexiconP, origP, englishP, explainersP,
       ]);
       state.letters = letters.letters || [];
       state.letterMap = {};
       state.letters.forEach((r) => { state.letterMap[r.l] = r; });
       state.numbers = numbers;
       state.themes = themes.items || {};
-
-      const [lexicon, orig, english, explainers] = await Promise.all([
-        loadJSON("/lexicon.json"),
-        loadJSON("/orig.json"),
-        loadJSON("/english.json"),
-        loadJSON("/word_explainers.json"),
-      ]);
       state.lexicon = lexicon.entries || {};
       state.orig = orig;
       state.english = english.index || {};
@@ -1971,8 +2183,21 @@
         else if (state.pendingSearch) await runSearch(state.pendingSearch);
         else if (hash) await restoreRoute(hashToRoute(hash));
       });
+      clearBoot();
     } catch (err) {
       console.error(err);
+      document.body.classList.remove("cc-verse-mode", "cc-sub-mode");
+      const home = $("cc-home");
+      if (home) home.hidden = false;
+      const verse = $("cc-verse");
+      if (verse) verse.hidden = true;
+      const hdr = $("cc-hdr-verse");
+      if (hdr) hdr.hidden = true;
+      const sub = $("cc-sub");
+      if (sub) sub.hidden = true;
+      const wheel = $("cc-wheel");
+      if (wheel) wheel.hidden = true;
+      clearBoot();
       setStatus("The concordance tables could not load.");
     }
   }

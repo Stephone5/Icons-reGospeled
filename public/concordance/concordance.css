@@ -848,3 +848,17 @@ body.cc-sub-mode .cc-home{display:none;}
   .cc-status.is-busy::before{animation:none;}
   .cc-ltile,.cc-lt-num,.cc-lt-extra,.cc-lt-hint,.cc-lt-chev{transition:none;}
 }
+
+html.cc-boot-verse #cc-home,
+html.cc-boot-sub #cc-home{display:none !important;}
+html.cc-boot-verse #cc-hdr-verse[hidden]{display:flex !important;}
+html.cc-boot-verse #cc-verse[hidden]{display:block !important;}
+html.cc-boot-verse #cc-foot{display:none !important;}
+html.cc-boot-verse #cc-crumbs:not([hidden]){display:block !important;}
+html.cc-boot-verse #cc-sheet:not([hidden]){display:block !important;}
+html.cc-boot-sub #cc-sub[hidden]{display:block !important;}
+html.cc-boot-verse #cc-wheel.cc-boot-show[hidden]{display:flex !important;}
+@media (min-width:64rem){
+  html.cc-boot-verse #cc-wheel.cc-boot-show,
+  html.cc-boot-verse #cc-wheel.cc-boot-show[hidden]{display:none !important;}
+}

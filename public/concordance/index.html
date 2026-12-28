@@ -3,6 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+(function () {
+  var BUILD = "v7-20261228e";
+  var BOOKS = {"Gen":"Genesis","Exo":"Exodus","Lev":"Leviticus","Num":"Numbers","Deu":"Deuteronomy","Jos":"Joshua","Jdg":"Judges","Rut":"Ruth","1Sa":"1 Samuel","2Sa":"2 Samuel","1Ki":"1 Kings","2Ki":"2 Kings","1Ch":"1 Chronicles","2Ch":"2 Chronicles","Ezr":"Ezra","Neh":"Nehemiah","Est":"Esther","Job":"Job","Psa":"Psalms","Pro":"Proverbs","Ecc":"Ecclesiastes","Sng":"Song of Songs","Isa":"Isaiah","Jer":"Jeremiah","Lam":"Lamentations","Ezk":"Ezekiel","Dan":"Daniel","Hos":"Hosea","Jol":"Joel","Amo":"Amos","Oba":"Obadiah","Jon":"Jonah","Mic":"Micah","Nam":"Nahum","Hab":"Habakkuk","Zep":"Zephaniah","Hag":"Haggai","Zec":"Zechariah","Mal":"Malachi","Mat":"Matthew","Mrk":"Mark","Luk":"Luke","Jhn":"John","Act":"Acts","Rom":"Romans","1Co":"1 Corinthians","2Co":"2 Corinthians","Gal":"Galatians","Eph":"Ephesians","Php":"Philippians","Col":"Colossians","1Th":"1 Thessalonians","2Th":"2 Thessalonians","1Ti":"1 Timothy","2Ti":"2 Timothy","Tit":"Titus","Phm":"Philemon","Heb":"Hebrews","Jas":"James","1Pe":"1 Peter","2Pe":"2 Peter","1Jn":"1 John","2Jn":"2 John","3Jn":"3 John","Jud":"Jude","Rev":"Revelation"};
+  var root = document.documentElement;
+  var raw = "";
+  try { raw = decodeURIComponent((location.hash || "").replace(/^#/, "")); }
+  catch (e) { raw = (location.hash || "").replace(/^#/, ""); }
+  var qParam = "";
+  try { qParam = new URLSearchParams(location.search).get("q") || ""; } catch (e2) {}
+  var mode = "";
+  var title = "";
+  var sub = "";
+  function refTitle(ref) {
+    var p = String(ref || "").split(".");
+    if (!/^[0-9A-Za-z]+$/.test(p[0] || "") || !/^\d+$/.test(p[1] || "") || !/^\d+$/.test(p[2] || "")) return "";
+    return ((BOOKS[p[0]] || p[0]) + " " + p[1] + ":" + p[2]).toUpperCase();
+  }
+  if (qParam) {
+    mode = "sub";
+    sub = qParam;
+  } else if (raw.indexOf("v=") === 0) {
+    var ref = raw.slice(2).split("&")[0];
+    title = refTitle(ref);
+    if (title) mode = "verse";
+  } else if (raw.indexOf("book=") === 0) {
+    var book = raw.slice(5).split("&")[0];
+    if (book) { mode = "sub"; sub = BOOKS[book] || book; }
+  } else if (raw.indexOf("ch=") === 0) {
+    var bits = raw.slice(3).split("&")[0].split(".");
+    if (bits[0] && /^\d+$/.test(bits[1] || "")) {
+      mode = "sub";
+      sub = (BOOKS[bits[0]] || bits[0]) + " " + bits[1];
+    }
+  } else if (raw === "letters") {
+    mode = "sub";
+    sub = "Hebrew Alphabet";
+  } else if (raw === "numbers" || raw.indexOf("num=") === 0) {
+    mode = "sub";
+    sub = "Biblical Numbers";
+  } else if (raw.indexOf("q=") === 0 && raw.slice(2)) {
+    mode = "sub";
+    sub = raw.slice(2).split("&")[0];
+  }
+  if (mode === "verse") root.classList.add("cc-boot-verse");
+  else if (mode === "sub") root.classList.add("cc-boot-sub");
+  window.__ccBootTitle = title;
+  window.__ccBootSub = sub;
+  if (mode === "verse") {
+    try {
+      var saved = sessionStorage.getItem("cc-snap:" + BUILD + ":" + (location.hash || ""));
+      if (saved) window.__ccBootSnap = JSON.parse(saved);
+    } catch (e3) {}
+    var bookId = raw.slice(2).split("&")[0].split(".")[0];
+    if (/^[0-9A-Za-z]+$/.test(bookId)) {
+      window.__ccVersePrefetch = {
+        path: "/verses/" + bookId + ".json",
+        promise: fetch("/concordance-data/verses/" + bookId + ".json?v=v7-20261228a", { credentials: "same-origin" }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).catch(function () { return null; })
+      };
+    }
+  }
+})();
+</script>
+<style>
+  html.cc-boot-verse #cc-home,
+  html.cc-boot-sub #cc-home{display:none !important}
+  html.cc-boot-verse #cc-hdr-verse[hidden]{display:flex !important}
+  html.cc-boot-verse #cc-verse[hidden]{display:block !important}
+  html.cc-boot-verse #cc-foot{display:none !important}
+  html.cc-boot-verse #cc-crumbs:not([hidden]){display:block !important}
+  html.cc-boot-verse #cc-sheet:not([hidden]){display:block !important}
+  html.cc-boot-sub #cc-sub[hidden]{display:block !important}
+  html.cc-boot-verse #cc-wheel.cc-boot-show[hidden]{display:flex !important}
+  @media (min-width:64rem){
+    html.cc-boot-verse #cc-wheel.cc-boot-show,
+    html.cc-boot-verse #cc-wheel.cc-boot-show[hidden]{display:none !important}
+  }
+</style>
 <title>Concordance, Icons reGospeled</title>
 <meta name="description" content="Hebrew and Greek words, in plain English. Search any verse or word, then read the original language with letter tiles, biblical numbers, and other verses where the word appears.">
 <link rel="icon" href="/assets/favicon.png">
@@ -10,7 +90,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Epilogue:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/brand.css?v=v6-20261228f">
-<link rel="stylesheet" href="/concordance/concordance.css?v=v7-20261228d">
+<link rel="stylesheet" href="/concordance/concordance.css?v=v7-20261228e">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -27,6 +107,13 @@
 </script>
 </head>
 <body class="cc-landing">
+<script>
+(function () {
+  var root = document.documentElement;
+  if (root.classList.contains("cc-boot-verse")) document.body.classList.add("cc-verse-mode");
+  else if (root.classList.contains("cc-boot-sub")) document.body.classList.add("cc-sub-mode");
+})();
+</script>
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
 <div class="cc-sticky" id="cc-sticky">
@@ -48,7 +135,7 @@
 
 <header class="cc-verse-hdr" id="cc-hdr-verse" hidden>
   <button type="button" class="cc-back" id="cc-back">&lsaquo; Back</button>
-  <p class="cc-verse-ref" id="cc-verse-ref">GENESIS 1:1</p>
+  <p class="cc-verse-ref" id="cc-verse-ref"></p>
   <div class="cc-verse-tools">
     <button type="button" class="cc-ctx" id="cc-ctx" aria-pressed="false">Context</button>
     <button type="button" class="cc-arrow" id="cc-prev" aria-label="Previous verse">&lsaquo;</button>
@@ -58,6 +145,26 @@
 
 <nav class="cc-crumbs" id="cc-crumbs" aria-label="Verse trail" hidden></nav>
 </div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var snap = window.__ccBootSnap;
+  if (root.classList.contains("cc-boot-verse")) {
+    var hdr = document.getElementById("cc-hdr-verse");
+    if (hdr) hdr.hidden = false;
+    var ref = document.getElementById("cc-verse-ref");
+    var title = (snap && snap.refText) || window.__ccBootTitle || "";
+    if (ref && title) ref.textContent = title;
+    var crumbs = document.getElementById("cc-crumbs");
+    if (crumbs && snap && snap.showCrumbs) {
+      crumbs.innerHTML = snap.crumbsHtml || "";
+      crumbs.hidden = false;
+    }
+    var ctx = document.getElementById("cc-ctx");
+    if (ctx && snap) ctx.setAttribute("aria-pressed", snap.contextOn ? "true" : "false");
+  }
+})();
+</script>
 
 <main class="cc">
   <section class="cc-home" id="cc-home">
@@ -111,7 +218,16 @@
   <section class="cc-sub" id="cc-sub" hidden>
     <div class="cc-sub-head">
       <button type="button" class="cc-back" id="cc-sub-back">&lsaquo; Back</button>
-      <h1 class="cc-sub-title" id="cc-sub-title">Genesis</h1>
+      <h1 class="cc-sub-title" id="cc-sub-title"></h1>
+      <script>
+      (function () {
+        if (!document.documentElement.classList.contains("cc-boot-sub")) return;
+        var sub = document.getElementById("cc-sub");
+        if (sub) sub.hidden = false;
+        var el = document.getElementById("cc-sub-title");
+        if (el && window.__ccBootSub) el.textContent = window.__ccBootSub;
+      })();
+      </script>
     </div>
     <div id="cc-sub-body"></div>
   </section>
@@ -135,6 +251,37 @@
   </div>
   <div class="cc-ticks" id="cc-ticks" aria-hidden="true"></div>
 </div>
+<script>
+(function () {
+  if (!document.documentElement.classList.contains("cc-boot-verse")) return;
+  var verse = document.getElementById("cc-verse");
+  if (verse) verse.hidden = false;
+  var snap = window.__ccBootSnap;
+  if (!snap) return;
+  function put(id, html) {
+    var el = document.getElementById(id);
+    if (el && typeof html === "string") el.innerHTML = html;
+  }
+  put("cc-anchor", snap.anchorHtml || "");
+  var prev = document.getElementById("cc-context-prev");
+  var next = document.getElementById("cc-context-next");
+  if (prev && snap.showPrev) { prev.innerHTML = snap.prevHtml || ""; prev.hidden = false; }
+  if (next && snap.showNext) { next.innerHTML = snap.nextHtml || ""; next.hidden = false; }
+  if (snap.showSheet) {
+    put("cc-sheet-body", snap.sheetHtml || "");
+    var sheet = document.getElementById("cc-sheet");
+    if (sheet) sheet.hidden = false;
+  }
+  if (snap.wheelHtml) {
+    put("cc-wheel-track", snap.wheelHtml);
+    var wheel = document.getElementById("cc-wheel");
+    if (wheel) {
+      wheel.hidden = false;
+      wheel.classList.add("cc-boot-show");
+    }
+  }
+})();
+</script>
 
 <footer class="cc-foot" id="cc-foot">
   <details class="cc-credits">
@@ -150,7 +297,7 @@
   <p>Icons reGospeled. Grace = peace. <a href="/contact/">Contact</a></p>
 </footer>
 
-<script src="/concordance/concordance.js?v=v7-20261228d"></script>
+<script src="/concordance/concordance.js?v=v7-20261228e"></script>
 <script>
 (function(){
   var b=document.querySelector('.cc-toggle'), n=document.getElementById('cc-menu');
