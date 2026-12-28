@@ -662,16 +662,26 @@
       const header = $("cc-hdr-verse");
       const sheet = $("cc-sheet");
       const wheel = $("cc-wheel");
-      const topPad = (header && !header.hidden ? header.getBoundingClientRect().bottom : 0) + 10;
+      const verseText = document.querySelector("#cc-anchor .cc-verse-text");
+      const topPad = (header && !header.hidden ? header.getBoundingClientRect().bottom : 0) + 16;
       let bot = window.innerHeight - 12;
       if (sheet && !sheet.hidden) bot = Math.min(bot, sheet.getBoundingClientRect().top - 8);
       if (wheel && !wheel.hidden && getComputedStyle(wheel).display !== "none") {
         bot = Math.min(bot, wheel.getBoundingClientRect().top - 8);
       }
       const box = glow.getBoundingClientRect();
-      if (box.top >= topPad && box.bottom <= bot) return;
-      const mid = (topPad + Math.max(topPad + 24, bot)) / 2;
-      const delta = (box.top + box.bottom) / 2 - mid;
+      const lo = box.bottom - bot;
+      const hiGlow = box.top - topPad;
+      const hiVerse = verseText ? verseText.getBoundingClientRect().top - topPad : hiGlow;
+      const hi = Math.min(hiGlow, hiVerse);
+      if (lo <= 0 && hi >= 0) return;
+      let delta;
+      if (lo <= hi) {
+        const mid = (topPad + Math.max(topPad + 24, bot)) / 2;
+        delta = Math.max(lo, Math.min(hi, (box.top + box.bottom) / 2 - mid));
+      } else {
+        delta = lo <= hiGlow ? lo : hiGlow;
+      }
       window.scrollBy(0, delta);
     };
     requestAnimationFrame(() => requestAnimationFrame(run));
@@ -967,10 +977,8 @@
         "</button>";
     }).join("");
     return '<div class="cc-letters-wrap' + (slider ? " is-slider" : "") + (open ? " is-open" : "") + '">' +
-      (slider ? '<button type="button" class="cc-lt-arrow is-left" aria-label="More letters to the left">&lsaquo;</button>' : "") +
       '<div class="cc-letters' + (open ? " is-open" : "") + '"' + (rtl ? ' dir="rtl"' : "") + ">" + tiles + "</div>" +
-      (slider ? '<span class="cc-lt-fade" aria-hidden="true"></span>' : "") +
-      (slider ? '<button type="button" class="cc-lt-arrow is-right" hidden aria-label="Back toward the first letter">&rsaquo;</button>' : "") +
+      LETTER_HINT_HTML +
       "</div>";
   }
 
@@ -1038,23 +1046,27 @@
     scroller.scrollLeft = best;
   }
 
-  function updateLetterArrows() {
-    const wrap = document.querySelector(".cc-letters-wrap");
-    const scroller = wrap && wrap.querySelector(".cc-letters");
-    if (!wrap || !scroller || !wrap.classList.contains("is-slider")) return;
+  const LETTER_HINT_HTML = '<span class="cc-lt-hint" aria-hidden="true"><span class="cc-lt-chev">&lsaquo;</span></span>';
+
+  function lettersOverflowLeft(scroller) {
     const tiles = scroller.querySelectorAll(".cc-ltile");
-    if (!tiles.length) return;
+    if (!tiles.length || scroller.scrollWidth <= scroller.clientWidth + 2) return false;
     const box = letterBox(scroller);
-    const first = tiles[0].getBoundingClientRect();
-    const last = tiles[tiles.length - 1].getBoundingClientRect();
-    const moreLeft = last.left < box.left - 2;
-    const awayFromStart = first.right < box.right - 6;
-    const leftBtn = wrap.querySelector(".cc-lt-arrow.is-left");
-    const rightBtn = wrap.querySelector(".cc-lt-arrow.is-right");
-    const fade = wrap.querySelector(".cc-lt-fade");
-    if (leftBtn) leftBtn.hidden = !moreLeft;
-    if (fade) fade.hidden = !moreLeft;
-    if (rightBtn) rightBtn.hidden = !awayFromStart;
+    let leftmost = Infinity;
+    tiles.forEach((tile) => {
+      leftmost = Math.min(leftmost, tile.getBoundingClientRect().left);
+    });
+    return leftmost < box.left - 2;
+  }
+
+  function updateLetterHint(scroller) {
+    const wrap = scroller && scroller.parentNode;
+    if (!wrap || !wrap.classList) return;
+    if (!scroller._ccHintDone && scroller._ccBase !== undefined &&
+        Math.abs(scroller.scrollLeft - scroller._ccBase) >= 4) {
+      scroller._ccHintDone = true;
+    }
+    wrap.classList.toggle("has-more", !scroller._ccHintDone && lettersOverflowLeft(scroller));
   }
 
   function bindLetterSlider() {
@@ -1064,32 +1076,15 @@
     const tiles = Array.from(scroller.querySelectorAll(".cc-ltile"));
     const cramped = tiles.some((tile) => tile.getBoundingClientRect().width < 90);
     if (tiles.length >= 6 || cramped) wrap.classList.add("is-slider");
-    if (!wrap.querySelector(".cc-lt-arrow") && wrap.classList.contains("is-slider")) {
-      wrap.insertAdjacentHTML("afterbegin", '<button type="button" class="cc-lt-arrow is-left" aria-label="More letters to the left">&lsaquo;</button>');
-      wrap.insertAdjacentHTML("beforeend", '<span class="cc-lt-fade" aria-hidden="true"></span><button type="button" class="cc-lt-arrow is-right" hidden aria-label="Back toward the first letter">&rsaquo;</button>');
-    }
+    if (!wrap.querySelector(".cc-lt-hint")) wrap.insertAdjacentHTML("beforeend", LETTER_HINT_HTML);
     if (!wrap.classList.contains("is-slider")) return;
     if (scroller.getAttribute("data-bound") !== "1") {
       scroller.setAttribute("data-bound", "1");
-      scroller.addEventListener("scroll", updateLetterArrows, { passive: true });
-      const leftBtn = wrap.querySelector(".cc-lt-arrow.is-left");
-      const rightBtn = wrap.querySelector(".cc-lt-arrow.is-right");
-      if (leftBtn) {
-        leftBtn.addEventListener("click", () => {
-          const box = letterBox(scroller);
-          const hidden = Array.from(scroller.querySelectorAll(".cc-ltile")).find((tile) => tile.getBoundingClientRect().left < box.left + 4);
-          if (hidden) hidden.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-        });
-      }
-      if (rightBtn) {
-        rightBtn.addEventListener("click", () => {
-          const first = scroller.querySelector(".cc-ltile");
-          if (first) first.scrollIntoView({ inline: "start", block: "nearest", behavior: "smooth" });
-        });
-      }
+      scroller.addEventListener("scroll", () => updateLetterHint(scroller), { passive: true });
     }
     anchorLettersRight(scroller);
-    updateLetterArrows();
+    scroller._ccBase = scroller.scrollLeft;
+    updateLetterHint(scroller);
   }
 
   function bindLettersUi() {
