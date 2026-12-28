@@ -1,7 +1,9 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261228e";
+  const BUILD = "v7-20261228k";
+  const OCC_INLINE = 2;
+  const OCC_CHUNK = 36;
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -96,10 +98,17 @@
     pendingSearch: "",
     navSeq: 0,
     scholarOpen: false,
-    occMore: false,
     translation: "bsb",
     lettersOpen: false,
     lettersTipOpen: false,
+    occModalOpen: false,
+    occModalScroll: 0,
+    occModalStrong: "",
+    occModalRefs: [],
+    occModalShown: 0,
+    occModalBusy: false,
+    occModalSeq: 0,
+    lastViewportW: 0,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -139,6 +148,41 @@
 
   function searchKey(text) {
     return fold(text).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
+  }
+
+  function formatCount(n) {
+    return String(Math.max(0, Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function pageScrollY() {
+    return window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+  }
+
+  function restorePageScroll(y) {
+    const top = Math.max(0, Number(y) || 0);
+    if (Math.abs(pageScrollY() - top) > 0.5) window.scrollTo(0, top);
+  }
+
+  function keepScrollAfterPaint(y) {
+    restorePageScroll(y);
+    requestAnimationFrame(() => {
+      restorePageScroll(y);
+      requestAnimationFrame(() => restorePageScroll(y));
+    });
+  }
+
+  function withPreservedScroll(fn) {
+    const y = pageScrollY();
+    const done = () => keepScrollAfterPaint(y);
+    try {
+      const ret = fn();
+      if (ret && typeof ret.then === "function") return ret.finally(done);
+      done();
+      return ret;
+    } catch (err) {
+      done();
+      throw err;
+    }
   }
 
   function setStatus(msg, busy) {
@@ -947,10 +991,11 @@
   }
 
   function keepWordVisible() {
-    if (state.view !== "verse" || !state.sheetOpen) return;
+    if (state.view !== "verse" || !state.sheetOpen || state.occModalOpen) return;
     const glow = document.querySelector("#cc-anchor .cc-glow");
     if (!glow) return;
     const run = () => {
+      if (state.occModalOpen) return;
       const sticky = $("cc-sticky");
       const sheet = $("cc-sheet");
       const wheel = $("cc-wheel");
@@ -974,6 +1019,7 @@
       } else {
         delta = lo <= hiGlow ? lo : hiGlow;
       }
+      if (Math.abs(delta) < 1) return;
       window.scrollBy(0, delta);
     };
     requestAnimationFrame(() => requestAnimationFrame(run));
@@ -1066,6 +1112,7 @@
   function renderIndex() {
     const root = $("cc-index");
     if (!root) return;
+    const y = pageScrollY();
     const sections = SECTIONS[state.testament] || [];
     root.innerHTML = sections.map((sec) => {
       const open = state.openSection === sec.id;
@@ -1092,6 +1139,7 @@
     root.querySelectorAll("[data-book]").forEach((btn) => {
       btn.addEventListener("click", () => openBook(btn.getAttribute("data-book")));
     });
+    keepScrollAfterPaint(y);
   }
 
   function openBook(book) {
@@ -1281,16 +1329,21 @@
     const prevBox = $("cc-context-prev");
     const nextBox = $("cc-context-next");
     if (!prevBox || !nextBox) return;
+    const y = pageScrollY();
+    const prevBefore = prevBox.hidden ? 0 : prevBox.offsetHeight;
     if (!state.contextOn || !state.fromRef) {
       prevBox.hidden = true;
       nextBox.hidden = true;
       prevBox.innerHTML = "";
       nextBox.innerHTML = "";
+      restorePageScroll(Math.max(0, y - prevBefore));
       saveVerseSnapshot();
       return;
     }
     await fillContextBox(prevBox, neighborVerse(state.fromRef, -1));
     await fillContextBox(nextBox, neighborVerse(state.fromRef, 1));
+    const prevAfter = prevBox.hidden ? 0 : prevBox.offsetHeight;
+    restorePageScroll(Math.max(0, y + (prevAfter - prevBefore)));
     saveVerseSnapshot();
   }
 
@@ -1368,8 +1421,11 @@
   }
 
   function setLettersOpen(open) {
-    state.lettersOpen = !!open;
+    const y = pageScrollY();
     const wrap = document.querySelector(".cc-letters-wrap");
+    const before = wrap ? wrap.offsetHeight : 0;
+    const above = wrap ? wrap.getBoundingClientRect().bottom < 0 : false;
+    state.lettersOpen = !!open;
     const letters = wrap && wrap.querySelector(".cc-letters");
     if (wrap) wrap.classList.toggle("is-open", state.lettersOpen);
     if (letters) letters.classList.toggle("is-open", state.lettersOpen);
@@ -1380,6 +1436,8 @@
       el.setAttribute("aria-hidden", state.lettersOpen ? "false" : "true");
     });
     if (letters) updateLetterHint(letters);
+    const after = wrap ? wrap.offsetHeight : 0;
+    keepScrollAfterPaint(above ? Math.max(0, y + (after - before)) : y);
   }
 
   function letterBox(scroller) {
@@ -1486,17 +1544,29 @@
     requestAnimationFrame(() => bindLetterSlider());
   }
 
+  async function occurrenceRefs(strong) {
+    const occ = await occFor(strong);
+    return (occ.v || []).map((id) => state.refs[id]).filter(Boolean);
+  }
+
+  function xrefButtonHtml(ref, strong, snippet) {
+    return '<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
+      '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
+      '<span class="cc-xref-q">"' + snippet + '"</span></span>' +
+      '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>';
+  }
+
   async function occurrenceMarkup(strong, pack) {
     if (!strong) {
       return '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
     }
-    const occ = await occFor(strong);
+    const all = await occurrenceRefs(strong);
     if (!state.versePack || state.fromRef !== pack.ref) return null;
-    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 12);
+    const ids = all.filter((ref) => ref !== state.fromRef);
     if (!ids.length) {
       return '<p class="cc-meaning-note">This wording is unique to this verse in the tagged text.</p>';
     }
-    const shown = state.occMore ? ids : ids.slice(0, 2);
+    const shown = ids.slice(0, OCC_INLINE);
     const items = [];
     for (const ref of shown) {
       const shard = await bookShard(ref.split(".")[0], ref);
@@ -1504,15 +1574,239 @@
       const verse = shard.verses[ref] || {};
       const preview = cleanEnglish(verse.bsb || "");
       const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
-      items.push('<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
-        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
-        '<span class="cc-xref-q">"' + snippet + '"</span></span>' +
-        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
+      items.push(xrefButtonHtml(ref, strong, snippet));
     }
-    if (ids.length > 2) {
-      items.push('<button type="button" class="cc-more" id="cc-occ-more">' + (state.occMore ? "Show less" : "Show more") + "</button>");
+    const remaining = ids.length - shown.length;
+    if (remaining > 0) {
+      items.push('<button type="button" class="cc-more" id="cc-occ-more" data-strong="' + esc(strong) + '">See ' +
+        formatCount(remaining) + " more</button>");
     }
     return items.join("");
+  }
+
+  function lockPageForModal() {
+    state.occModalScroll = pageScrollY();
+    document.documentElement.classList.add("cc-occ-lock");
+    document.body.classList.add("cc-occ-lock");
+    document.body.style.top = "-" + state.occModalScroll + "px";
+  }
+
+  function unlockPageForModal() {
+    const y = state.occModalScroll || 0;
+    document.documentElement.classList.remove("cc-occ-lock");
+    document.body.classList.remove("cc-occ-lock");
+    document.body.style.top = "";
+    window.scrollTo(0, y);
+    restorePageScroll(y);
+  }
+
+  function closeOccModal() {
+    if (!state.occModalOpen) return;
+    const modal = $("cc-occ-modal");
+    state.occModalOpen = false;
+    state.occModalBusy = false;
+    state.occModalSeq += 1;
+    if (modal) modal.hidden = true;
+    unlockPageForModal();
+  }
+
+  function ensureOccModal() {
+    let modal = $("cc-occ-modal");
+    if (modal) return modal;
+    modal = document.createElement("div");
+    modal.id = "cc-occ-modal";
+    modal.className = "cc-occ-modal";
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="cc-occ-backdrop" data-occ-close="1"></div>' +
+      '<div class="cc-occ-dialog" role="dialog" aria-modal="true" aria-labelledby="cc-occ-title">' +
+        '<div class="cc-occ-head">' +
+          '<div class="cc-occ-head-copy">' +
+            '<p class="cc-occ-kicker" id="cc-occ-kicker"></p>' +
+            '<h2 class="cc-occ-title" id="cc-occ-title"></h2>' +
+            '<p class="cc-occ-count" id="cc-occ-count"></p>' +
+          "</div>" +
+          '<button type="button" class="cc-occ-close" id="cc-occ-close" aria-label="Close">Close</button>' +
+        "</div>" +
+        '<div class="cc-occ-jump-wrap">' +
+          '<label class="cc-occ-jump-label" for="cc-occ-jump">Jump to book</label>' +
+          '<select class="cc-occ-jump" id="cc-occ-jump"></select>' +
+        "</div>" +
+        '<div class="cc-occ-scroll" id="cc-occ-scroll" tabindex="0"></div>' +
+      "</div>";
+    document.body.appendChild(modal);
+    modal.addEventListener("click", (e) => {
+      const closer = e.target.closest && e.target.closest("[data-occ-close], #cc-occ-close");
+      if (closer) closeOccModal();
+    });
+    const scroller = modal.querySelector("#cc-occ-scroll");
+    if (scroller) {
+      scroller.addEventListener("scroll", () => {
+        if (!state.occModalOpen) return;
+        if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 240) {
+          fillOccModalChunk();
+        }
+      }, { passive: true });
+    }
+    const jump = modal.querySelector("#cc-occ-jump");
+    if (jump) {
+      jump.addEventListener("change", () => jumpOccModalBook(jump.value));
+    }
+    return modal;
+  }
+
+  function occModalBooks(refs) {
+    const books = [];
+    (refs || []).forEach((ref) => {
+      const id = String(ref).split(".")[0];
+      if (id && books.indexOf(id) === -1) books.push(id);
+    });
+    return books;
+  }
+
+  async function fillOccModalChunk() {
+    if (!state.occModalOpen || state.occModalBusy) return;
+    const refs = state.occModalRefs || [];
+    if (state.occModalShown >= refs.length) return;
+    const scroller = $("cc-occ-scroll");
+    if (!scroller) return;
+    const seq = state.occModalSeq;
+    const strong = state.occModalStrong;
+    state.occModalBusy = true;
+    const start = state.occModalShown;
+    const end = Math.min(refs.length, start + OCC_CHUNK);
+    const slice = refs.slice(start, end);
+    let lastBook = start > 0 ? String(refs[start - 1]).split(".")[0] : "";
+    const frag = document.createDocumentFragment();
+    for (const ref of slice) {
+      if (seq !== state.occModalSeq || !state.occModalOpen) {
+        state.occModalBusy = false;
+        return;
+      }
+      const book = String(ref).split(".")[0];
+      if (book !== lastBook) {
+        const heading = document.createElement("p");
+        heading.className = "cc-occ-book";
+        heading.id = "cc-occ-book-" + book;
+        heading.textContent = bookDisplayName(book);
+        frag.appendChild(heading);
+        lastBook = book;
+      }
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "cc-xref";
+      row.setAttribute("data-verse", ref);
+      row.setAttribute("data-strong", strong);
+      row.innerHTML =
+        '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + "</span>" +
+        '<span class="cc-xref-q">Loading verse.</span></span>' +
+        '<span class="cc-chev" aria-hidden="true">&rsaquo;</span>';
+      frag.appendChild(row);
+    }
+    scroller.appendChild(frag);
+    state.occModalShown = end;
+    for (const ref of slice) {
+      if (seq !== state.occModalSeq || !state.occModalOpen) {
+        state.occModalBusy = false;
+        return;
+      }
+      const shard = await bookShard(ref.split(".")[0], ref);
+      if (seq !== state.occModalSeq || !state.occModalOpen) {
+        state.occModalBusy = false;
+        return;
+      }
+      const verse = (shard.verses || {})[ref] || {};
+      const preview = cleanEnglish(verse.bsb || "");
+      const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
+      const btn = scroller.querySelector('[data-verse="' + ref + '"]');
+      if (btn) {
+        const q = btn.querySelector(".cc-xref-q");
+        if (q) q.innerHTML = '"' + snippet + '"';
+      }
+    }
+    scroller.querySelectorAll("[data-verse]").forEach((btn) => {
+      if (btn.getAttribute("data-bound") === "1") return;
+      btn.setAttribute("data-bound", "1");
+      btn.addEventListener("click", () => {
+        const ref = btn.getAttribute("data-verse");
+        const hitStrong = btn.getAttribute("data-strong");
+        closeOccModal();
+        openFromXref(ref, hitStrong);
+      });
+    });
+    state.occModalBusy = false;
+    if (state.occModalOpen && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 240) {
+      fillOccModalChunk();
+    }
+  }
+
+  async function jumpOccModalBook(book) {
+    if (!book || !state.occModalOpen) return;
+    const scroller = $("cc-occ-scroll");
+    if (!scroller) return;
+    const seq = state.occModalSeq;
+    const started = Date.now();
+    while (state.occModalOpen && seq === state.occModalSeq && !$("cc-occ-book-" + book) &&
+        state.occModalShown < (state.occModalRefs || []).length && Date.now() - started < 20000) {
+      if (state.occModalBusy) {
+        await new Promise((r) => setTimeout(r, 40));
+        continue;
+      }
+      const before = state.occModalShown;
+      await fillOccModalChunk();
+      if (state.occModalShown === before && state.occModalBusy) {
+        await new Promise((r) => setTimeout(r, 40));
+      }
+    }
+    const heading = $("cc-occ-book-" + book);
+    if (heading && scroller) {
+      scroller.scrollTop += heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+    }
+  }
+
+  async function openOccModal(strong) {
+    if (!strong) return;
+    const pack = state.versePack;
+    const refs = await occurrenceRefs(strong);
+    if (!state.versePack || (pack && state.fromRef !== pack.ref)) return;
+    const modal = ensureOccModal();
+    const lex = lexOf(strong);
+    const lang = lex.lang || (strong.charAt(0) === "H" ? "heb" : "grc");
+    const surface = plainHebrew(lex.l || strong);
+    const title = $("cc-occ-title");
+    const kicker = $("cc-occ-kicker");
+    const count = $("cc-occ-count");
+    const jump = $("cc-occ-jump");
+    const scroller = $("cc-occ-scroll");
+    if (kicker) kicker.textContent = (lang === "heb" ? "Hebrew" : "Greek") + " · " + strong;
+    if (title) {
+      title.textContent = surface;
+      title.setAttribute("dir", lang === "heb" ? "rtl" : "ltr");
+      title.classList.toggle("is-greek", lang !== "heb");
+    }
+    if (count) {
+      count.textContent = formatCount(refs.length) + (refs.length === 1 ? " verse" : " verses") +
+        " across the Bible";
+    }
+    const books = occModalBooks(refs);
+    if (jump) {
+      jump.innerHTML = '<option value="">All books</option>' + books.map((id) =>
+        '<option value="' + esc(id) + '">' + esc(bookDisplayName(id)) + "</option>"
+      ).join("");
+      jump.value = "";
+    }
+    if (scroller) scroller.innerHTML = "";
+    state.occModalStrong = strong;
+    state.occModalRefs = refs;
+    state.occModalShown = 0;
+    state.occModalBusy = false;
+    state.occModalSeq += 1;
+    lockPageForModal();
+    state.occModalOpen = true;
+    modal.hidden = false;
+    const closeBtn = $("cc-occ-close");
+    if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus({ preventScroll: true });
+    await fillOccModalChunk();
   }
 
   function bindOccurrenceList() {
@@ -1523,14 +1817,16 @@
     });
     const more = $("cc-occ-more");
     if (more) {
-      more.addEventListener("click", () => {
-        state.occMore = !state.occMore;
-        renderSheet();
+      more.addEventListener("click", (e) => {
+        e.preventDefault();
+        openOccModal(more.getAttribute("data-strong"));
       });
     }
   }
 
-  async function renderSheet() {
+  async function renderSheet(opts) {
+    const followWord = !!(opts && opts.followWord);
+    const heldScroll = followWord ? 0 : pageScrollY();
     const sheet = $("cc-sheet");
     const body = $("cc-sheet-body");
     const pack = state.versePack;
@@ -1590,9 +1886,9 @@
     $("cc-close").addEventListener("click", () => {
       state.sheetOpen = false;
       state.scholarOpen = false;
-      state.occMore = false;
       state.lettersOpen = false;
       state.lettersTipOpen = false;
+      closeOccModal();
       renderAnchor();
       renderWheel();
       renderSheet();
@@ -1606,7 +1902,8 @@
       renderSheet();
     });
     bindLettersUi();
-    keepWordVisible();
+    if (followWord) keepWordVisible();
+    else keepScrollAfterPaint(heldScroll);
     bindOccurrenceList();
 
     if (strong && !(hold && strong)) {
@@ -1615,7 +1912,8 @@
       const list = $("cc-occ-list");
       if (!list) return;
       list.innerHTML = built;
-      keepWordVisible();
+      if (followWord) keepWordVisible();
+      else keepScrollAfterPaint(heldScroll);
       bindOccurrenceList();
     }
     saveVerseSnapshot();
@@ -1643,15 +1941,15 @@
     const nextIndex = Math.max(0, Math.min(max, index));
     const changed = nextIndex !== state.wordIndex;
     if (changed) {
-      state.occMore = false;
       state.lettersOpen = false;
       state.lettersTipOpen = false;
+      closeOccModal();
     }
     state.wordIndex = nextIndex;
     if (openSheet) state.sheetOpen = true;
     renderAnchor();
     renderWheel();
-    renderSheet();
+    renderSheet({ followWord: true });
     keepWordVisible();
     syncVerseRoute();
     if (changed && haptic) hapticTick();
@@ -1710,9 +2008,9 @@
     state.view = "verse";
     state.sheetOpen = !(opts && opts.s === 0);
     state.scholarOpen = false;
-    state.occMore = false;
     state.lettersOpen = false;
     state.lettersTipOpen = false;
+    closeOccModal();
     let start = firstContentIndex(state.versePack);
     if (preferStrong) {
       const hits = strongHitTokens(align.tokens, verse.w || [], preferStrong);
@@ -1746,7 +2044,7 @@
     renderWheel();
     await renderContext();
     if (seq !== state.navSeq) return;
-    await renderSheet();
+    await renderSheet({ followWord: true });
     if (seq !== state.navSeq) return;
     setStatus("");
     window.scrollTo(0, 0);
@@ -2098,6 +2396,35 @@
     withHistoryWrite("replace", () => showHome());
   }
 
+  async function applyVerseRouteInPlace(route) {
+    closeOccModal();
+    const y = pageScrollY();
+    if (route.t) state.translation = route.t;
+    if (typeof route.c !== "undefined") state.contextOn = !!route.c;
+    const ids = availableTranslations(state.versePack && state.versePack.verse);
+    if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
+    realignVerse();
+    if (typeof route.i === "number" && route.i >= 0 && state.versePack.align.words.length) {
+      state.wordIndex = Math.min(route.i, state.versePack.align.words.length - 1);
+    } else if (route.strong) {
+      const hits = strongHitTokens(state.versePack.align.tokens, state.versePack.verse.w || [], route.strong);
+      let hit = state.versePack.align.words.findIndex((word) => hits[word.i]);
+      if (hit === -1) {
+        hit = state.versePack.align.assigned.findIndex((oi) => state.versePack.verse.w[oi] && state.versePack.verse.w[oi][2] === route.strong);
+      }
+      if (hit !== -1) state.wordIndex = hit;
+    }
+    state.sheetOpen = route.s !== 0;
+    if (Array.isArray(route.trail)) state.trail = copyTrail(route.trail).slice(0, 8);
+    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
+    renderTrail();
+    renderAnchor();
+    renderWheel();
+    await renderContext();
+    await renderSheet();
+    keepScrollAfterPaint(y);
+  }
+
   async function restoreRoute(route) {
     route = route || { view: "home" };
     state.navSeq += 1;
@@ -2111,6 +2438,10 @@
         return;
       }
       if (route.view === "verse" && route.ref) {
+        if (state.view === "verse" && state.fromRef === route.ref && state.versePack && state.versePack.ref === route.ref) {
+          await applyVerseRouteInPlace(route);
+          return;
+        }
         await openVerse(route.ref, route.strong || "", route);
         return;
       }
@@ -2375,7 +2706,12 @@
     if (e.key === "Escape") {
       hideSuggest();
       if (state.lettersTipOpen) setLettersTip(false);
+      if (state.occModalOpen) {
+        closeOccModal();
+        return;
+      }
     }
+    if (state.occModalOpen) return;
     if (state.view !== "verse") return;
     if (e.key === "ArrowLeft") {
       if (e.shiftKey) {
@@ -2391,14 +2727,17 @@
     }
   });
   window.addEventListener("resize", () => {
+    const width = window.innerWidth;
+    const widthChanged = !state.lastViewportW || width !== state.lastViewportW;
+    state.lastViewportW = width;
     if (state.lettersTipOpen) placeLettersTip();
-    syncStackHeight();
-    if (state.view === "verse") {
-      bindLetterSlider();
-      keepWordVisible();
+    if (widthChanged) {
+      syncStackHeight();
+      if (state.view === "verse") bindLetterSlider();
     }
   });
 
+  state.lastViewportW = window.innerWidth;
   renderIndex();
   boot();
 })();
