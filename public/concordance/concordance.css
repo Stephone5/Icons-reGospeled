@@ -207,25 +207,67 @@ a{color:var(--gold);}
   padding:var(--cc-space-1) var(--cc-space-3);cursor:pointer;
 }
 .cc-crumb button[aria-current="true"]{border-color:var(--gold-fill);color:var(--gold);}
-.cc-verse-nav{
-  display:flex;flex-wrap:wrap;gap:var(--cc-space-2);
-  margin:var(--cc-space-3) 0 0;
+.cc-verse-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--cc-space-2);
+  margin:0 0 var(--cc-space-3);
 }
-.cc-verse-nav button{
-  flex:1 1 8rem;
-  min-height:2.75rem;
-  font-family:var(--sans);font-weight:700;font-size:var(--cc-type-0);
-  color:var(--ink);background:var(--white);
-  border:var(--hairline) solid var(--line);border-radius:62.5rem;
-  padding:var(--cc-space-2) var(--cc-space-3);cursor:pointer;
-  white-space:nowrap;
+.cc-verse-head h2{
+  flex:1 1 auto;
+  min-width:0;
+  margin:0;
+  text-align:center;
 }
-.cc-verse-nav button:disabled{
-  opacity:1;
+.cc-verse-arrow{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:2.75rem;
+  height:2.75rem;
+  min-width:2.5rem;
+  min-height:2.5rem;
+  padding:0;
+  color:var(--ink);
+  background:var(--white);
+  border:var(--hairline) solid var(--line);
+  border-radius:62.5rem;
+  cursor:pointer;
+}
+.cc-verse-arrow svg{
+  width:1.05rem;
+  height:1.05rem;
+  display:block;
+}
+.cc-verse-arrow:hover,
+.cc-verse-arrow:focus-visible{
+  border-color:var(--gold-fill);
+  color:var(--gold);
+  outline:none;
+}
+.cc-verse-arrow:disabled{
   cursor:default;
   color:var(--muted);
   background:var(--white);
   border-color:var(--line);
+  opacity:0.38;
+}
+.cc-verse-text{
+  margin:0 0 var(--cc-space-3);
+  font-size:clamp(1.0625rem, 2.8vw, 1.272rem);
+  line-height:1.55;
+  color:var(--ink);
+}
+.cc-verse-bsb{
+  display:inline-block;
+  margin-right:0.45em;
+  font-size:0.6875rem;
+  font-weight:700;
+  letter-spacing:0.06em;
+  color:var(--muted);
+  vertical-align:0.12em;
 }
 
 .cc .cc-results{padding-block:0 var(--cc-space-5);}
@@ -846,6 +888,9 @@ body.cc-sheet-open{overflow:hidden;}
     font-size:0.875rem;
   }
   .cc-card{padding:var(--cc-space-3);}
+  .cc-verse-head{gap:var(--cc-space-1);margin-bottom:var(--cc-space-2);}
+  .cc-verse-head h2{font-size:clamp(1.05rem, 4.6vw, 1.272rem);}
+  .cc-verse-text{font-size:1.0625rem;margin-bottom:var(--cc-space-2);}
   .cc-word{min-height:2.75rem;padding:var(--cc-space-1) var(--cc-space-2);}
   .cc-drawer{padding:var(--cc-space-3);}
   .cc-drawer summary{font-size:clamp(0.875rem, 3.4vw, 1rem);}
