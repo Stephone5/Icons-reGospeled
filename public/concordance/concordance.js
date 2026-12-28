@@ -1236,12 +1236,15 @@
       '<li><a href="#v=' + encodeURIComponent(p.ref) + '" data-verse="' + esc(p.ref) + '">' +
       esc(prettyRef(p.ref)) + "</a> " + esc(p.note) + "</li>"
     ).join("");
+    const theme = numberThemeHeadline(n);
+    const note = ((item.patterns || [])[0] || {}).note || "";
     showResults(
       '<div class="cc-card"><h2 class="stitle">Number ' + n + "</h2>" +
-      "<p>Hebrew tagged uses: <b>" + item.hebrew_tokens + "</b>.</p>" +
-      "<p>Greek tagged uses: <b>" + item.greek_tokens + "</b>.</p>" +
-      "<p>BSB verses with " + esc((item.english_words || []).join(" or ")) + ": <b>" + item.english_verses + "</b>.</p>" +
-      "<p class=\"cc-meta\">Counts come from the tagged text and the Berean Standard Bible.</p></div>" +
+      (theme ? "<p class=\"cc-num-detail-theme\">" + esc(theme) + "</p>" : "") +
+      (note ? "<p class=\"cc-num-detail-note\">" + esc(note) + "</p>" : "") +
+      "<p class=\"cc-meta\">" + item.english_verses + " verses · " +
+      item.hebrew_tokens + " Heb · " + item.greek_tokens + " Grk</p>" +
+      "<p class=\"cc-quiet\">Counts come from the tagged Hebrew and Greek text and the Berean Standard Bible.</p></div>" +
       '<div class="cc-panel"><h3>Passages in the text</h3><ul class="cc-occ">' + patterns + "</ul></div>" +
       '<div class="cc-panel"><h3>English examples</h3><ul class="cc-occ">' + examples + "</ul></div>"
     );
@@ -1398,27 +1401,51 @@
     }
   }
 
+  function numberThemeHeadline(n) {
+    const raw = String((state.themes || {})[String(n)] || "").trim();
+    const match = raw.match(/points to\s+(.+?)\.?$/i);
+    const text = match ? match[1].trim() : raw.replace(/\.$/, "");
+    if (!text) return "";
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   function fillLetters() {
     const grid = $("cc-letter-grid");
     const base = state.letters.filter((r) => r.n.indexOf("sofit") === -1);
-    grid.innerHTML = base.map((r) =>
-      '<article class="cc-letter"><div class="glyph" dir="rtl">' + esc(r.l) + "</div>" +
-      "<p><b>" + esc(r.n) + "</b> · " + r.v + "</p>" +
-      "<p>" + esc(r.o) + "</p><p class=\"cc-meta\">" + esc(r.t) + "</p></article>"
-    ).join("");
+    grid.innerHTML = base.map((r) => {
+      const meaning = [r.o, r.t].filter(Boolean).join(", ");
+      return '<article class="cc-letter">' +
+        '<div class="glyph" dir="rtl">' + esc(r.l) + "</div>" +
+        '<div class="cc-letter-copy">' +
+        '<p class="cc-letter-name">' + esc(r.n) + "</p>" +
+        '<p class="cc-letter-note">' + esc(meaning) + "</p>" +
+        "</div>" +
+        '<div class="cc-letter-val" aria-label="Numeric value ' + r.v + '">' + r.v + "</div>" +
+        "</article>";
+    }).join("");
   }
 
   function fillNumbers() {
     const grid = $("cc-num-grid");
     const items = state.numbers.items || {};
-    grid.innerHTML = Object.keys(items).map((k) => {
+    const keys = Object.keys(items).sort((a, b) => Number(a) - Number(b));
+    grid.innerHTML = keys.map((k) => {
       const it = items[k];
-      return '<article class="cc-num"><button type="button" data-q="' + k + '">' + k + "</button>" +
-        "<p>Hebrew uses: " + it.hebrew_tokens + "</p>" +
-        "<p>Greek uses: " + it.greek_tokens + "</p>" +
-        "<p>BSB verses: " + it.english_verses + "</p></article>";
+      const theme = numberThemeHeadline(k);
+      const note = ((it.patterns || [])[0] || {}).note || "";
+      const meta = it.english_verses + " verses · " + it.hebrew_tokens + " Heb · " + it.greek_tokens + " Grk";
+      const label = "Number " + k + (theme ? ", " + theme : "");
+      return '<button type="button" class="cc-num" data-q="' + k + '" aria-label="' + esc(label) + '">' +
+        '<span class="cc-num-n">' + k + "</span>" +
+        '<span class="cc-num-copy">' +
+        '<span class="cc-num-theme">' + esc(theme || ("Number " + k)) + "</span>" +
+        (note ? '<span class="cc-num-note">' + esc(note) + "</span>" : "") +
+        '<span class="cc-num-meta">' + esc(meta) + "</span>" +
+        "</span>" +
+        '<span class="cc-num-go" aria-hidden="true"></span>' +
+        "</button>";
     }).join("");
-    grid.querySelectorAll("button").forEach((btn) => {
+    grid.querySelectorAll("[data-q]").forEach((btn) => {
       btn.addEventListener("click", () => runSearch(btn.getAttribute("data-q")));
     });
   }
