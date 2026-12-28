@@ -440,6 +440,73 @@ a.card:hover{transform:translateY(-0.1875rem);border-color:var(--gold-fill);}
 .signup input:focus{outline:none;border-color:var(--gold-fill);}
 .form-msg{font-size:var(--s-1);margin:var(--s-1) 0 0;min-height:1em;}
 
+/* ---- contact page: direct email card ---- */
+.contact-mail{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:var(--s-1);
+  width:100%;
+  margin-top:var(--s-1);
+}
+.contact-mail input[type=text],
+.contact-mail input[type=email],
+.contact-mail textarea{
+  width:100%;
+  min-width:0;
+  min-height:clamp(2.75rem, 2.4rem + 1.2vw, 3.15rem);
+  padding:var(--s-1) var(--s0);
+  border-radius:0.75rem;
+  border:0.09375rem solid var(--line);
+  font-family:var(--sans);
+  font-size:var(--s0);
+  line-height:var(--body-leading);
+  background:var(--white);
+  color:var(--ink);
+}
+.contact-mail textarea{
+  min-height:clamp(8.5rem, 7.5rem + 4vw, 11rem);
+  resize:vertical;
+}
+.contact-mail input:focus,
+.contact-mail textarea:focus{
+  outline:none;
+  border-color:var(--gold-fill);
+}
+.contact-honey{
+  position:absolute;
+  left:-100vw;
+  width:var(--hairline);
+  height:var(--hairline);
+  overflow:hidden;
+  opacity:0;
+  pointer-events:none;
+}
+.contact-email-prompt{
+  background:var(--surface-warm);
+  border:var(--hairline) solid var(--gold-line);
+  border-radius:0.75rem;
+  padding:var(--s0);
+}
+.contact-email-prompt p{
+  margin:0 0 var(--s-1);
+  color:var(--ink);
+  font-size:var(--s0);
+}
+.contact-mail .btn{
+  align-self:flex-start;
+  min-height:clamp(2.75rem, 2.4rem + 1.2vw, 3.15rem);
+}
+.contact-mail .form-msg{
+  margin:0;
+  min-height:1.2em;
+  color:var(--muted);
+}
+.contact-mail .form-msg.is-error{color:var(--brand-red);}
+@media(max-width:40rem){
+  .contact-mail .btn{width:100%;align-self:stretch;}
+}
+
 /* ---- prose (About etc.) ---- */
 .prose h2{margin:var(--s2) 0 var(--s0);}
 .prose h3{margin:var(--s1) 0 var(--s0);}

@@ -153,37 +153,6 @@
 
   @media (prefers-reduced-motion:reduce){.track,.stepper,.pick,.opt,.btn,.buy,.book,.dot,.chip{transition:none;}}
 
-  /* --- site nav (matches the rest of iconsrg.org; finder-safe class names) --- */
-  .rf-hdr{position:sticky;top:0;z-index:50;background:rgba(236,238,242,.86);
-    backdrop-filter:saturate(140%) blur(0.625rem);-webkit-backdrop-filter:saturate(140%) blur(0.625rem);
-    border-bottom:var(--hairline, 0.0625rem) solid var(--line);font-family:var(--sans);}
-  .rf-hdr-in{max-width:67.5rem;margin:0 auto;padding:var(--s-1, 0.625rem) var(--s1, 1.5rem);display:flex;align-items:center;
-    justify-content:space-between;gap:var(--s0, 1rem);}
-  .rf-brand{flex-shrink:0;display:inline-flex;align-items:center;text-decoration:none;line-height:0;}
-  .rf-brand .brand-logo{height:var(--s2, 2.5rem);width:auto;max-width:none;display:block;}
-  .rf-menu{display:flex;align-items:center;gap:var(--s1, 1.5rem);flex-wrap:wrap;}
-  .rf-menu a{color:var(--ink);text-decoration:none;font-size:var(--s0, 1rem);font-weight:600;}
-  .rf-menu a:hover{color:var(--gold-ink);}
-  .rf-menu a[aria-current]{color:var(--gold-ink);}
-  .rf-menu a.rf-give{background:var(--gold-fill);color:var(--on-gold);padding:var(--s-1, 0.625rem) var(--s0, 1rem);border-radius:62.5rem;}
-  .rf-menu a.rf-give:hover{color:var(--on-gold);box-shadow:var(--shadow, 0 0.625rem 1.6875rem -1.125rem rgba(90,96,110,.55));}
-  .rf-toggle{display:none;flex-direction:column;justify-content:center;gap:var(--s-3, 0.25rem);
-    width:var(--s2, 2.5rem);height:var(--s2, 2.5rem);padding:var(--s-1, 0.625rem);background:none;border:0;cursor:pointer;border-radius:0.625rem;}
-  .rf-toggle span{display:block;height:0.125rem;width:100%;background:var(--ink);border-radius:0.125rem;
-    transition:transform .2s ease,opacity .2s ease;}
-  @media(max-width:51.25rem){
-    .rf-toggle{display:flex;}
-    .rf-menu{position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;
-      gap:var(--s-2, 0.375rem);padding:var(--s0, 1rem) var(--s1, 1.5rem) var(--s1, 1.5rem);background:var(--ground);border-bottom:var(--hairline, 0.0625rem) solid var(--line);
-      box-shadow:var(--shadow, 0 0.625rem 1.6875rem -1.125rem rgba(90,96,110,.55));display:none;}
-    body.rf-nav-open .rf-menu{display:flex;}
-    .rf-menu a{padding:var(--s-1, 0.625rem) var(--s-2, 0.375rem);font-size:var(--s0, 1rem);border-bottom:var(--hairline, 0.0625rem) solid var(--line);}
-    .rf-menu a:last-child{border-bottom:0;}
-    .rf-menu a.rf-give{text-align:center;margin-top:var(--s-1, 0.625rem);border-bottom:0;}
-    body.rf-nav-open .rf-toggle span:nth-child(1){transform:translateY(calc(var(--s-3, 0.25rem) + 0.125rem)) rotate(45deg);}
-    body.rf-nav-open .rf-toggle span:nth-child(3){transform:translateY(calc((var(--s-3, 0.25rem) + 0.125rem) * -1)) rotate(-45deg);}
-  }
-
   /* --- library search + title suggestions --- */
   .divider{scroll-margin-top:var(--anchor-offset, 5.5rem);}
   .lib-search{position:relative;max-width:520px;margin:0 auto 22px;}
@@ -203,7 +172,7 @@
   .sugg .none{color:var(--muted);font-size:13.5px;padding:10px 12px;cursor:default;}
 </style>
 <!-- shared brand layer: tokens + ambient clouds, kept in sync with the main site -->
-<link rel="stylesheet" href="../assets/brand.css">
+<link rel="stylesheet" href="/assets/brand.css?v=v7-20261228j">
 <style>
   /* brand.css sets h1.stitle margin to 0 after the finder rules, which left-aligns the 18ch heading. */
   .rf .hero h1.stitle{margin-inline:auto;text-align:center;}
@@ -211,20 +180,8 @@
 
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
-<header class="rf-hdr">
-  <div class="rf-hdr-in">
-    <a class="rf-brand" href="../"><img class="brand-logo" src="../assets/logo.png" alt="Icons reGospeled"></a>
-    <button class="rf-toggle" aria-label="Menu" aria-expanded="false" aria-controls="rf-menu"><span></span><span></span><span></span></button>
-    <nav class="rf-menu" id="rf-menu" aria-label="Primary">
-      <a href="../about/">About</a>
-      <a href="../community/">Community</a>
-      <a href="./" aria-current="page">Book Finder</a>
-      <a href="../podcast/">Content</a>
-      <a href="../shop/">Shop</a>
-      <a class="rf-give" href="../give/">Give</a>
-    </nav>
-  </div>
-</header>
+<div data-site-header></div>
+<script src="/assets/site-chrome.js?v=v7-20261228j"></script>
 
 <div class="rf">
 <h2 class="sr-only">Icons reGospeled Book Finder: answer three questions to receive two book recommendations, then browse the full library.</h2>
@@ -319,13 +276,16 @@
 </div>
 </div>
 
+<div data-site-footer></div>
+<script>if (window.IrgSiteChrome) window.IrgSiteChrome.initSiteChrome();</script>
+
 <script>
 (function(){
   var CSV_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vTptRvry0Ir-FBVTPp1znnSLQx89LN8wHRufZWnhQnuaARqFlHFu7HFdc-mM6YkBjI2pagnZKSy3_q7/pub?output=csv";
   var B=[];
   var AFF="";
-  var SHEET="https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse";
-  function subscribe(nm, em){try{fetch(SHEET,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"entry.2115050494":nm,"entry.1140839318":em,"entry.164307142":"Book Finder"})}).catch(function(){});}catch(e){}}
+  var SHEET="https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec";
+  function subscribe(nm, em){try{fetch(SHEET,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({email:em,name:nm,source:"Book Finder"})}).catch(function(){});}catch(e){}}
 
   var CATTONE={Grace:"#4A4038",Restoration:"#39342C",Fathers:"#454049",Healing:"#3E4A45",Contemplation:"#3B4353",Formation:"#4A4636"};
   var LEAD={worn:"For a faith that's left you worn out, this ",hell:"For the hell-and-restoration question, this ",church:"For the ancient church's vision, this ",healing:"For whole-person healing, this ",beauty:"For beauty and contemplation, this "};
@@ -456,9 +416,6 @@
   window.addEventListener('resize',setHeight);
   goTo(0);setTimeout(setHeight,120);
 })();
-</script>
-<script>
-(function(){var b=document.querySelector('.rf-toggle'),n=document.getElementById('rf-menu');if(b&&n){b.addEventListener('click',function(){var o=document.body.classList.toggle('rf-nav-open');b.setAttribute('aria-expanded',o?'true':'false');});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){document.body.classList.remove('rf-nav-open');b.setAttribute('aria-expanded','false');});});}})();
 </script>
 <script>document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(h.charAt(0)==='#'||h.indexOf('mailto:')===0||h.indexOf('tel:')===0)return;if(a.hostname&&a.hostname!==location.hostname){a.target='_blank';a.rel='noopener';}else{a.removeAttribute('target');}});</script>
 </body>

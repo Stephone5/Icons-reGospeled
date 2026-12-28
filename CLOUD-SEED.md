@@ -14,13 +14,15 @@ The public website for **Icons reGospeled**, a 501(c)(3) ministry. A gospel that
 
 ### Layout
 - `src/pages/` — `index`, `about`, `community`, `podcast` (nav label is **Content**), `give`, `shop`, `contact`. The course page is kept offline as `src/pages/_course.astro` (underscore prefix, so Astro does not build it).
-- `src/layouts/Base.astro` — head, aurora background markup, and the one site `<script>` (reveal, slider, Trinity parallax, GSAP pin scrollytelling, Google Form signup, external-only-new-tab).
-- `src/components/Header.astro` — nav links array. `Footer.astro` — footer (nonprofit details + mission live in the left column).
+- `src/layouts/Base.astro` — head, aurora background markup, and the one site `<script>` (reveal, slider, Trinity parallax, GSAP pin scrollytelling, Apps Script signup, external-only-new-tab).
+- `src/components/Header.astro` and `Footer.astro` — thin Astro wrappers. They import the shared renderers and do not keep their own header, menu, or footer markup.
 - `src/styles/global.css` — layout and components.
-- `public/assets/brand.css` — **shared brand layer (tokens, `.stitle` title style, aurora clouds). Linked by BOTH the Astro site and the standalone Book Finder, so a change here flows to both.**
+- `public/assets/brand.css` — **shared brand layer (tokens, `.stitle` title style, aurora clouds, header, and footer look). Linked by the Astro site, Concordance, and the standalone Book Finder, so a change here flows to all of them.**
+- `public/assets/site-chrome.js`: **single source of truth for the site header, navigation menu (desktop and mobile drawer, active-link state, drawer behavior), and full site footer. Every page must reference this file. Never copy or duplicate that markup into Astro pages, `/concordance/`, `/reading-finder/`, or any other page.**
 - `public/assets/photos/` — `jeremy.jpg`, `stephen-thor.jpg`, `stephen-barton.jpg`, `gathering-1..4.jpg`.
 - `public/assets/` — `logo.png`, `logo-white.png` (footer), `logo-mark.png`, `favicon.png`.
-- `public/reading-finder/index.html` — the **Book Finder**: self-contained quiz, its own logic, but it links `brand.css` so it stays visually in sync. Keep its logic isolated; only touch its shared look.
+- `public/reading-finder/index.html`: the **Book Finder**. Self-contained quiz, its own logic, but it links `brand.css` and `site-chrome.js` so it stays visually in sync. Keep its logic isolated; only touch its shared look.
+- `public/concordance/index.html`: standalone Concordance. It also links `brand.css` and `site-chrome.js` for the shared header, menu, and footer.
 
 ## Deploy
 Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) builds with `withastro/action@v3` (node 22) and deploys to Pages. Also rebuilds daily on cron `0 13 * * *`. **"Done" means verified live on iconsrg.org, not just built.** Build first, confirm, then push.
@@ -31,7 +33,7 @@ Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) builds with `
 ## Live integrations (all fetched at BUILD time, refreshed by the daily cron)
 - **Shop / Printful:** products are pulled live from `https://iconsrg.printful.me`. It is an Inertia app; all products sit in the page's `data-page` attribute (decode the HTML entities, `JSON.parse`, read `props.products`: `name`, `min_price`, `imageUrl`, `slug`). Each card links to `https://iconsrg.printful.me/product/<slug>`. So add/remove/reprice on Printful and the site follows within a day. No manual product editing. Falls back to a single "Browse the shop" button if the fetch fails.
 - **Content/podcast:** latest **non-Short** video via YouTube RSS, channel `UCvNaXQd1dsCEpZyagTL9URQ` (handle `LessHeresyThanExpected`), cross-referenced against `/shorts` to exclude Shorts.
-- **Email:** Google Form `https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse` (writes into the IrG sheet). Fields: `entry.2115050494` Name, `entry.1140839318` Email, `entry.164307142` Source. Site `.signup` forms post from Base.astro with a clean source label (`Footer signup` on the footer, `Community signup`, `Contact signup`, `Content signup` on those pages). Book Finder posts from its own script with source `Book Finder`.
+- **Email:** Apps Script Web App `https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec` bound to Stephen's Book Finder Signups sheet (`Email Signups` tab). POST JSON `{ email, name, source }` with `Content-Type: text/plain;charset=utf-8` so the browser skips a CORS preflight. The script adds a row `[Timestamp, Name, Email, Source]` only when that email is not already in the sheet (case-insensitive). Site `.signup` forms post from Base.astro with a clean source label (`Footer signup` on the footer, `Community signup`, `Content signup` on those pages). Book Finder posts from its own script with source `Book Finder`. The Contact page email card posts the same endpoint with `source: 'Contact message'` plus `subject`, `message`, and `honey`; when subject and message are present the script also emails Jeremy at `jdkrider@iconsrg.org` with `replyTo` set to the visitor.
 - **Give:** Givebutter — `givebutter.com/icons-regospeled` (general) and `givebutter.com/GpWqP1` (meal fee).
 - **Forms:** Theology Commons and the "Restoring the Icon" gift use Google Forms links on the Community page.
 
@@ -52,7 +54,8 @@ Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`) builds with `
 - **Don't re-ask confirmed steps.** If he says a manual step is done, it's done.
 - **Internal links stay same-tab; external links open a new tab** (Base.astro script already enforces this). Keep it that way.
 - **Reveal pattern is "armed":** content is visible by default; JS adds `.armed` then `.in`. Never ship a page that is blank until JS runs.
-- **Edit `brand.css` for anything the Book Finder should also get.** That is the single source of truth for brand look.
+- **Edit `brand.css` for anything the Book Finder or Concordance should also get.** That is the single source of truth for brand look.
+- **Edit `site-chrome.js` for any header, menu, or footer change.** Every Astro page, `/concordance/`, and `/reading-finder/` must keep referencing that one file. Do not paste header, nav, or footer HTML into individual pages.
 - **End commits with:** `Co-Authored-By: Claude <noreply@anthropic.com>` (or the attribution the running session specifies).
 
 ## Known open items

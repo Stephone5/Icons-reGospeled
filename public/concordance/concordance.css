@@ -71,50 +71,15 @@ button{font-family:inherit;}
   position:sticky;top:0;z-index:40;
   background:rgba(247,245,239,.94);
 }
-body.cc-nav-open .cc-sticky{z-index:60;}
-.cc-hdr{
-  position:relative;z-index:3;
-  background:rgba(247,245,239,.92);
-  backdrop-filter:saturate(140%) blur(0.75rem);
-  -webkit-backdrop-filter:saturate(140%) blur(0.75rem);
-  border-bottom:1px solid var(--cc-hairline);
-}
-.cc-hdr-in{
-  max-width:var(--cc-max);margin:0 auto;
-  min-height:3.5rem;
-  padding:0 var(--cc-pad);
-  display:flex;align-items:center;justify-content:space-between;gap:1rem;
-}
-.cc-brand{display:inline-flex;align-items:center;text-decoration:none;line-height:0;}
-.brand-logo{height:1.875rem;width:auto;max-width:none;display:block;}
-.cc-toggle{
-  width:var(--cc-tap);height:var(--cc-tap);
-  border:0;background:transparent;cursor:pointer;
-  display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:0.3125rem;
-  padding:0;
-}
-.cc-toggle span{display:block;height:1.5px;background:var(--cc-ink);border-radius:2px;width:1.25rem;}
-.cc-toggle span:last-child{width:0.875rem;}
-body.cc-nav-open .cc-toggle span:first-child{width:1.25rem;transform:translateY(0.2rem) rotate(45deg);}
-body.cc-nav-open .cc-toggle span:last-child{width:1.25rem;transform:translateY(-0.2rem) rotate(-45deg);}
-.cc-menu{
-  display:none;position:absolute;left:0;right:0;top:100%;
-  background:rgba(252,251,248,.98);
-  border-bottom:1px solid var(--cc-hairline);
-  padding:0.75rem var(--cc-pad) 1rem;
-  flex-direction:column;align-items:stretch;gap:0.15rem;
-}
-body.cc-nav-open .cc-menu{display:flex;}
-.cc-menu a{
-  color:var(--cc-ink);text-decoration:none;font-weight:600;
-  min-height:var(--cc-tap);display:flex;align-items:center;
-  border-bottom:1px solid var(--cc-hairline);
-}
-.cc-menu a[aria-current]{color:var(--cc-gold);}
-.cc-menu a.cc-give{
-  margin-top:0.5rem;justify-content:center;border:0;border-radius:999px;
-  background:var(--cc-gold-fill);color:var(--cc-on-gold);
-}
+body.nav-open .cc-sticky{z-index:60;}
+.cc-sticky .site-header{position:relative;z-index:3;}
+.cc-sticky .site-header .brand-logo,
+footer.site-footer .brand-logo{height:var(--s2);width:auto;max-width:none;display:block;}
+.cc-sticky .site-header a{color:var(--ink);}
+.cc-sticky .site-header .nav a:hover,
+.cc-sticky .site-header .nav a[aria-current]{color:var(--gold);}
+.cc-sticky .site-header .nav a.give,
+.cc-sticky .site-header .nav a.give:hover{color:var(--on-gold);}
 
 .cc{position:relative;z-index:1;}
 .cc-home,.cc-sub,.cc-verse{
@@ -805,13 +770,15 @@ body.cc-verse-mode::after{
 }
 .cc-credits ul{margin:0.3rem 0 0;padding-left:1.1rem;}
 .cc-credits li{margin:0 0 0.4rem;}
+body.cc-verse-mode #cc-foot,
 body.cc-verse-mode .cc-foot{display:none;}
 body.cc-verse-mode .cc-home,
 body.cc-sub-mode .cc-home{display:none;}
 
 @media (min-width:48rem){
   :root{--cc-max:44rem;}
-  .brand-logo{height:2.1rem;}
+  .cc-sticky .site-header .brand-logo,
+  footer.site-footer .brand-logo{height:var(--s2);}
   .cc-num-grid,.cc-verse-grid{grid-template-columns:repeat(8, minmax(0, 1fr));}
   .cc-sheet{border-radius:1.625rem;margin:0;}
   .cc-verse{
@@ -822,14 +789,6 @@ body.cc-sub-mode .cc-home{display:none;}
 }
 @media (min-width:64rem){
   :root{--cc-max:48rem;}
-  .cc-toggle{display:none;}
-  .cc-menu{
-    display:flex;position:static;flex-direction:row;align-items:center;
-    background:none;border:0;padding:0;gap:1rem;
-  }
-  .cc-menu a{border:0;min-height:auto;font-size:0.92rem;}
-  .cc-menu a.cc-give{margin:0;padding:0.4rem 0.8rem;min-height:var(--cc-tap);}
-  .cc-hdr-in{max-width:67.5rem;}
   .cc-verse-hdr{
     width:100%;
     padding-left:max(var(--cc-pad), calc((100% - var(--cc-max)) / 2));
@@ -854,6 +813,7 @@ html.cc-boot-sub #cc-home{display:none !important;}
 html.cc-boot-verse #cc-hdr-verse[hidden]{display:flex !important;}
 html.cc-boot-verse #cc-verse[hidden]{display:block !important;}
 html.cc-boot-verse #cc-foot{display:none !important;}
+html.cc-boot-verse .cc-foot{display:none !important;}
 html.cc-boot-verse #cc-crumbs:not([hidden]){display:block !important;}
 html.cc-boot-verse #cc-sheet:not([hidden]){display:block !important;}
 html.cc-boot-sub #cc-sub[hidden]{display:block !important;}
