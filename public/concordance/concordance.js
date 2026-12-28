@@ -1,6 +1,6 @@
 (function () {
   const DATA = "/concordance-data";
-  const CACHE = "v6-20261228e";
+  const CACHE = "v6-20261228f";
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -90,7 +90,7 @@
     englishKeys: [],
     applyingHash: false,
     pendingSearch: "",
-    backView: "home",
+    navSeq: 0,
     scholarOpen: false,
     occMore: false,
   };
@@ -143,14 +143,99 @@
     el.classList.toggle("is-busy", !!busy && !!text);
   }
 
-  function setHash(value) {
-    const next = String(value || "").replace(/^#/, "");
-    const cur = decodeURIComponent((location.hash || "").replace(/^#/, ""));
-    if (cur === next) return;
+  let historyWrite = "push";
+
+  function withHistoryWrite(mode, fn) {
+    const prev = historyWrite;
+    historyWrite = mode;
+    const done = () => { historyWrite = prev; };
+    try {
+      const ret = fn();
+      if (ret && typeof ret.then === "function") return ret.finally(done);
+      done();
+      return ret;
+    } catch (err) {
+      done();
+      throw err;
+    }
+  }
+
+  function routeKey(route) {
+    if (!route || !route.view || route.view === "home") return "home";
+    if (route.view === "book") return "book:" + route.book;
+    if (route.view === "chapter") return "chapter:" + route.book + "." + route.chapter;
+    if (route.view === "verse") return "verse:" + route.ref;
+    if (route.view === "letters") return "letters";
+    if (route.view === "numbers") return "numbers";
+    if (route.view === "number") return "number:" + route.num;
+    if (route.view === "search") return "search:" + route.q;
+    return String(route.view);
+  }
+
+  function routeToHash(route) {
+    if (!route || !route.view || route.view === "home") return "";
+    if (route.view === "book") return "book=" + encodeURIComponent(route.book);
+    if (route.view === "chapter") return "ch=" + encodeURIComponent(route.book + "." + route.chapter);
+    if (route.view === "verse") {
+      return "v=" + encodeURIComponent(route.ref) + (route.strong ? "&w=" + encodeURIComponent(route.strong) : "");
+    }
+    if (route.view === "letters") return "letters";
+    if (route.view === "numbers") return "numbers";
+    if (route.view === "number") return "num=" + encodeURIComponent(route.num);
+    if (route.view === "search") return "q=" + encodeURIComponent(route.q);
+    return "";
+  }
+
+  function hashToRoute(hash) {
+    hash = String(hash || "").replace(/^#/, "");
+    if (!hash) return { view: "home" };
+    if (hash.indexOf("v=") === 0) {
+      const raw = hash.slice(2);
+      const [ref, extra] = raw.split("&w=");
+      return { view: "verse", ref: decodeURIComponent(ref), strong: extra ? decodeURIComponent(extra) : "" };
+    }
+    if (hash.indexOf("q=") === 0) return { view: "search", q: decodeURIComponent(hash.slice(2)) };
+    if (hash.indexOf("book=") === 0) return { view: "book", book: decodeURIComponent(hash.slice(5)) };
+    if (hash.indexOf("ch=") === 0) {
+      const parts = decodeURIComponent(hash.slice(3)).split(".");
+      return { view: "chapter", book: parts[0], chapter: Number(parts[1]) };
+    }
+    if (hash === "letters") return { view: "letters" };
+    if (hash === "numbers") return { view: "numbers" };
+    if (hash.indexOf("num=") === 0) return { view: "number", num: decodeURIComponent(hash.slice(4)) };
+    return { view: "home" };
+  }
+
+  function currentHash() {
+    return decodeURIComponent((location.hash || "").replace(/^#/, ""));
+  }
+
+  function pageUrl(hash) {
+    return location.pathname + location.search + (hash ? "#" + hash : "");
+  }
+
+  function commitRoute(route) {
+    if (historyWrite === "none") return;
+    const hash = routeToHash(route);
+    const url = pageUrl(hash);
+    const cur = history.state && history.state.cc ? history.state : null;
+    const depthNow = cur ? (cur.depth || 0) : 0;
+    const same = cur && routeKey(cur.route) === routeKey(route);
     state.applyingHash = true;
-    if (next) location.hash = next;
-    else history.replaceState(null, "", location.pathname + location.search);
+    if (historyWrite === "replace" || same) {
+      history.replaceState({ cc: 1, depth: depthNow, route: route }, "", url);
+    } else {
+      history.pushState({ cc: 1, depth: depthNow + 1, route: route }, "", url);
+    }
     setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
+  function hapticTick() {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(10);
+      }
+    } catch (err) {}
   }
 
   async function loadJSON(path) {
@@ -557,11 +642,11 @@
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
     renderIndex();
+    commitRoute({ view: "home" });
   }
 
-  function showSub(title, html, backView) {
+  function showSub(title, html) {
     state.view = "sub";
-    state.backView = backView || "home";
     document.body.classList.add("cc-sub-mode");
     document.body.classList.remove("cc-verse-mode");
     $("cc-home").hidden = true;
@@ -613,27 +698,27 @@
       openChapter(book, chapters[0]);
       return;
     }
-    setHash("book=" + encodeURIComponent(book));
     showSub(bookDisplayName(book), '<div class="cc-num-grid">' + chapters.map((n) =>
       '<button type="button" class="cc-pick" data-chapter="' + n + '">' + n + "</button>"
-    ).join("") + "</div>", "home");
+    ).join("") + "</div>");
     $("cc-sub-body").querySelectorAll("[data-chapter]").forEach((btn) => {
       btn.addEventListener("click", () => openChapter(book, Number(btn.getAttribute("data-chapter"))));
     });
+    commitRoute({ view: "book", book: book });
   }
 
   function openChapter(book, chapter) {
     const verses = state.verseNums[book + "." + chapter] || [];
-    setHash("ch=" + encodeURIComponent(book + "." + chapter));
     const title = bookDisplayName(book) + (chaptersLen(book) === 1 ? "" : " " + chapter);
     showSub(title, '<div class="cc-verse-grid">' + verses.map((n) =>
       '<button type="button" class="cc-pick" data-verse="' + n + '">' + n + "</button>"
-    ).join("") + "</div>", "book:" + book);
+    ).join("") + "</div>");
     $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
       btn.addEventListener("click", () => {
         openVerse(book + "." + chapter + "." + Number(btn.getAttribute("data-verse")));
       });
     });
+    commitRoute({ view: "chapter", book: book, chapter: chapter });
   }
 
   function chaptersLen(book) {
@@ -685,7 +770,7 @@
       '<div class="cc-wheel-mid">' + active + "</div>" +
       '<div class="cc-wheel-side is-next">' + next.join("") + "</div>";
     track.querySelectorAll("[data-wi]").forEach((btn) => {
-      btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
+      btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true, true));
     });
   }
 
@@ -714,18 +799,7 @@
       }
       const wi = pack.align.words.findIndex((w) => w.i === wordTi);
       const on = wi === selected;
-      let inner;
-      if (!on) {
-        inner = '<button type="button" class="cc-vw" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
-      } else {
-        const orig = pack.verse.w[pack.align.assigned[wi]] || [];
-        const phone = speakable(orig[1] || "");
-        inner = '<span class="cc-annotated">' +
-          '<span class="cc-note"><strong>' + esc(plainHebrew(orig[0] || "")) + "</strong> · " + esc(phone) + "</span>" +
-          '<span class="cc-stem" aria-hidden="true"></span>' +
-          '<button type="button" class="cc-vw cc-glow" data-wi="' + wi + '">' + esc(tok.raw) + "</button>" +
-        "</span>";
-      }
+      const inner = '<button type="button" class="cc-vw' + (on ? " cc-glow" : "") + '" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
       html += '<span class="cc-wgrp">' + inner + trail + "</span>";
     }
     root.innerHTML = '<p class="cc-verse-text' + (state.sheetOpen ? " is-spot" : "") + '">' + html + "</p>";
@@ -887,24 +961,28 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function selectWord(index, openSheet) {
+  function selectWord(index, openSheet, haptic) {
     const pack = state.versePack;
     if (!pack) return;
     const max = pack.align.words.length - 1;
     const nextIndex = Math.max(0, Math.min(max, index));
-    if (nextIndex !== state.wordIndex) state.occMore = false;
+    const changed = nextIndex !== state.wordIndex;
+    if (changed) state.occMore = false;
     state.wordIndex = nextIndex;
     if (openSheet) state.sheetOpen = true;
     renderAnchor();
     renderWheel();
     renderSheet();
+    if (changed && haptic) hapticTick();
   }
 
   async function openVerse(ref, preferStrong) {
     if (!ref) return;
+    const seq = ++state.navSeq;
     setStatus("Loading verse.", true);
     const book = ref.split(".")[0];
     const shard = await bookShard(book);
+    if (seq !== state.navSeq) return;
     const verse = shard.verses[ref];
     if (!verse) {
       setStatus("No verse found for " + prettyRef(ref) + ".");
@@ -937,11 +1015,13 @@
     $("cc-prev").disabled = !neighborVerse(ref, -1);
     $("cc-next").disabled = !neighborVerse(ref, 1);
     $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
-    setHash("v=" + encodeURIComponent(ref) + (preferStrong ? "&w=" + encodeURIComponent(preferStrong) : ""));
+    commitRoute({ view: "verse", ref: ref, strong: preferStrong || "" });
     renderAnchor();
     renderWheel();
     await renderContext();
+    if (seq !== state.navSeq) return;
     await renderSheet();
+    if (seq !== state.navSeq) return;
     setStatus("");
     window.scrollTo(0, 0);
   }
@@ -978,16 +1058,16 @@
   }
 
   function openLetters() {
-    setHash("letters");
-    showSub("Hebrew Alphabet", fillLetters() || "<p>Loading letters.</p>", "home");
+    showSub("Hebrew Alphabet", fillLetters() || "<p>Loading letters.</p>");
+    commitRoute({ view: "letters" });
   }
 
   async function openNumbers(focus) {
-    setHash("numbers");
-    showSub("Biblical Numbers", fillNumbers() || "<p>Loading numbers.</p>", "home");
+    showSub("Biblical Numbers", fillNumbers() || "<p>Loading numbers.</p>");
     $("cc-sub-body").querySelectorAll("[data-num]").forEach((btn) => {
       btn.addEventListener("click", () => openNumberDetail(btn.getAttribute("data-num")));
     });
+    commitRoute({ view: "numbers" });
     if (focus) openNumberDetail(String(focus));
   }
 
@@ -1002,10 +1082,11 @@
       '<span class="cc-hit-ref">' + esc(prettyRef(p.ref)) + '</span><span class="cc-hit-preview">' + esc(p.note) +
       "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>"
     ).join("");
-    showSub("Number " + n, '<p class="cc-meaning-note">' + esc(numberThemeHeadline(n)) + "</p>" + patterns, "numbers");
+    showSub("Number " + n, '<p class="cc-meaning-note">' + esc(numberThemeHeadline(n)) + "</p>" + patterns);
     $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
       btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse")));
     });
+    commitRoute({ view: "number", num: String(n) });
   }
 
   function addXlit(raw, strong) {
@@ -1159,10 +1240,11 @@
         '<span class="cc-hit-ref">' + esc(prettyRef(ref)) + '</span><span class="cc-hit-preview">' +
         esc(cleanEnglish(verse.bsb || "")) + "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>");
     }
-    showSub(word, rows.join("") + (ids.length > 40 ? '<p class="cc-meaning-note">Showing the first 40 verses.</p>' : ""), "home");
+    showSub(word, rows.join("") + (ids.length > 40 ? '<p class="cc-meaning-note">Showing the first 40 verses.</p>' : ""));
     $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
       btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse")));
     });
+    commitRoute({ view: "search", q: word });
     return true;
   }
 
@@ -1173,7 +1255,8 @@
       await openVerse(first, strong);
       return;
     }
-    showSub(strong, "<p>No tagged verses are stored for this word.</p>", "home");
+    showSub(strong, "<p>No tagged verses are stored for this word.</p>");
+    commitRoute({ view: "search", q: strong });
   }
 
   async function runSearch(q) {
@@ -1204,15 +1287,17 @@
           return '<button type="button" class="cc-hit-row" data-strong="' + esc(s) + '"><span class="cc-hit-copy">' +
             '<span class="cc-hit-ref">' + esc(s) + '</span><span class="cc-hit-preview">' + esc(lex.l || "") +
             " · " + esc(speakable(xlitOf(lex))) + "</span></span><span class=\"cc-chev\">&rsaquo;</span></button>";
-        }).join(""), "home");
+        }).join(""));
         $("cc-sub-body").querySelectorAll("[data-strong]").forEach((btn) => {
           btn.addEventListener("click", () => openStrong(btn.getAttribute("data-strong")));
         });
+        commitRoute({ view: "search", q: q });
         await settleStatus(started);
         return;
       }
       if (await showEnglishHits(q.toLowerCase())) { await settleStatus(started); return; }
-      showSub("No match", "<p>Nothing matched \"" + esc(q) + "\". Try a verse, a book and chapter, a Strong's number, or a Hebrew or Greek word.</p>", "home");
+      showSub("No match", "<p>Nothing matched \"" + esc(q) + "\". Try a verse, a book and chapter, a Strong's number, or a Hebrew or Greek word.</p>");
+      commitRoute({ view: "search", q: q });
       await settleStatus(started);
     } catch (err) {
       console.error(err);
@@ -1221,23 +1306,49 @@
   }
 
   function goBack() {
-    if (state.view === "verse") {
-      const parts = String(state.fromRef || "").split(".");
-      if (parts[0] && parts[1]) openChapter(parts[0], Number(parts[1]));
-      else showHome();
-      setHash("");
+    const st = history.state;
+    if (st && st.cc && st.depth > 0) {
+      history.back();
       return;
     }
-    if (state.backView === "numbers") {
-      openNumbers();
-      return;
-    }
-    if (String(state.backView).indexOf("book:") === 0) {
-      openBook(state.backView.slice(5));
-      return;
-    }
-    showHome();
-    setHash("");
+    withHistoryWrite("replace", () => showHome());
+  }
+
+  async function restoreRoute(route) {
+    route = route || { view: "home" };
+    state.navSeq += 1;
+    return withHistoryWrite("none", async () => {
+      if (route.view === "book" && route.book) {
+        openBook(route.book);
+        return;
+      }
+      if (route.view === "chapter" && route.book) {
+        openChapter(route.book, Number(route.chapter));
+        return;
+      }
+      if (route.view === "verse" && route.ref) {
+        await openVerse(route.ref, route.strong || "");
+        return;
+      }
+      if (route.view === "letters") {
+        openLetters();
+        return;
+      }
+      if (route.view === "numbers") {
+        await openNumbers();
+        return;
+      }
+      if (route.view === "number" && route.num) {
+        await openNumbers();
+        openNumberDetail(route.num);
+        return;
+      }
+      if (route.view === "search" && route.q) {
+        await runSearch(route.q);
+        return;
+      }
+      showHome();
+    });
   }
 
   async function boot() {
@@ -1274,43 +1385,21 @@
       state.explainers = explainers.entries || {};
       buildSearchIndex();
 
-      const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+      const hash = currentHash();
       const params = new URLSearchParams(location.search);
-      if (params.get("q")) runSearch(params.get("q"));
-      else if (state.pendingSearch) runSearch(state.pendingSearch);
-      else applyHash(hash);
+      const startRoute = params.get("q")
+        ? { view: "search", q: params.get("q") }
+        : hashToRoute(hash);
+      history.replaceState({ cc: 1, depth: 0, route: startRoute.view === "search" ? { view: "home" } : startRoute }, "", pageUrl(hash));
+      await withHistoryWrite("replace", async () => {
+        if (params.get("q")) await runSearch(params.get("q"));
+        else if (state.pendingSearch) await runSearch(state.pendingSearch);
+        else if (hash) await restoreRoute(hashToRoute(hash));
+      });
     } catch (err) {
       console.error(err);
       setStatus("The concordance tables could not load.");
     }
-  }
-
-  function applyHash(hash) {
-    if (!hash) {
-      if (state.view !== "home") showHome();
-      return;
-    }
-    if (hash.indexOf("v=") === 0) {
-      const raw = hash.slice(2);
-      const [ref, extra] = raw.split("&w=");
-      openVerse(decodeURIComponent(ref), extra ? decodeURIComponent(extra) : "");
-      return;
-    }
-    if (hash.indexOf("q=") === 0) {
-      runSearch(hash.slice(2));
-      return;
-    }
-    if (hash.indexOf("book=") === 0) {
-      openBook(decodeURIComponent(hash.slice(5)));
-      return;
-    }
-    if (hash.indexOf("ch=") === 0) {
-      const parts = decodeURIComponent(hash.slice(3)).split(".");
-      openChapter(parts[0], Number(parts[1]));
-      return;
-    }
-    if (hash === "letters") openLetters();
-    if (hash === "numbers") openNumbers();
   }
 
   $("cc-form").addEventListener("submit", (e) => {
@@ -1396,8 +1485,8 @@
     $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
     renderContext();
   });
-  $("cc-wheel-prev").addEventListener("click", () => selectWord(state.wordIndex - 1, true));
-  $("cc-wheel-next").addEventListener("click", () => selectWord(state.wordIndex + 1, true));
+  $("cc-wheel-prev").addEventListener("click", () => selectWord(state.wordIndex - 1, true, true));
+  $("cc-wheel-next").addEventListener("click", () => selectWord(state.wordIndex + 1, true, true));
 
   (function bindWheelDrag() {
     const wheel = $("cc-wheel");
@@ -1431,7 +1520,7 @@
       if (Math.abs(dx) < STEP) return;
       const steps = Math.trunc(dx / STEP);
       if (!steps) return;
-      selectWord(state.wordIndex + (steps < 0 ? Math.abs(steps) : -steps), true);
+      selectWord(state.wordIndex + (steps < 0 ? Math.abs(steps) : -steps), true, true);
       lastX += steps * STEP;
     };
     const onEnd = () => {
@@ -1454,9 +1543,21 @@
     }, true);
   })();
 
+  window.addEventListener("popstate", (e) => {
+    const route = (e.state && e.state.cc && e.state.route) ? e.state.route : hashToRoute(currentHash());
+    restoreRoute(route);
+  });
   window.addEventListener("hashchange", () => {
     if (state.applyingHash) return;
-    applyHash(decodeURIComponent((location.hash || "").replace(/^#/, "")));
+    const route = hashToRoute(currentHash());
+    const cur = history.state && history.state.cc ? history.state : null;
+    if (!cur || routeKey(cur.route) !== routeKey(route)) {
+      const depth = cur ? Math.max(cur.depth || 0, route.view === "home" ? 0 : 1) : (route.view === "home" ? 0 : 1);
+      state.applyingHash = true;
+      history.replaceState({ cc: 1, depth: depth, route: route }, "", pageUrl(routeToHash(route)));
+      setTimeout(() => { state.applyingHash = false; }, 0);
+    }
+    restoreRoute(route);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") hideSuggest();

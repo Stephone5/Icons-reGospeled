@@ -382,7 +382,7 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
   font-size:1.05rem;line-height:1.4;
 }
 .cc-context p{margin:0 0 0.45rem;}
-.cc-anchor{padding:clamp(2.2rem, 8vw, 3rem) 0.15rem 0.9rem;}
+.cc-anchor{padding:clamp(1.05rem, 3.4vw, 1.35rem) 0.15rem 0.9rem;}
 .cc-verse-text{
   margin:0;
   font-family:var(--cc-serif);
@@ -401,28 +401,11 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
   font:inherit;color:inherit;cursor:pointer;
 }
 .cc-wgrp{white-space:nowrap;}
-.cc-annotated{position:relative;display:inline-block;}
 .cc-glow{
   color:var(--cc-gold);font-style:italic;font-weight:600;
   text-decoration:underline;text-decoration-color:var(--cc-gold);
   text-decoration-thickness:1.5px;text-underline-offset:0.25rem;
   text-decoration-skip-ink:none;
-}
-.cc-stem{
-  position:absolute;left:50%;bottom:calc(100% - 0.1rem);
-  width:1px;height:0.75rem;background:rgba(138,100,19,0.6);
-  transform:translateX(-50%);
-}
-.cc-note{
-  position:absolute;left:50%;bottom:calc(100% + 0.7rem);
-  transform:translateX(-46%);
-  white-space:nowrap;
-  font-family:var(--cc-sans);font-size:0.7rem;font-weight:500;color:var(--cc-ink-soft);
-  display:inline-flex;align-items:baseline;gap:0.3rem;
-}
-.cc-note strong{
-  font-family:var(--cc-hebrew);font-size:0.97rem;font-weight:700;
-  color:var(--cc-gold);font-style:normal;
 }
 
 .cc-sheet{
