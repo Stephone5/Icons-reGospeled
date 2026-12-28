@@ -85,6 +85,7 @@
     fromRef: "",
     wordIndex: -1,
     sheetOpen: false,
+    trail: [],
     contextOn: false,
     versePack: null,
     xlitIndex: {},
@@ -188,6 +189,7 @@
       if (route.t) out += "&t=" + encodeURIComponent(route.t);
       if (route.c) out += "&c=1";
       if (route.s === 0) out += "&s=0";
+      if (route.trail && route.trail.length) out += "&b=" + encodeTrail(route.trail);
       return out;
     }
     if (route.view === "letters") return "letters";
@@ -216,6 +218,7 @@
         t: opts.t ? decodeURIComponent(opts.t) : "",
         c: opts.c === "1" ? 1 : 0,
         s: opts.s === "0" ? 0 : 1,
+        trail: parseTrail(opts.b || ""),
       };
     }
     if (hash.indexOf("q=") === 0) return { view: "search", q: decodeURIComponent(hash.slice(2)) };
@@ -263,7 +266,46 @@
       t: state.translation,
       c: state.contextOn ? 1 : 0,
       s: state.sheetOpen ? 1 : 0,
+      trail: copyTrail(state.trail),
     };
+  }
+
+  function copyTrail(trail) {
+    return (trail || []).map((crumb) => {
+      const item = {
+        ref: crumb.ref,
+        i: typeof crumb.i === "number" && crumb.i >= 0 ? crumb.i : 0,
+        t: crumb.t || "",
+        strong: crumb.strong || "",
+      };
+      if (typeof crumb.depth === "number") item.depth = crumb.depth;
+      return item;
+    });
+  }
+
+  function encodeTrail(trail) {
+    return copyTrail(trail).map((crumb) =>
+      [crumb.ref, String(crumb.i), crumb.t || "bsb", crumb.strong || ""].join("~")
+    ).join(",");
+  }
+
+  function parseTrail(raw) {
+    if (!raw) return [];
+    let text = String(raw);
+    try { text = decodeURIComponent(text); } catch (err) {}
+    const out = [];
+    text.split(",").forEach((part) => {
+      const bits = String(part || "").split("~");
+      const ref = bits[0] || "";
+      if (!/^[0-9A-Za-z]+\.\d+\.\d+$/.test(ref)) return;
+      out.push({
+        ref: ref,
+        i: /^\d+$/.test(bits[1] || "") ? Number(bits[1]) : 0,
+        t: bits[2] || "",
+        strong: bits[3] || "",
+      });
+    });
+    return out.slice(0, 8);
   }
 
   function syncVerseRoute() {
@@ -667,6 +709,63 @@
     return { tokens: tokens, words: words, assigned: assigned, tokenOrig: tokenOrig };
   }
 
+  function clippedPreview(text) {
+    const preview = String(text || "");
+    if (preview.length > 52) {
+      return { visible: preview.slice(0, 50).replace(/\s+\S*$/, ""), ellipsis: true };
+    }
+    return { visible: preview, ellipsis: false };
+  }
+
+  function strongHitTokens(tokens, origWords, strong) {
+    const words = [];
+    (tokens || []).forEach((tok, i) => {
+      if (tok.word) words.push({ i: i, key: tok.key });
+    });
+    const used = {};
+    const hits = {};
+    (origWords || []).forEach((w) => {
+      const keys = glossKeys(w[4]).filter((k) => k && k !== "obj");
+      if (!keys.length) return;
+      const content = keys.filter((k) => !STOP[k]);
+      const look = content.length ? content : keys;
+      const preferred = look[look.length - 1];
+      const mine = w[2] === strong;
+      look.forEach((key) => {
+        for (let i = 0; i < words.length; i++) {
+          if (used[i]) continue;
+          if (!keysMatch(words[i].key, key)) continue;
+          used[i] = true;
+          if (mine && key === preferred) hits[words[i].i] = true;
+          break;
+        }
+      });
+    });
+    return hits;
+  }
+
+  function xrefPreviewHtml(text, origWords, strong) {
+    const clip = clippedPreview(text);
+    const tokens = englishTokens(text);
+    const hits = strong ? strongHitTokens(tokens, origWords, strong) : {};
+    let html = "";
+    let acc = 0;
+    for (let ti = 0; ti < tokens.length; ti++) {
+      const raw = tokens[ti].raw;
+      if (acc >= clip.visible.length) break;
+      if (acc + raw.length > clip.visible.length) {
+        html += esc(raw.slice(0, clip.visible.length - acc));
+        acc = clip.visible.length;
+        break;
+      }
+      if (hits[ti]) html += '<span class="cc-xref-hit">' + esc(raw) + "</span>";
+      else html += esc(raw);
+      acc += raw.length;
+    }
+    if (clip.ellipsis) html += "...";
+    return html;
+  }
+
   function verseEnglish(verse) {
     if (!verse) return "";
     return cleanEnglish(
@@ -699,11 +798,11 @@
     const glow = document.querySelector("#cc-anchor .cc-glow");
     if (!glow) return;
     const run = () => {
-      const header = $("cc-hdr-verse");
+      const sticky = $("cc-sticky");
       const sheet = $("cc-sheet");
       const wheel = $("cc-wheel");
       const verseText = document.querySelector("#cc-anchor .cc-verse-text");
-      const topPad = (header && !header.hidden ? header.getBoundingClientRect().bottom : 0) + 16;
+      const topPad = (sticky ? sticky.getBoundingClientRect().bottom : 0) + 16;
       let bot = window.innerHeight - 12;
       if (sheet && !sheet.hidden) bot = Math.min(bot, sheet.getBoundingClientRect().top - 8);
       if (wheel && !wheel.hidden && getComputedStyle(wheel).display !== "none") {
@@ -735,17 +834,57 @@
     return 0;
   }
 
+  function syncStackHeight() {
+    const sticky = $("cc-sticky");
+    if (!sticky) return;
+    document.documentElement.style.setProperty("--cc-stack-h", sticky.offsetHeight + "px");
+  }
+
+  function hideTrail() {
+    const nav = $("cc-crumbs");
+    if (!nav) return;
+    nav.hidden = true;
+    nav.innerHTML = "";
+    syncStackHeight();
+  }
+
+  function renderTrail() {
+    const nav = $("cc-crumbs");
+    if (!nav) return;
+    const trail = state.view === "verse" ? (state.trail || []) : [];
+    if (!trail.length || !state.fromRef) {
+      hideTrail();
+      return;
+    }
+    const parts = [];
+    trail.forEach((crumb, index) => {
+      if (index) parts.push('<span class="cc-crumb-sep" aria-hidden="true">&rsaquo;</span>');
+      parts.push('<button type="button" class="cc-crumb" data-crumb="' + index + '">' + esc(prettyRef(crumb.ref)) + "</button>");
+    });
+    parts.push('<span class="cc-crumb-sep" aria-hidden="true">&rsaquo;</span>');
+    parts.push('<span class="cc-crumb-now" aria-current="page">' + esc(prettyRef(state.fromRef)) + "</span>");
+    nav.innerHTML = '<div class="cc-crumbs-in">' + parts.join("") + "</div>";
+    nav.hidden = false;
+    syncStackHeight();
+    requestAnimationFrame(() => {
+      nav.scrollLeft = nav.scrollWidth;
+      syncStackHeight();
+    });
+  }
+
   function showHome() {
     state.view = "home";
     state.fromRef = "";
     state.sheetOpen = false;
     state.versePack = null;
+    state.trail = [];
     document.body.classList.remove("cc-verse-mode", "cc-sub-mode");
     $("cc-home").hidden = false;
     $("cc-sub").hidden = true;
     $("cc-verse").hidden = true;
     $("cc-hdr-land").hidden = false;
     $("cc-hdr-verse").hidden = true;
+    hideTrail();
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
     renderIndex();
@@ -754,6 +893,7 @@
 
   function showSub(title, html) {
     state.view = "sub";
+    state.trail = [];
     document.body.classList.add("cc-sub-mode");
     document.body.classList.remove("cc-verse-mode");
     $("cc-home").hidden = true;
@@ -761,6 +901,7 @@
     $("cc-verse").hidden = true;
     $("cc-hdr-land").hidden = false;
     $("cc-hdr-verse").hidden = true;
+    hideTrail();
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
     $("cc-sub-title").textContent = title;
@@ -1251,10 +1392,10 @@
       const shard = await bookShard(ref.split(".")[0]);
       const verse = shard.verses[ref] || {};
       const preview = cleanEnglish(verse.bsb || "");
-      const clipped = preview.length > 52 ? preview.slice(0, 50).replace(/\s+\S*$/, "") + "..." : preview;
+      const snippet = xrefPreviewHtml(preview, verse.w || [], strong);
       items.push('<button type="button" class="cc-xref" data-verse="' + esc(ref) + '" data-strong="' + esc(strong) + '">' +
         '<span class="cc-xref-left"><span class="cc-xref-ref">' + esc(shortRef(ref)) + '</span>' +
-        '<span class="cc-xref-q">"' + esc(clipped) + '"</span></span>' +
+        '<span class="cc-xref-q">"' + snippet + '"</span></span>' +
         '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
     }
     if (ids.length > 2) {
@@ -1265,7 +1406,7 @@
     list.innerHTML = items.join("");
     keepWordVisible();
     list.querySelectorAll("[data-verse]").forEach((btn) => {
-      btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
+      btn.addEventListener("click", () => openFromXref(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
     });
     const more = $("cc-occ-more");
     if (more) {
@@ -1351,10 +1492,8 @@
       setStatus("No verse found for " + prettyRef(ref) + ".");
       return;
     }
-    if (opts) {
-      if (opts.t) state.translation = opts.t;
-      state.contextOn = !!opts.c;
-    }
+    if (opts && opts.t) state.translation = opts.t;
+    if (opts && typeof opts.c !== "undefined") state.contextOn = !!opts.c;
     const ids = availableTranslations(verse);
     if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
     const english = verseEnglish(verse);
@@ -1369,20 +1508,26 @@
     state.lettersTipOpen = false;
     let start = firstContentIndex(state.versePack);
     if (preferStrong) {
-      const hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
+      const hits = strongHitTokens(align.tokens, verse.w || [], preferStrong);
+      let hit = align.words.findIndex((word) => hits[word.i]);
+      if (hit === -1) {
+        hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
+      }
       if (hit !== -1) start = hit;
     }
     if (opts && typeof opts.i === "number" && opts.i >= 0 && align.words.length) {
       start = Math.min(opts.i, align.words.length - 1);
     }
     state.wordIndex = start;
+    state.trail = (opts && Array.isArray(opts.trail)) ? copyTrail(opts.trail).slice(0, 8) : [];
     document.body.classList.add("cc-verse-mode");
     document.body.classList.remove("cc-sub-mode");
     $("cc-home").hidden = true;
     $("cc-sub").hidden = true;
     $("cc-verse").hidden = false;
-    $("cc-hdr-land").hidden = true;
+    $("cc-hdr-land").hidden = false;
     $("cc-hdr-verse").hidden = false;
+    renderTrail();
     $("cc-wheel").hidden = false;
     $("cc-foot").hidden = true;
     $("cc-verse-ref").textContent = headerRef(ref);
@@ -1398,7 +1543,62 @@
     if (seq !== state.navSeq) return;
     setStatus("");
     window.scrollTo(0, 0);
+    syncStackHeight();
     keepWordVisible();
+  }
+
+  function currentCrumb() {
+    if (state.view !== "verse" || !state.fromRef) return null;
+    const hist = history.state && history.state.cc ? history.state : null;
+    const pack = state.versePack;
+    let strong = "";
+    if (pack && state.wordIndex >= 0) {
+      const oi = pack.align.assigned[state.wordIndex];
+      const sample = (pack.verse.w || [])[oi] || [];
+      strong = sample[2] || "";
+    }
+    const crumb = {
+      ref: state.fromRef,
+      i: state.wordIndex >= 0 ? state.wordIndex : 0,
+      t: state.translation,
+      strong: strong,
+    };
+    if (hist && typeof hist.depth === "number") crumb.depth = hist.depth;
+    return crumb;
+  }
+
+  function jumpCrumb(index) {
+    const crumb = (state.trail || [])[index];
+    if (!crumb || !crumb.ref) return;
+    const hist = history.state && history.state.cc ? history.state : null;
+    const depthNow = hist && typeof hist.depth === "number" ? hist.depth : 0;
+    if (typeof crumb.depth === "number" && crumb.depth >= 0 && crumb.depth < depthNow) {
+      const steps = depthNow - crumb.depth;
+      if (steps >= 1 && steps <= 20) {
+        history.go(-steps);
+        return;
+      }
+    }
+    openVerse(crumb.ref, crumb.strong || "", {
+      i: crumb.i,
+      t: crumb.t || state.translation,
+      c: state.contextOn ? 1 : 0,
+      s: 1,
+      trail: copyTrail(state.trail).slice(0, index),
+    });
+  }
+
+  function openFromXref(ref, strong) {
+    if (!ref || ref === state.fromRef) return;
+    const existing = (state.trail || []).findIndex((crumb) => crumb.ref === ref);
+    if (existing !== -1) {
+      jumpCrumb(existing);
+      return;
+    }
+    const trail = copyTrail(state.trail);
+    const crumb = currentCrumb();
+    if (crumb) trail.push(crumb);
+    openVerse(ref, strong || "", { trail: trail.slice(0, 8) });
   }
 
   function fillLetters() {
@@ -1847,6 +2047,15 @@
 
   $("cc-open-letters").addEventListener("click", openLetters);
   $("cc-open-numbers").addEventListener("click", () => openNumbers());
+  const crumbNav = $("cc-crumbs");
+  if (crumbNav) {
+    crumbNav.addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest("[data-crumb]");
+      if (!btn) return;
+      jumpCrumb(Number(btn.getAttribute("data-crumb")));
+    });
+  }
+
   $("cc-back").addEventListener("click", goBack);
   $("cc-sub-back").addEventListener("click", goBack);
   $("cc-prev").addEventListener("click", () => {
@@ -1958,7 +2167,11 @@
   });
   window.addEventListener("resize", () => {
     if (state.lettersTipOpen) placeLettersTip();
-    if (state.view === "verse") bindLetterSlider();
+    syncStackHeight();
+    if (state.view === "verse") {
+      bindLetterSlider();
+      keepWordVisible();
+    }
   });
 
   renderIndex();
