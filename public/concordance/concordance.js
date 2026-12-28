@@ -182,7 +182,13 @@
     if (route.view === "book") return "book=" + encodeURIComponent(route.book);
     if (route.view === "chapter") return "ch=" + encodeURIComponent(route.book + "." + route.chapter);
     if (route.view === "verse") {
-      return "v=" + encodeURIComponent(route.ref) + (route.strong ? "&w=" + encodeURIComponent(route.strong) : "");
+      let out = "v=" + encodeURIComponent(route.ref);
+      if (typeof route.i === "number" && route.i >= 0) out += "&i=" + route.i;
+      else if (route.strong) out += "&w=" + encodeURIComponent(route.strong);
+      if (route.t) out += "&t=" + encodeURIComponent(route.t);
+      if (route.c) out += "&c=1";
+      if (route.s === 0) out += "&s=0";
+      return out;
     }
     if (route.view === "letters") return "letters";
     if (route.view === "numbers") return "numbers";
@@ -195,9 +201,22 @@
     hash = String(hash || "").replace(/^#/, "");
     if (!hash) return { view: "home" };
     if (hash.indexOf("v=") === 0) {
-      const raw = hash.slice(2);
-      const [ref, extra] = raw.split("&w=");
-      return { view: "verse", ref: decodeURIComponent(ref), strong: extra ? decodeURIComponent(extra) : "" };
+      const parts = hash.slice(2).split("&");
+      const opts = {};
+      parts.slice(1).forEach((part) => {
+        const eq = part.indexOf("=");
+        if (eq > 0) opts[part.slice(0, eq)] = part.slice(eq + 1);
+      });
+      const idx = /^\d+$/.test(opts.i || "") ? Number(opts.i) : undefined;
+      return {
+        view: "verse",
+        ref: decodeURIComponent(parts[0]),
+        strong: opts.w ? decodeURIComponent(opts.w) : "",
+        i: idx,
+        t: opts.t ? decodeURIComponent(opts.t) : "",
+        c: opts.c === "1" ? 1 : 0,
+        s: opts.s === "0" ? 0 : 1,
+      };
     }
     if (hash.indexOf("q=") === 0) return { view: "search", q: decodeURIComponent(hash.slice(2)) };
     if (hash.indexOf("book=") === 0) return { view: "book", book: decodeURIComponent(hash.slice(5)) };
@@ -232,6 +251,27 @@
     } else {
       history.pushState({ cc: 1, depth: depthNow + 1, route: route }, "", url);
     }
+    setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
+  function verseRoute(preferStrong) {
+    return {
+      view: "verse",
+      ref: state.fromRef,
+      strong: preferStrong || "",
+      i: state.wordIndex,
+      t: state.translation,
+      c: state.contextOn ? 1 : 0,
+      s: state.sheetOpen ? 1 : 0,
+    };
+  }
+
+  function syncVerseRoute() {
+    if (state.view !== "verse" || !state.fromRef || !state.versePack) return;
+    const cur = history.state && history.state.cc ? history.state : null;
+    const route = verseRoute();
+    state.applyingHash = true;
+    history.replaceState({ cc: 1, depth: cur ? (cur.depth || 0) : 0, route: route }, "", pageUrl(routeToHash(route)));
     setTimeout(() => { state.applyingHash = false; }, 0);
   }
 
@@ -1176,6 +1216,7 @@
       renderAnchor();
       renderWheel();
       renderSheet();
+      syncVerseRoute();
     });
     $("cc-listen").addEventListener("click", () => speakWord(surface, phone, lang));
     const numBtn = $("cc-numline");
@@ -1261,6 +1302,7 @@
     renderWheel();
     renderSheet();
     keepWordVisible();
+    syncVerseRoute();
     if (changed && haptic) hapticTick();
   }
 
@@ -1275,6 +1317,7 @@
     renderAnchor();
     renderWheel();
     renderContext();
+    syncVerseRoute();
     if (changed && haptic) hapticTick();
   }
 
@@ -1290,7 +1333,7 @@
     selectWord(state.wordIndex + dir, true, haptic);
   }
 
-  async function openVerse(ref, preferStrong) {
+  async function openVerse(ref, preferStrong, opts) {
     if (!ref) return;
     const seq = ++state.navSeq;
     setStatus("Loading verse.", true);
@@ -1302,6 +1345,10 @@
       setStatus("No verse found for " + prettyRef(ref) + ".");
       return;
     }
+    if (opts) {
+      if (opts.t) state.translation = opts.t;
+      state.contextOn = !!opts.c;
+    }
     const ids = availableTranslations(verse);
     if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
     const english = verseEnglish(verse);
@@ -1309,7 +1356,7 @@
     state.versePack = { ref: ref, verse: verse, align: align };
     state.fromRef = ref;
     state.view = "verse";
-    state.sheetOpen = true;
+    state.sheetOpen = !(opts && opts.s === 0);
     state.scholarOpen = false;
     state.occMore = false;
     state.lettersOpen = false;
@@ -1318,6 +1365,9 @@
     if (preferStrong) {
       const hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
       if (hit !== -1) start = hit;
+    }
+    if (opts && typeof opts.i === "number" && opts.i >= 0 && align.words.length) {
+      start = Math.min(opts.i, align.words.length - 1);
     }
     state.wordIndex = start;
     document.body.classList.add("cc-verse-mode");
@@ -1333,7 +1383,7 @@
     $("cc-prev").disabled = !neighborVerse(ref, -1);
     $("cc-next").disabled = !neighborVerse(ref, 1);
     $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
-    commitRoute({ view: "verse", ref: ref, strong: preferStrong || "" });
+    commitRoute(verseRoute(preferStrong));
     renderAnchor();
     renderWheel();
     await renderContext();
@@ -1646,7 +1696,7 @@
         return;
       }
       if (route.view === "verse" && route.ref) {
-        await openVerse(route.ref, route.strong || "");
+        await openVerse(route.ref, route.strong || "", route);
         return;
       }
       if (route.view === "letters") {
@@ -1805,6 +1855,7 @@
     state.contextOn = !state.contextOn;
     $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
     renderContext();
+    syncVerseRoute();
   });
   $("cc-wheel-prev").addEventListener("click", () => wheelStep(-1, true));
   $("cc-wheel-next").addEventListener("click", () => wheelStep(1, true));
