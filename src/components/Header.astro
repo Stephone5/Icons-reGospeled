@@ -15,7 +15,7 @@ const active = (href) => path === href || path === href.replace(/\/$/, '');
     <a class="brand" href="/" aria-label="Icons reGospeled, home">
       <img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled" width="1755" height="747">
     </a>
-    <button class="nav-toggle" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
       <span></span><span></span><span></span>
     </button>
     <nav class="nav" id="site-nav" aria-label="Primary">
@@ -31,15 +31,25 @@ const active = (href) => path === href || path === href.replace(/\/$/, '');
   const btn = document.querySelector('.nav-toggle');
   const nav = document.getElementById('site-nav');
   if (btn && nav) {
-    btn.addEventListener('click', () => {
-      const open = document.body.classList.toggle('nav-open');
+    const setNav = (open) => {
+      document.body.classList.toggle('nav-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setNav(!document.body.classList.contains('nav-open'));
     });
     nav.querySelectorAll('a').forEach((a) =>
-      a.addEventListener('click', () => {
-        document.body.classList.remove('nav-open');
-        btn.setAttribute('aria-expanded', 'false');
-      })
+      a.addEventListener('click', () => setNav(false))
     );
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('nav-open')) return;
+      if (e.target.closest && (e.target.closest('.nav') || e.target.closest('.nav-toggle'))) return;
+      setNav(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setNav(false);
+    });
   }
 </script>

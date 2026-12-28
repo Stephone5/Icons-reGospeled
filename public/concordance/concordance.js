@@ -30,6 +30,11 @@
     chapters: {},
     verseNums: {},
     browse: { view: "books", testament: "OT", book: "", chapter: 0, verse: 0 },
+    xlitIndex: {},
+    xlitKeys: [],
+    englishKeys: [],
+    renderSeq: 0,
+    applyingHash: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -79,6 +84,41 @@
 
   function cleanXlit(text) {
     return String(text || "").replace(/[.'/]/g, "").replace(/\s+/g, "").toLowerCase();
+  }
+
+  function searchKey(text) {
+    return fold(text).replace(/[^0-9a-z\u0370-\u03ff\u0590-\u05ff]/g, "");
+  }
+
+  function countLabel(n, one, many) {
+    const num = Number(n) || 0;
+    return num + " " + (num === 1 ? one : many);
+  }
+
+  function isPhone() {
+    return window.matchMedia("(max-width:39.99rem)").matches;
+  }
+
+  function setDeepView(on) {
+    document.body.classList.toggle("cc-deep", !!on);
+  }
+
+  function closeNav() {
+    const btn = document.querySelector(".cc-toggle");
+    document.body.classList.remove("cc-nav-open");
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "Menu");
+    }
+  }
+
+  function setHash(value) {
+    const next = String(value || "").replace(/^#/, "");
+    const cur = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (cur === next) return;
+    state.applyingHash = true;
+    location.hash = next;
+    setTimeout(() => { state.applyingHash = false; }, 0);
   }
 
   function isTouchUi() {
@@ -163,9 +203,7 @@
   function usageLine(lex, occ) {
     const n = (occ && occ.n) || lex.n || 0;
     const vc = (occ && occ.vc) || lex.vc || 0;
-    const times = n === 1 ? "time" : "times";
-    const verses = vc === 1 ? "verse" : "verses";
-    return "Used " + n + " " + times + " in " + vc + " " + verses;
+    return "Used " + countLabel(n, "time", "times") + " in " + countLabel(vc, "verse", "verses");
   }
 
   function parseMorphMap(chunk) {
@@ -287,6 +325,27 @@
     return BOOK_ABBR[id] || bookDisplayName(id);
   }
 
+  function bookCrumbLabel(id) {
+    return isPhone() ? bookAbbr(id) : bookDisplayName(id);
+  }
+
+  function findBook(raw) {
+    const key = String(raw || "").replace(/\./g, "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (!key) return null;
+    const compact = key.replace(/\s+/g, "");
+    return (state.books || []).find((b) => {
+      const abbr = String(BOOK_ABBR[b.id] || "").toLowerCase();
+      const aliases = b.aliases || [];
+      return b.id.toLowerCase() === key ||
+        b.id.toLowerCase() === compact ||
+        String(b.name || "").toLowerCase() === key ||
+        aliases.includes(key) ||
+        aliases.includes(compact) ||
+        abbr === key ||
+        abbr.replace(/\s+/g, "") === compact;
+    }) || null;
+  }
+
   function prettyRef(ref) {
     const [b, c, v] = String(ref).split(".");
     return bookDisplayName(b) + " " + c + ":" + v;
@@ -326,7 +385,7 @@
     if (!out.querySelector(".cc-verse-head")) return false;
     const next = neighborVerse(state.fromRef, dir);
     if (!next) return false;
-    location.hash = "v=" + encodeURIComponent(next);
+    setHash("v=" + encodeURIComponent(next));
     state.tab = "translations";
     renderVerse(next);
     return true;
@@ -384,14 +443,20 @@
   function parseQueryRef(q) {
     const m = String(q).trim().match(/^([1-3]?\s*[A-Za-z]+)\.?\s+(\d+)(?::|\.)(\d+)$/);
     if (!m) return null;
-    const key = m[1].replace(/\s+/g, " ").trim().toLowerCase();
-    const book = (state.books || []).find((b) =>
-      b.id.toLowerCase() === key ||
-      b.name.toLowerCase() === key ||
-      (b.aliases || []).includes(key)
-    );
+    const book = findBook(m[1]);
     if (!book) return null;
     return book.id + "." + Number(m[2]) + "." + Number(m[3]);
+  }
+
+  function parseQueryChapter(q) {
+    const m = String(q).trim().match(/^([1-3]?\s*[A-Za-z]+)\.?\s+(\d+)$/);
+    if (!m) return null;
+    const book = findBook(m[1]);
+    if (!book) return null;
+    const chapter = Number(m[2]);
+    const chapters = state.chapters[book.id] || [];
+    if (chapters.indexOf(chapter) === -1) return null;
+    return { book: book.id, chapter: chapter };
   }
 
   function parseStrong(q) {
@@ -493,7 +558,7 @@
     const items = [{ kind: "books", label: "Books" }];
     const book = state.browse.book;
     if (!book) return items;
-    items.push({ kind: "book", id: book, label: bookDisplayName(book) });
+    items.push({ kind: "book", id: book, label: bookCrumbLabel(book) });
     if (state.browse.view === "verses" || state.browse.verse) {
       if (!isSingleChapter(book) && state.browse.chapter) {
         items.push({ kind: "chapter", id: String(state.browse.chapter), label: "Ch. " + state.browse.chapter });
@@ -510,7 +575,7 @@
       const book = parts[0];
       const chapter = parts[1];
       const verse = parts[2];
-      items.push({ kind: "book", id: book, label: bookDisplayName(book) });
+      items.push({ kind: "book", id: book, label: bookCrumbLabel(book) });
       if (wordLabel) {
         items.push({ kind: "verse", id: ref, label: chapter + ":" + verse });
         items.push({ kind: "word", id: wordLabel, label: wordLabel });
@@ -563,6 +628,7 @@
     state.trail = [];
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     showBrowseShell();
+    setDeepView(false);
     renderBrowse();
   }
 
@@ -579,6 +645,8 @@
     }
     state.fromRef = "";
     showBrowseShell();
+    setDeepView(true);
+    closeNav();
     renderBrowse();
   }
 
@@ -589,6 +657,8 @@
     state.browse.view = "verses";
     state.fromRef = "";
     showBrowseShell();
+    setDeepView(true);
+    closeNav();
     renderBrowse();
   }
 
@@ -656,6 +726,10 @@
       ).join("") + "</div>";
     }
     bindCrumbs(browseHead);
+    const currentCrumb = browseHead && browseHead.querySelector("[aria-current='true']");
+    if (currentCrumb && currentCrumb.scrollIntoView) {
+      currentCrumb.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
     browseBody.querySelectorAll("[data-book]").forEach((btn) => {
       btn.addEventListener("click", () => openBookView(btn.getAttribute("data-book")));
     });
@@ -665,7 +739,7 @@
     browseBody.querySelectorAll("[data-verse-pick]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const ref = state.browse.book + "." + state.browse.chapter + "." + Number(btn.getAttribute("data-verse-pick"));
-        location.hash = "v=" + encodeURIComponent(ref);
+        setHash("v=" + encodeURIComponent(ref));
         state.tab = "translations";
         state.trail = [];
         renderVerse(ref);
@@ -699,6 +773,10 @@
         (item.id ? ' data-id="' + esc(item.id) + '"' : "") + current + ">" + esc(item.label) + "</button>";
     }).join("");
     bindCrumbs(trailEl);
+    const current = trailEl.querySelector("[aria-current='true']");
+    if (current && current.scrollIntoView) {
+      current.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
   }
 
   async function restoreStep(step) {
@@ -712,6 +790,8 @@
   function showResults(html, wordLabel) {
     hideBrowse();
     results.hidden = false;
+    setDeepView(true);
+    closeNav();
     renderTrail(wordLabel);
     out.innerHTML = html;
     if (!state.skipScroll) {
@@ -834,10 +914,10 @@
     const tabs = kind === "word"
       ? [["meaning", "Meaning"], ["translations", "Translations"], ["letters", "Letters & Numbers"], ["manuscripts", "Manuscripts"], ["verses", "Verses"]]
       : [["translations", "Translations"], ["manuscripts", "Manuscripts"], ["verses", "Verses"]];
-    return '<div class="cc-tabs" role="tablist">' + tabs.map((t) =>
+    return '<div class="cc-tabs-wrap"><div class="cc-tabs" role="tablist">' + tabs.map((t) =>
       '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (t[0] === active ? "true" : "false") + '">' +
       t[1] + "</button>"
-    ).join("") + "</div>";
+    ).join("") + "</div></div>";
   }
 
   function bindTabs() {
@@ -920,10 +1000,7 @@
     state.peek = { strong: strong };
     const peek = $("cc-peek");
     peek.innerHTML = peekHtml(strong, sample);
-    peek.querySelector("[data-explore]").addEventListener("click", (e) => {
-      e.stopPropagation();
-      openWord(strong);
-    });
+    bindExploreButton(peek.querySelector("[data-explore]"), strong);
     placePeek(anchor);
   }
 
@@ -939,28 +1016,50 @@
     back.hidden = false;
     document.body.classList.add("cc-sheet-open");
     sheet.querySelector(".cc-sheet-close").addEventListener("click", closePeek);
-    sheet.querySelector("[data-explore]").addEventListener("click", (e) => {
-      e.stopPropagation();
-      openWord(strong);
-    });
+    bindExploreButton(sheet.querySelector("[data-explore]"), strong);
     bindSheetDrag(sheet);
+  }
+
+  function bindExploreButton(btn, strong) {
+    if (!btn) return;
+    let opened = false;
+    const go = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (opened) return;
+      opened = true;
+      openWord(strong);
+    };
+    btn.addEventListener("click", go);
+    btn.addEventListener("pointerup", go);
   }
 
   function bindSheetDrag(sheet) {
     let startY = 0;
     let dy = 0;
+    let tracking = false;
     const onStart = (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) {
+        tracking = false;
+        dy = 0;
+        return;
+      }
+      tracking = true;
       startY = (e.touches ? e.touches[0].clientY : e.clientY);
       dy = 0;
     };
     const onMove = (e) => {
+      if (!tracking) return;
       const y = (e.touches ? e.touches[0].clientY : e.clientY);
       dy = Math.max(0, y - startY);
       sheet.style.transform = "translateY(" + dy + "px)";
     };
     const onEnd = () => {
       sheet.style.transform = "";
-      if (dy > 70) closePeek();
+      if (tracking && dy > 70) closePeek();
+      tracking = false;
     };
     sheet.ontouchstart = onStart;
     sheet.ontouchmove = onMove;
@@ -984,8 +1083,12 @@
   async function openWord(strong) {
     closePeek();
     state.tab = "meaning";
-    location.hash = "q=" + encodeURIComponent(strong);
+    setHash("q=" + encodeURIComponent(strong));
     await renderWord(strong, 0);
+    const card = out.querySelector(".cc-card");
+    if (card && card.getBoundingClientRect().top > window.innerHeight * 0.55) {
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
   }
 
   function manuscriptNotesGreek(words, ref) {
@@ -1090,7 +1193,6 @@
         verseText +
         (isHeb ? '<p class="cc-dir">Reads right to left</p>' : "") +
         '<p class="cc-orig"' + (isHeb ? ' dir="rtl"' : "") + ">" + orig + "</p>" +
-        '<p class="cc-meta">Hover or tap a word for a short preview. Open the full word card from the preview.</p>' +
         numberChips(numHits) +
       "</article>" +
       tabsHtml("verse", state.tab) +
@@ -1129,50 +1231,87 @@
   async function renderWord(strong, page, fromTrail) {
     closePeek();
     page = page || 0;
+    const seq = ++state.renderSeq;
     const lex = lexOf(strong);
-    const occ = await occFor(strong);
-    const start = page * PAGE;
-    const slice = (occ.v || []).slice(start, start + PAGE);
-    const refs = slice.map((id) => state.refs[id]).filter(Boolean);
-    const found = await firstSample(strong, occ);
-    const sample = found.sample;
-    const sampleInContext = !!(sample && state.fromRef && found.ref === state.fromRef);
     const lang = lex.lang || (strong.charAt(0) === "H" ? "heb" : "grc");
-    const lemma = lex.l || (sample && sample[0]) || strong;
-    const surface = sample ? sample[0] : "";
-    const showForm = sampleInContext && surface && !sameForm(surface, lemma);
-    const glossHint = (sample && sample[4] ? cleanEnglish(sample[4]).replace(/[\[\]<>]/g, "") : sensesOf(lex)[0]) || "";
-    const grammar = sampleInContext && sample ? plainMorph(sample[7], glossHint) : (lex.pos || "");
-
+    const lemma = lex.l || strong;
     if (state.fromRef) setBrowseFromRef(state.fromRef);
     if (!fromTrail) {
       pushTrail({ kind: "word", id: strong, label: trailLabelForWord(strong) });
+      if (!page) state.tab = "meaning";
     }
     if (["meaning", "translations", "letters", "manuscripts", "verses"].indexOf(state.tab) === -1) {
       state.tab = "meaning";
     }
 
     let lettersHtml = "";
-    const letterSource = lemma || surface;
     if (lang === "heb") {
-      const br = hebrewBreakdown(letterSource);
+      const br = hebrewBreakdown(lemma);
       const values = br.rows.map((r) => r.v).concat([br.total]);
       lettersHtml = letterStrip(br.rows, "heb") + sumLine(br.rows, br.total) + numberChips(values);
     } else {
-      const br = greekLetters(letterSource);
+      const br = greekLetters(lemma);
       const values = br.rows.map((r) => r.v).concat([br.total]);
       lettersHtml = letterStrip(br.rows, "grc") + sumLine(br.rows, br.total) + numberChips(values);
     }
+
+    showResults(
+      '<article class="cc-card">' +
+        '<h2 class="stitle cc-lemma-word"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lemma) + "</h2>" +
+        '<p class="cc-xlit">' + esc(xlitOf(lex)) + " · " + esc(strong) + "</p>" +
+      "</article>" +
+      tabsHtml("word", state.tab) +
+      '<div class="cc-panel cc-tabpanel" data-panel="meaning"' + (state.tab === "meaning" ? "" : " hidden") + ">" +
+        '<p class="cc-explain">' + esc(explainOf(strong, lex)) + "</p>" +
+        '<div class="cc-sense-tags">' + sensesOf(lex).map((s) => "<span>" + esc(s) + "</span>").join("") + "</div>" +
+        "<p>" + esc(usageLine(lex, { n: lex.n, vc: lex.vc })) + "</p>" +
+        (lex.pos ? "<p>" + esc(lex.pos) + "</p>" : "") +
+        bridgeCards(lex, lang) +
+        scholarNotes(lex) +
+      "</div>" +
+      '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
+        "<p>Loading a sample verse.</p>" +
+      "</div>" +
+      '<div class="cc-panel cc-tabpanel" data-panel="letters"' + (state.tab === "letters" ? "" : " hidden") + ">" +
+        lettersHtml +
+      "</div>" +
+      '<div class="cc-panel cc-tabpanel" data-panel="manuscripts"' + (state.tab === "manuscripts" ? "" : " hidden") + ">" +
+        "<p>Loading manuscript notes.</p>" +
+      "</div>" +
+      '<div class="cc-panel cc-tabpanel" data-panel="verses"' + (state.tab === "verses" ? "" : " hidden") + ">" +
+        "<p>Loading verses.</p>" +
+      "</div>",
+      trailLabelForWord(strong)
+    );
+    bindTabs();
+    bindJumps();
+    setStatus("");
+
+    const occ = await occFor(strong);
+    if (seq !== state.renderSeq) return;
+    const start = page * PAGE;
+    const slice = (occ.v || []).slice(start, start + PAGE);
+    const refs = slice.map((id) => state.refs[id]).filter(Boolean);
+    const found = await firstSample(strong, occ);
+    if (seq !== state.renderSeq) return;
+    const sample = found.sample;
+    const sampleInContext = !!(sample && state.fromRef && found.ref === state.fromRef);
+    const surface = sample ? sample[0] : "";
+    const showForm = sampleInContext && surface && !sameForm(surface, lemma);
+    const glossHint = (sample && sample[4] ? cleanEnglish(sample[4]).replace(/[\[\]<>]/g, "") : sensesOf(lex)[0]) || "";
+    const grammar = sampleInContext && sample ? plainMorph(sample[7], glossHint) : (lex.pos || "");
 
     let ms = '<p class="cc-quiet">No manuscript note is stored for this word.</p>';
     if (found.verse && found.ref) {
       if (lang === "grc") ms = manuscriptNotesGreek(found.verse.w, found.ref);
       else ms = await manuscriptNotesHebrew(found.verse, found.ref);
     }
+    if (seq !== state.renderSeq) return;
 
     const occItems = [];
     for (const ref of refs) {
       const shard = await bookShard(ref.split(".")[0]);
+      if (seq !== state.renderSeq) return;
       const verse = shard.verses[ref] || {};
       occItems.push('<li><a href="#v=' + encodeURIComponent(ref) + '" data-verse="' + esc(ref) +
         '" data-strong="' + esc(strong) + '">' + esc(prettyRef(ref)) + "</a> " +
@@ -1184,40 +1323,38 @@
       ? '<p class="cc-meta">Translations of ' + esc(prettyRef(found.ref)) + ". Highlighted words are the places the five translations differ.</p>" + transSpread(transVerse)
       : "<p>No sample verse is stored for this word.</p>";
 
-    showResults(
-      '<article class="cc-card">' +
-        '<h2 class="stitle cc-lemma-word"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(lemma) + "</h2>" +
-        '<p class="cc-xlit">' + esc(xlitOf(lex, sample)) + " · " + esc(strong) + "</p>" +
-        (showForm ? '<p class="cc-form"' + (lang === "heb" ? ' dir="rtl"' : "") + ">Form in this verse: " + esc(surface) + "</p>" : "") +
-      "</article>" +
-      tabsHtml("word", state.tab) +
-      '<div class="cc-panel cc-tabpanel" data-panel="meaning"' + (state.tab === "meaning" ? "" : " hidden") + ">" +
+    const meaning = out.querySelector('[data-panel="meaning"]');
+    const translations = out.querySelector('[data-panel="translations"]');
+    const manuscripts = out.querySelector('[data-panel="manuscripts"]');
+    const versesPanel = out.querySelector('[data-panel="verses"]');
+    const card = out.querySelector(".cc-card");
+    if (card && showForm) {
+      const form = document.createElement("p");
+      form.className = "cc-form";
+      if (lang === "heb") form.setAttribute("dir", "rtl");
+      form.textContent = "Form in this verse: " + surface;
+      card.appendChild(form);
+    }
+    if (meaning) {
+      meaning.innerHTML =
         '<p class="cc-explain">' + esc(explainOf(strong, lex)) + "</p>" +
         '<div class="cc-sense-tags">' + sensesOf(lex).map((s) => "<span>" + esc(s) + "</span>").join("") + "</div>" +
         "<p>" + esc(usageLine(lex, occ)) + "</p>" +
         (grammar ? "<p>" + esc(grammar) + "</p>" : "") +
         bridgeCards(lex, lang) +
-        scholarNotes(lex) +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="translations"' + (state.tab === "translations" ? "" : " hidden") + ">" +
-        transHtml +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="letters"' + (state.tab === "letters" ? "" : " hidden") + ">" +
-        lettersHtml +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="manuscripts"' + (state.tab === "manuscripts" ? "" : " hidden") + ">" +
-        ms +
-      "</div>" +
-      '<div class="cc-panel cc-tabpanel" data-panel="verses"' + (state.tab === "verses" ? "" : " hidden") + ">" +
+        scholarNotes(lex);
+    }
+    if (translations) translations.innerHTML = transHtml;
+    if (manuscripts) manuscripts.innerHTML = ms;
+    if (versesPanel) {
+      versesPanel.innerHTML =
         (occItems.length ? '<ul class="cc-occ">' + occItems.join("") + "</ul>" : "<p>No tagged occurrences.</p>") +
         '<div class="cc-pager">' +
           '<button type="button" data-page="' + (page - 1) + '" data-strong="' + esc(strong) + '"' + (page <= 0 ? " disabled" : "") + ">Previous</button>" +
           "<span>Page " + (page + 1) + " of " + pages + "</span>" +
           '<button type="button" data-page="' + (page + 1) + '" data-strong="' + esc(strong) + '"' + (page + 1 >= pages ? " disabled" : "") + ">Next</button>" +
-        "</div>" +
-      "</div>",
-      trailLabelForWord(strong)
-    );
+        "</div>";
+    }
     bindTabs();
     bindJumps();
   }
@@ -1226,6 +1363,10 @@
     closePeek();
     if (!fromTrail) pushTrail({ kind: "english", id: word, label: word });
     const ids = state.english[word] || [];
+    if (!ids.length) {
+      showNoMatch(word);
+      return;
+    }
     const refs = ids.slice(0, 80).map((id) => state.refs[id]);
     const items = [];
     for (const ref of refs) {
@@ -1236,7 +1377,8 @@
     }
     showResults(
       '<div class="cc-card"><h2 class="stitle">' + esc(word) + "</h2>" +
-      "<p>" + ids.length + " verses in the Berean Standard Bible contain this word.</p></div>" +
+      "<p>" + countLabel(ids.length, "verse", "verses") + " in the Berean Standard Bible " +
+      (ids.length === 1 ? "contains" : "contain") + " this word.</p></div>" +
       '<div class="cc-panel"><ul class="cc-occ">' + items.join("") + "</ul>" +
       (ids.length > 80 ? "<p class=\"cc-meta\">Showing the first 80 verses.</p>" : "") +
       "</div>"
@@ -1244,32 +1386,57 @@
     bindJumps();
   }
 
-  async function renderOriginal(q) {
-    const key = fold(q);
-    const strongs = new Set([].concat(state.orig.forms[key] || [], state.orig.lemmas[key] || []));
-    if (!strongs.size) {
-      Object.keys(state.orig.forms).forEach((form) => {
-        if (form.indexOf(key) === 0) (state.orig.forms[form] || []).forEach((s) => strongs.add(s));
+  function xlitMatches(q, prefix) {
+    const key = searchKey(q);
+    if (!key) return [];
+    if (!prefix) return (state.xlitIndex[key] || []).slice();
+    const hits = [];
+    const seen = {};
+    prefixKeys(state.xlitKeys, key, 80).forEach((k) => {
+      (state.xlitIndex[k] || []).forEach((s) => {
+        if (seen[s]) return;
+        seen[s] = true;
+        hits.push(s);
       });
-    }
-    const list = Array.from(strongs).slice(0, 20);
+    });
+    return hits.slice(0, 20);
+  }
+
+  function showNoMatch(q) {
+    const suggestions = suggestFor(q).slice(0, 6);
+    const sugHtml = suggestions.length
+      ? '<p>Closest matches:</p><div class="cc-suggest-inline">' + suggestions.map((item) =>
+          '<button type="button" class="cc-hit" data-suggest="' + esc(item.q) + '">' + esc(item.label) + "</button>"
+        ).join("") + "</div>"
+      : "";
+    showResults(
+      '<div class="cc-card cc-nomatch"><h2 class="stitle">No match</h2>' +
+      "<p>Nothing matched \"" + esc(q) + "\". Try a verse, a book and chapter, a Strong's number, or a Greek or Hebrew word.</p>" +
+      sugHtml + "</div>"
+    );
+    out.querySelectorAll("[data-suggest]").forEach((btn) => {
+      btn.addEventListener("click", () => runSearch(btn.getAttribute("data-suggest")));
+    });
+  }
+
+  async function renderOriginal(q, prefix) {
+    const list = xlitMatches(q, !!prefix);
     if (list.length === 1) {
       await renderWord(list[0], 0);
-      return;
+      return true;
     }
-    if (!list.length) {
-      showResults('<div class="cc-card"><p>No Greek or Hebrew match for that word.</p></div>');
-      return;
-    }
+    if (!list.length) return false;
     showResults(
       '<div class="cc-card"><h2 class="stitle">Original-language matches</h2>' +
       list.map((s) => {
         const lex = lexOf(s);
         return '<button type="button" class="cc-hit" data-strong="' + esc(s) + '"><b>' +
-          esc(s) + "</b> " + esc(lex.l || "") + " · " + esc(firstSentence(explainOf(s, lex))) + "</button>";
+          esc(s) + "</b> " + esc(lex.l || "") + " · " + esc(xlitOf(lex) || "") + " · " +
+          esc(countLabel(lex.vc || 0, "verse", "verses")) + "</button>";
       }).join("") + "</div>"
     );
     bindJumps();
+    return true;
   }
 
   async function renderNumber(n, fromTrail) {
@@ -1294,7 +1461,7 @@
       '<div class="cc-card"><h2 class="stitle">Number ' + n + "</h2>" +
       (theme ? "<p class=\"cc-num-detail-theme\">" + esc(theme) + "</p>" : "") +
       (note ? "<p class=\"cc-num-detail-note\">" + esc(note) + "</p>" : "") +
-      "<p class=\"cc-meta\">" + item.english_verses + " verses · " +
+      "<p class=\"cc-meta\">" + countLabel(item.english_verses, "verse", "verses") + " · " +
       item.hebrew_tokens + " Heb · " + item.greek_tokens + " Grk</p>" +
       "<p class=\"cc-quiet\">Counts come from the tagged Hebrew and Greek text and the Berean Standard Bible.</p></div>" +
       '<div class="cc-panel"><h3>Passages in the text</h3><ul class="cc-occ">' + patterns + "</ul></div>" +
@@ -1342,7 +1509,7 @@
         e.preventDefault();
         const ref = el.getAttribute("data-verse");
         const strong = el.getAttribute("data-strong");
-        location.hash = "v=" + encodeURIComponent(ref);
+        setHash("v=" + encodeURIComponent(ref));
         state.tab = "translations";
         renderVerse(ref, strong);
       });
@@ -1424,16 +1591,167 @@
     back.hidden = false;
     document.body.classList.add("cc-sheet-open");
     sheet.querySelector(".cc-sheet-close").addEventListener("click", closePeek);
-    sheet.querySelector("[data-num]").addEventListener("click", () => {
+    const numBtn = sheet.querySelector("[data-num]");
+    const openNum = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       closePeek();
       renderNumber(Number(n));
-    });
+    };
+    numBtn.addEventListener("click", openNum);
+    numBtn.addEventListener("pointerup", openNum);
     bindSheetDrag(sheet);
+  }
+
+  function addXlit(raw, strong) {
+    const key = searchKey(raw);
+    if (!key || !strong) return;
+    if (!state.xlitIndex[key]) state.xlitIndex[key] = [];
+    if (state.xlitIndex[key].indexOf(strong) === -1) state.xlitIndex[key].push(strong);
+  }
+
+  function buildSearchIndex() {
+    state.xlitIndex = {};
+    const forms = state.orig.forms || {};
+    const lemmas = state.orig.lemmas || {};
+    Object.keys(forms).forEach((form) => {
+      (forms[form] || []).forEach((s) => addXlit(form, s));
+    });
+    Object.keys(lemmas).forEach((lemma) => {
+      (lemmas[lemma] || []).forEach((s) => addXlit(lemma, s));
+    });
+    Object.keys(state.lexicon || {}).forEach((strong) => {
+      const lex = state.lexicon[strong] || {};
+      addXlit(lex.x, strong);
+      addXlit(lex.xp, strong);
+      addXlit(strong, strong);
+    });
+    state.xlitKeys = Object.keys(state.xlitIndex).sort();
+    state.englishKeys = Object.keys(state.english || {}).sort();
+  }
+
+  function prefixKeys(keys, prefix, limit) {
+    if (!prefix) return [];
+    let lo = 0;
+    let hi = keys.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (keys[mid] < prefix) lo = mid + 1;
+      else hi = mid;
+    }
+    const out = [];
+    for (let i = lo; i < keys.length && out.length < limit; i++) {
+      if (keys[i].indexOf(prefix) !== 0) break;
+      out.push(keys[i]);
+    }
+    return out;
+  }
+
+  function suggestFor(q) {
+    const raw = String(q || "").trim();
+    const key = searchKey(raw);
+    const lower = raw.toLowerCase();
+    const items = [];
+    const seen = {};
+    const push = (query, label) => {
+      if (!query || seen[query]) return;
+      seen[query] = true;
+      items.push({ q: query, label: label });
+    };
+    if (!raw) return items;
+
+    (state.books || []).forEach((b) => {
+      const name = bookDisplayName(b.id);
+      const abbr = bookAbbr(b.id);
+      const hay = [name, abbr, b.id].concat(b.aliases || []).join(" ").toLowerCase();
+      if (hay.indexOf(lower) !== -1 || searchKey(name).indexOf(key) === 0 || searchKey(abbr).indexOf(key) === 0) {
+        const chapterMatch = raw.match(/(\d+)\s*$/);
+        if (chapterMatch && (state.chapters[b.id] || []).indexOf(Number(chapterMatch[1])) !== -1) {
+          push(name + " " + chapterMatch[1], name + " " + chapterMatch[1]);
+        } else {
+          push(name, name);
+        }
+      }
+    });
+
+    if (/^[gh]\s*\d+/i.test(raw) || /^\d+$/.test(raw)) {
+      const strong = parseStrong(raw.indexOf(" ") === -1 && /^[gh]/i.test(raw) ? raw : raw);
+      if (strong && state.lexicon[strong]) push(strong, strong + " · " + (xlitOf(lexOf(strong)) || strong));
+      Object.keys(state.lexicon).forEach((s) => {
+        if (items.length > 10) return;
+        if (s.toLowerCase().indexOf(raw.replace(/\s+/g, "").toLowerCase()) === 0) {
+          push(s, s + " · " + (xlitOf(lexOf(s)) || s));
+        }
+      });
+    }
+
+    if (/^\d+$/.test(raw) && state.numbers && state.numbers.items && state.numbers.items[raw]) {
+      push(raw, "Number " + raw);
+    } else if (/^\d/.test(raw) && state.numbers && state.numbers.items) {
+      Object.keys(state.numbers.items).forEach((n) => {
+        if (String(n).indexOf(raw) === 0) push(String(n), "Number " + n);
+      });
+    }
+
+    if (key) {
+      const seenStrong = {};
+      const addStrong = (s, query) => {
+        if (!s || seenStrong[s] || items.length >= 8) return;
+        seenStrong[s] = true;
+        const lex = lexOf(s);
+        push(query || s, (xlitOf(lex) || query || s) + " · " + s);
+      };
+      (state.xlitIndex[key] || []).forEach((s) => addStrong(s, key));
+      prefixKeys(state.xlitKeys, key, 24).forEach((k) => {
+        (state.xlitIndex[k] || []).forEach((s) => addStrong(s, k));
+      });
+      prefixKeys(state.englishKeys, lower, 8).forEach((word) => push(word, word));
+    }
+    return items.slice(0, 8);
+  }
+
+  let suggestTimer = 0;
+
+  function hideSuggest() {
+    clearTimeout(suggestTimer);
+    const box = $("cc-suggest");
+    if (!box) return;
+    box.hidden = true;
+    box.innerHTML = "";
+    const input = $("cc-q");
+    if (input) input.setAttribute("aria-expanded", "false");
+  }
+
+  function renderSuggest(q) {
+    const box = $("cc-suggest");
+    const input = $("cc-q");
+    if (!box || !input) return;
+    const items = suggestFor(q);
+    if (!String(q || "").trim() || !items.length) {
+      hideSuggest();
+      return;
+    }
+    box.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    box.innerHTML = items.map((item, i) =>
+      '<button type="button" class="cc-suggest-item" role="option" id="cc-sug-' + i +
+      '" data-suggest="' + esc(item.q) + '">' + esc(item.label) + "</button>"
+    ).join("");
+    box.querySelectorAll("[data-suggest]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => e.preventDefault());
+      btn.addEventListener("click", () => {
+        hideSuggest();
+        runSearch(btn.getAttribute("data-suggest"));
+      });
+    });
   }
 
   async function runSearch(q, resetTrail) {
     q = String(q || "").trim();
     if (!q) return;
+    hideSuggest();
     $("cc-q").value = q;
     if (resetTrail !== false) state.trail = [];
     if (!parseQueryRef(q)) state.fromRef = "";
@@ -1443,9 +1761,19 @@
       if (strong) { state.tab = "meaning"; await renderWord(strong, 0); setStatus(""); return; }
       const ref = parseQueryRef(q);
       if (ref) { state.tab = "translations"; await renderVerse(ref); setStatus(""); return; }
+      const chapter = parseQueryChapter(q);
+      if (chapter) { openChapterView(chapter.book, chapter.chapter); setStatus(""); return; }
       if (/^\d+$/.test(q)) { await renderNumber(Number(q)); setStatus(""); return; }
-      if (/^[A-Za-z']+$/.test(q)) { await renderEnglish(q.toLowerCase()); setStatus(""); return; }
-      await renderOriginal(q);
+      const originalHit = await renderOriginal(q, false);
+      if (originalHit) { setStatus(""); return; }
+      if (/^[A-Za-z']+$/.test(q) && (state.english[q.toLowerCase()] || []).length) {
+        await renderEnglish(q.toLowerCase());
+        setStatus("");
+        return;
+      }
+      const prefixHit = await renderOriginal(q, true);
+      if (prefixHit) { setStatus(""); return; }
+      showNoMatch(q);
       setStatus("");
     } catch (err) {
       console.error(err);
@@ -1485,7 +1813,7 @@
       const it = items[k];
       const theme = numberThemeHeadline(k);
       const note = ((it.patterns || [])[0] || {}).note || "";
-      const meta = it.english_verses + " verses · " + it.hebrew_tokens + " Heb · " + it.greek_tokens + " Grk";
+      const meta = countLabel(it.english_verses, "verse", "verses") + " · " + it.hebrew_tokens + " Heb · " + it.greek_tokens + " Grk";
       const label = "Number " + k + (theme ? ", " + theme : "");
       return '<button type="button" class="cc-num" data-q="' + k + '" aria-label="' + esc(label) + '">' +
         '<span class="cc-num-n">' + k + "</span>" +
@@ -1528,6 +1856,7 @@
       state.themes = themes.items || {};
       state.ready = true;
       buildVerseIndex();
+      buildSearchIndex();
       fillLetters();
       fillNumbers();
       setStatus("");
@@ -1550,11 +1879,55 @@
   $("cc-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const q = String($("cc-q").value || "").trim();
+    hideSuggest();
     if (!q) {
       openBooksView();
       return;
     }
     runSearch(q);
+  });
+  (function bindTypeahead() {
+    const input = $("cc-q");
+    if (!input) return;
+    let active = -1;
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", "cc-suggest");
+    input.setAttribute("aria-expanded", "false");
+    input.addEventListener("input", () => {
+      clearTimeout(suggestTimer);
+      suggestTimer = setTimeout(() => {
+        active = -1;
+        renderSuggest(input.value);
+      }, 60);
+    });
+    input.addEventListener("keydown", (e) => {
+      const box = $("cc-suggest");
+      const opts = box && !box.hidden ? Array.from(box.querySelectorAll("[data-suggest]")) : [];
+      if (e.key === "Escape") {
+        hideSuggest();
+        return;
+      }
+      if (!opts.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        active = e.key === "ArrowDown"
+          ? (active + 1) % opts.length
+          : (active - 1 + opts.length) % opts.length;
+        opts.forEach((el, i) => el.classList.toggle("is-active", i === active));
+        input.setAttribute("aria-activedescendant", opts[active].id);
+      } else if (e.key === "Enter" && active >= 0 && opts[active]) {
+        e.preventDefault();
+        hideSuggest();
+        runSearch(opts[active].getAttribute("data-suggest"));
+      }
+    });
+    input.addEventListener("blur", () => {
+      setTimeout(hideSuggest, 120);
+    });
+  })();
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || e.target.closest(".cc-search")) return;
+    hideSuggest();
   });
   if (testamentEl) {
     testamentEl.querySelectorAll("[data-testament]").forEach((btn) => {
@@ -1569,9 +1942,20 @@
     if (!state.ready) return;
     if (!browseSec || browseSec.hidden) return;
     if (state.browse.view === "books") renderBrowse();
+    else renderBrowse();
+  });
+  window.addEventListener("hashchange", () => {
+    if (!state.ready || state.applyingHash) return;
+    const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (hash.indexOf("v=") === 0) renderVerse(hash.slice(2));
+    else if (hash.indexOf("q=") === 0) runSearch(hash.slice(2));
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closePeek();
+    if (e.key === "Escape") {
+      closePeek();
+      closeNav();
+      hideSuggest();
+    }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target;
