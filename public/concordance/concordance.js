@@ -948,10 +948,10 @@
     const slider = rows.length >= 6;
     const tiles = rows.map((r) => {
       const num = hebrew && r.v != null && r.v !== ""
-        ? '<span class="cc-lt-num">' + esc(String(r.v)) + "</span>"
+        ? '<span class="cc-lt-num" aria-hidden="' + (open ? "false" : "true") + '">' + esc(String(r.v)) + "</span>"
         : "";
       const extra = hebrew
-        ? '<span class="cc-lt-extra">' +
+        ? '<span class="cc-lt-extra" aria-hidden="' + (open ? "false" : "true") + '">' +
             '<span class="cc-lt-rule" aria-hidden="true"></span>' +
             '<span class="cc-lt-k">DRAWN AS</span>' +
             '<span class="cc-lt-o">' + esc(r.o) + "</span>" +
@@ -972,11 +972,6 @@
       (slider ? '<span class="cc-lt-fade" aria-hidden="true"></span>' : "") +
       (slider ? '<button type="button" class="cc-lt-arrow is-right" hidden aria-label="Back toward the first letter">&rsaquo;</button>' : "") +
       "</div>";
-  }
-
-  function hoverTips() {
-    if (window.innerWidth < 1024) return false;
-    return window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   }
 
   function placeLettersTip() {
@@ -1013,6 +1008,9 @@
     if (wrap) wrap.classList.toggle("is-open", state.lettersOpen);
     if (letters) letters.classList.toggle("is-open", state.lettersOpen);
     if (btn) btn.setAttribute("aria-pressed", state.lettersOpen ? "true" : "false");
+    document.querySelectorAll(".cc-lt-num, .cc-lt-extra").forEach((el) => {
+      el.setAttribute("aria-hidden", state.lettersOpen ? "false" : "true");
+    });
     bindLetterSlider();
   }
 
@@ -1106,18 +1104,22 @@
     });
     const info = $("cc-letters-info");
     if (info) {
-      if (hoverTips()) {
-        info.addEventListener("mouseenter", () => setLettersTip(true));
-        info.addEventListener("mouseleave", () => setLettersTip(false));
-        info.addEventListener("focus", () => setLettersTip(true));
-        info.addEventListener("blur", () => setLettersTip(false));
-      } else {
-        info.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setLettersTip(!state.lettersTipOpen);
-        });
-      }
+      info.addEventListener("mouseenter", () => {
+        if (window.innerWidth >= 1024) setLettersTip(true);
+      });
+      info.addEventListener("mouseleave", () => {
+        if (window.innerWidth >= 1024 && document.activeElement !== info) setLettersTip(false);
+      });
+      info.addEventListener("focus", () => {
+        if (info.matches(":focus-visible")) setLettersTip(true);
+      });
+      info.addEventListener("blur", () => setLettersTip(false));
+      info.addEventListener("click", (e) => {
+        if (window.innerWidth >= 1024) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setLettersTip(!state.lettersTipOpen);
+      });
     }
     bindLetterSlider();
     requestAnimationFrame(() => bindLetterSlider());
