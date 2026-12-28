@@ -12,7 +12,7 @@ import Base from '../layouts/Base.astro';
 
   <section data-reveal>
     <div class="wrap">
-      <div class="grid cols-2 grid-fit">
+      <div class="grid grid-fit">
         <div class="card">
           <div class="tag">Get in touch</div>
           <h3>Email &amp; phone</h3>
@@ -23,6 +23,26 @@ import Base from '../layouts/Base.astro';
           </p>
           <span class="go">A 501(c)(3) Pennsylvania nonprofit</span>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-reveal>
+    <div class="narrow">
+      <h2>Stay in touch.</h2>
+      <p class="lead">Occasional letters and a good next book. No noise, unsubscribe anytime.</p>
+      <form class="signup center" data-source="Contact signup" novalidate>
+        <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
+        <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+        <button class="btn btn-gold" type="submit">Subscribe</button>
+      </form>
+      <p class="form-msg" style="text-align:center;"></p>
+    </div>
+  </section>
+
+  <section data-reveal>
+    <div class="wrap">
+      <div class="grid grid-fit">
         <div class="card">
           <div class="tag">Find us online</div>
           <h3>Follow along</h3>
@@ -44,19 +64,6 @@ import Base from '../layouts/Base.astro';
         <div class="host"><img src="/assets/photos/stephen-barton.jpg" alt="Stephen Barton" loading="lazy"><div><b>Stephen Barton</b><span>Co-host</span></div></div>
         <div class="host"><img src="/assets/photos/stephen-thor.jpg" alt="Stephen Thor" loading="lazy"><div><b>Stephen Thor</b><span>Board Member</span></div></div>
       </div>
-    </div>
-  </section>
-
-  <section class="band" data-reveal>
-    <div class="narrow">
-      <h2>Stay in touch.</h2>
-      <p class="lead">Occasional letters and a good next book. No noise, unsubscribe anytime.</p>
-      <form class="signup center" data-source="Contact signup" novalidate>
-        <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
-        <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
-        <button class="btn btn-gold" type="submit">Subscribe</button>
-      </form>
-      <p class="form-msg" style="text-align:center;"></p>
     </div>
   </section>
 

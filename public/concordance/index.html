@@ -74,6 +74,7 @@
   html.cc-boot-verse #cc-hdr-verse[hidden]{display:flex !important}
   html.cc-boot-verse #cc-verse[hidden]{display:block !important}
   html.cc-boot-verse #cc-foot{display:none !important}
+  html.cc-boot-verse .cc-foot{display:none !important}
   html.cc-boot-verse #cc-crumbs:not([hidden]){display:block !important}
   html.cc-boot-verse #cc-sheet:not([hidden]){display:block !important}
   html.cc-boot-sub #cc-sub[hidden]{display:block !important}
@@ -88,9 +89,9 @@
 <link rel="icon" href="/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Epilogue:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/brand.css?v=v6-20261228f">
-<link rel="stylesheet" href="/concordance/concordance.css?v=v7-20261228e">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Epilogue:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/brand.css?v=v7-20261228h">
+<link rel="stylesheet" href="/concordance/concordance.css?v=v7-20261228g">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-FCJRSLHP6V"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -117,21 +118,8 @@
 <div class="aurora" aria-hidden="true"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
 
 <div class="cc-sticky" id="cc-sticky">
-<header class="cc-hdr" id="cc-hdr-land">
-  <div class="cc-hdr-in">
-    <a class="cc-brand" href="/"><img class="brand-logo" src="/assets/logo.png" alt="Icons reGospeled"></a>
-    <button class="cc-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="cc-menu"><span></span><span></span></button>
-    <nav class="cc-menu" id="cc-menu" aria-label="Primary">
-      <a href="/about/">About</a>
-      <a href="/community/">Community</a>
-      <a href="/reading-finder/">Book Finder</a>
-      <a href="/concordance/" aria-current="page">Concordance</a>
-      <a href="/podcast/">Content</a>
-      <a href="/shop/">Shop</a>
-      <a class="cc-give" href="/give/">Give</a>
-    </nav>
-  </div>
-</header>
+<div data-site-header data-header-id="cc-hdr-land"></div>
+<script src="/assets/site-chrome.js?v=v7-20261228h"></script>
 
 <header class="cc-verse-hdr" id="cc-hdr-verse" hidden>
   <button type="button" class="cc-back" id="cc-back">&lsaquo; Back</button>
@@ -283,47 +271,26 @@
 })();
 </script>
 
-<footer class="cc-foot" id="cc-foot">
-  <details class="cc-credits">
-    <summary>Credits and licenses</summary>
-    <ul>
-      <li><a href="https://www.STEPBible.org">STEP Bible</a> TAGNT, TAHOT, TBESH, TBESG, TFLSJ, TVTMS, TEGMC, and TEHMC, used under CC BY 4.0. The CC BY-NC ESV tagging file is not used.</li>
-      <li><a href="https://openlxx.org">OpenLXX</a> Septuagint text with lemma, Strong's number, and grammar, dedicated to the public domain under CC0.</li>
-      <li><a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> cross-references, used under CC BY 4.0.</li>
-      <li>Berean Standard Bible, public domain / CC0. World English Bible, King James Version, American Standard Version 1901, and Young's Literal Translation, public domain.</li>
-      <li>Word explanations are original plain-English notes drawn from those public-domain and CC BY 4.0 sources, with STEP Bible attribution.</li>
-    </ul>
-  </details>
-  <p>Icons reGospeled. Grace = peace. <a href="/contact/">Contact</a></p>
-</footer>
+<div id="cc-foot">
+  <div class="cc-foot">
+    <details class="cc-credits">
+      <summary>Credits and licenses</summary>
+      <ul>
+        <li><a href="https://www.STEPBible.org">STEP Bible</a> TAGNT, TAHOT, TBESH, TBESG, TFLSJ, TVTMS, TEGMC, and TEHMC, used under CC BY 4.0. The CC BY-NC ESV tagging file is not used.</li>
+        <li><a href="https://openlxx.org">OpenLXX</a> Septuagint text with lemma, Strong's number, and grammar, dedicated to the public domain under CC0.</li>
+        <li><a href="https://www.openbible.info/labs/cross-references/">OpenBible.info</a> cross-references, used under CC BY 4.0.</li>
+        <li>Berean Standard Bible, public domain / CC0. World English Bible, King James Version, American Standard Version 1901, and Young's Literal Translation, public domain.</li>
+        <li>Word explanations are original plain-English notes drawn from those public-domain and CC BY 4.0 sources, with STEP Bible attribution.</li>
+      </ul>
+    </details>
+  </div>
+  <div data-site-footer></div>
+  <script>if (window.IrgSiteChrome) window.IrgSiteChrome.initSiteChrome();</script>
+</div>
 
-<script src="/concordance/concordance.js?v=v7-20261228e"></script>
+<script src="/concordance/concordance.js?v=v7-20261228g"></script>
 <script>
 (function(){
-  var b=document.querySelector('.cc-toggle'), n=document.getElementById('cc-menu');
-  function setNav(open){
-    document.body.classList.toggle('cc-nav-open', open);
-    if(!b) return;
-    b.setAttribute('aria-expanded', open?'true':'false');
-    b.setAttribute('aria-label', open?'Close menu':'Menu');
-  }
-  if(b&&n){
-    b.addEventListener('click',function(e){
-      e.stopPropagation();
-      setNav(!document.body.classList.contains('cc-nav-open'));
-    });
-    n.querySelectorAll('a').forEach(function(a){
-      a.addEventListener('click',function(){ setNav(false); });
-    });
-    document.addEventListener('click',function(e){
-      if(!document.body.classList.contains('cc-nav-open')) return;
-      if(e.target.closest && (e.target.closest('.cc-menu') || e.target.closest('.cc-toggle'))) return;
-      setNav(false);
-    });
-    document.addEventListener('keydown',function(e){
-      if(e.key==='Escape') setNav(false);
-    });
-  }
   document.querySelectorAll('a[href]').forEach(function(a){
     var h=a.getAttribute('href')||'';
     if(h.charAt(0)==='#'||h.indexOf('mailto:')===0||h.indexOf('tel:')===0) return;
