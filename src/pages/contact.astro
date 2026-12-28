@@ -27,16 +27,25 @@ import Base from '../layouts/Base.astro';
     </div>
   </section>
 
-  <section class="band" data-reveal>
-    <div class="narrow">
-      <h2>Stay in touch.</h2>
-      <p class="lead">Occasional letters and a good next book. No noise, unsubscribe anytime.</p>
-      <form class="signup center" data-source="Contact signup" novalidate>
-        <input type="text" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required>
-        <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
-        <button class="btn btn-gold" type="submit">Subscribe</button>
-      </form>
-      <p class="form-msg" style="text-align:center;"></p>
+  <section data-reveal>
+    <div class="wrap">
+      <div class="grid grid-fit">
+        <div class="card">
+          <div class="tag">Stay in touch</div>
+          <h3>Send us an email</h3>
+          <form class="contact-mail" id="contact-mail" novalidate>
+            <input type="text" name="subject" placeholder="Subject" aria-label="Email subject" required>
+            <textarea name="message" placeholder="Write your message..." aria-label="Email message" rows="5" required></textarea>
+            <input class="contact-honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="contact-email-prompt" hidden>
+              <p>Enter your email so Jeremy can reply and finish sending.</p>
+              <input type="email" name="email" placeholder="you@email.com" aria-label="Your email" autocomplete="email" required>
+            </div>
+            <button class="btn btn-gold" type="submit">Send email</button>
+            <p class="form-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -66,5 +75,121 @@ import Base from '../layouts/Base.astro';
       </div>
     </div>
   </section>
+
+  <script>
+    (() => {
+      const form = document.getElementById('contact-mail');
+      if (!form) return;
+
+      const subjectInput = form.querySelector('input[name=subject]');
+      const messageInput = form.querySelector('textarea[name=message]');
+      const honeyInput = form.querySelector('input[name=_honey]');
+      const emailPrompt = form.querySelector('.contact-email-prompt');
+      const emailInput = form.querySelector('input[name=email]');
+      const button = form.querySelector('button[type=submit]');
+      const msg = form.querySelector('.form-msg');
+      if (!subjectInput || !messageInput || !emailPrompt || !emailInput || !button || !msg) return;
+
+      const SIGNUP = 'https://docs.google.com/forms/d/e/1FAIpQLScLRBeb4NVw-oTnjtqElqrNgsAF6MEsqCmp_U3X_hRkYatwVw/formResponse';
+      const ENDPOINT = 'https://formsubmit.co/ajax/jdkrider@iconsrg.org';
+      const FALLBACK = 'The message did not send. Please email jdkrider@iconsrg.org.';
+      const emailOk = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
+
+      let askedEmail = false;
+      let sending = false;
+
+      const setMsg = (text, isError) => {
+        msg.textContent = text || '';
+        msg.classList.toggle('is-error', !!isError);
+      };
+
+      const resetToStep1 = () => {
+        askedEmail = false;
+        emailPrompt.hidden = true;
+        button.disabled = false;
+        button.textContent = 'Send email';
+      };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (sending) return;
+
+        const subject = (subjectInput.value || '').trim();
+        const message = (messageInput.value || '').trim();
+        if (!subject || !message) {
+          if (!subject && !message) setMsg('Please enter a subject and a message.', true);
+          else if (!subject) setMsg('Please enter a subject.', true);
+          else setMsg('Please enter a message.', true);
+          (!subject ? subjectInput : messageInput).focus();
+          return;
+        }
+
+        const visitorEmail = (emailInput.value || '').trim();
+        if (!askedEmail || !visitorEmail) {
+          askedEmail = true;
+          emailPrompt.hidden = false;
+          button.textContent = 'Finish & send';
+          setMsg('', false);
+          emailInput.focus();
+          if (!visitorEmail) return;
+        }
+
+        if (!emailOk(visitorEmail)) {
+          setMsg('Please enter a valid email.', true);
+          emailInput.focus();
+          return;
+        }
+
+        sending = true;
+        button.disabled = true;
+        button.textContent = 'Sending...';
+        setMsg('', false);
+
+        const payload = {
+          email: visitorEmail,
+          _replyto: visitorEmail,
+          _subject: subject,
+          message: message,
+          _template: 'basic',
+          _captcha: 'false',
+          _honey: (honeyInput && honeyInput.value) || '',
+        };
+
+        const signupData = new FormData();
+        signupData.append('entry.2115050494', '');
+        signupData.append('entry.1140839318', visitorEmail);
+        signupData.append('entry.164307142', 'Contact message');
+        try {
+          fetch(SIGNUP, { method: 'POST', mode: 'no-cors', body: signupData }).catch(() => {});
+        } catch (err) {}
+
+        try {
+          const res = await fetch(ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          let data = null;
+          try { data = await res.json(); } catch (err) {}
+          const ok = res.ok && data && (data.success === true || data.success === 'true');
+          if (ok) {
+            form.reset();
+            resetToStep1();
+            setMsg('Message sent. Jeremy will reply to ' + visitorEmail + '.', false);
+          } else {
+            button.disabled = false;
+            button.textContent = 'Finish & send';
+            setMsg(FALLBACK, true);
+          }
+        } catch (err) {
+          button.disabled = false;
+          button.textContent = 'Finish & send';
+          setMsg(FALLBACK, true);
+        } finally {
+          sending = false;
+        }
+      });
+    })();
+  </script>
 
 </Base>
