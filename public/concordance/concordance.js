@@ -259,10 +259,32 @@
     return (state.books || []).find((b) => b.id === id);
   }
 
+  const BOOK_ABBR = {
+    Gen: "Gen", Exo: "Exod", Lev: "Lev", Num: "Num", Deu: "Deut",
+    Jos: "Josh", Jdg: "Judg", Rut: "Ruth", "1Sa": "1 Sam", "2Sa": "2 Sam",
+    "1Ki": "1 Kgs", "2Ki": "2 Kgs", "1Ch": "1 Chr", "2Ch": "2 Chr",
+    Ezr: "Ezra", Neh: "Neh", Est: "Esth", Job: "Job", Psa: "Ps",
+    Pro: "Prov", Ecc: "Eccl", Sng: "Song", Isa: "Isa", Jer: "Jer",
+    Lam: "Lam", Ezk: "Ezek", Dan: "Dan", Hos: "Hos", Jol: "Joel",
+    Amo: "Amos", Oba: "Obad", Jon: "Jonah", Mic: "Mic", Nam: "Nah",
+    Hab: "Hab", Zep: "Zeph", Hag: "Hag", Zec: "Zech", Mal: "Mal",
+    Mat: "Matt", Mrk: "Mark", Luk: "Luke", Jhn: "John", Act: "Acts",
+    Rom: "Rom", "1Co": "1 Cor", "2Co": "2 Cor", Gal: "Gal", Eph: "Eph",
+    Php: "Phil", Col: "Col", "1Th": "1 Thess", "2Th": "2 Thess",
+    "1Ti": "1 Tim", "2Ti": "2 Tim", Tit: "Titus", Phm: "Phlm",
+    Heb: "Heb", Jas: "Jas", "1Pe": "1 Pet", "2Pe": "2 Pet",
+    "1Jn": "1 John", "2Jn": "2 John", "3Jn": "3 John", Jud: "Jude",
+    Rev: "Rev",
+  };
+
   function bookDisplayName(id) {
     if (id === "Psa") return "Psalms";
     const meta = bookMeta(id);
     return meta ? meta.name : id;
+  }
+
+  function bookAbbr(id) {
+    return BOOK_ABBR[id] || bookDisplayName(id);
   }
 
   function prettyRef(ref) {
@@ -548,10 +570,12 @@
   }
 
   function renderBookButtons(testament) {
-    return (state.books || []).filter((b) => b.t === testament).map((b) =>
-      '<button type="button" class="cc-book-btn" data-book="' + esc(b.id) + '">' +
-      esc(bookDisplayName(b.id)) + "</button>"
-    ).join("");
+    return (state.books || []).filter((b) => b.t === testament).map((b) => {
+      const name = bookDisplayName(b.id);
+      return '<button type="button" class="cc-book-btn" data-book="' + esc(b.id) +
+        '" aria-label="' + esc(name) + '" title="' + esc(name) + '">' +
+        esc(bookAbbr(b.id)) + "</button>";
+    }).join("");
   }
 
   function renderBrowse() {
