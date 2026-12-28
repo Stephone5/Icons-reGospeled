@@ -987,7 +987,6 @@
         "</div>" +
         '<span class="cc-rtl-cue">&larr; reads right to left</span>' +
       "</div>" +
-      '<button type="button" class="cc-imagery" id="cc-imagery" aria-pressed="' + (state.lettersOpen ? "true" : "false") + '">Imagery &amp; numbers</button>' +
       '<div class="cc-letters-tip" id="cc-letters-tip" role="tooltip" hidden>' + esc(LETTERS_TIP) + "</div>" +
     "</div>";
   }
@@ -1009,7 +1008,7 @@
             '<span class="cc-lt-t">' + esc(r.t) + "</span>" +
           "</span>"
         : "";
-      return '<button type="button" class="cc-ltile"' + (hebrew ? ' data-ltile="1"' : "") + ">" +
+      return '<button type="button" class="cc-ltile"' + (hebrew ? ' data-ltile="1" aria-expanded="' + (open ? "true" : "false") + '"' : "") + ">" +
         num +
         '<span class="cc-lt-char">' + esc(r.l) + "</span>" +
         '<span class="cc-lt-name">' + esc(r.n) + "</span>" +
@@ -1052,14 +1051,15 @@
     state.lettersOpen = !!open;
     const wrap = document.querySelector(".cc-letters-wrap");
     const letters = wrap && wrap.querySelector(".cc-letters");
-    const btn = $("cc-imagery");
     if (wrap) wrap.classList.toggle("is-open", state.lettersOpen);
     if (letters) letters.classList.toggle("is-open", state.lettersOpen);
-    if (btn) btn.setAttribute("aria-pressed", state.lettersOpen ? "true" : "false");
+    document.querySelectorAll("[data-ltile]").forEach((el) => {
+      el.setAttribute("aria-expanded", state.lettersOpen ? "true" : "false");
+    });
     document.querySelectorAll(".cc-lt-num, .cc-lt-extra").forEach((el) => {
       el.setAttribute("aria-hidden", state.lettersOpen ? "false" : "true");
     });
-    bindLetterSlider();
+    if (letters) updateLetterHint(letters);
   }
 
   function letterBox(scroller) {
@@ -1128,13 +1128,19 @@
   }
 
   function bindLettersUi() {
-    const imagery = $("cc-imagery");
-    if (imagery) {
-      imagery.addEventListener("click", () => setLettersOpen(!state.lettersOpen));
-    }
     document.querySelectorAll("[data-ltile]").forEach((tile) => {
+      let down = null;
+      tile.addEventListener("pointerdown", (e) => {
+        down = { x: e.clientX, y: e.clientY, sl: tile.parentNode.scrollLeft };
+      });
+      tile.addEventListener("pointercancel", () => { down = null; });
       tile.addEventListener("click", () => {
-        if (!state.lettersOpen) setLettersOpen(true);
+        if (down) {
+          const moved = Math.abs((tile.parentNode.scrollLeft) - down.sl) > 4;
+          down = null;
+          if (moved) return;
+        }
+        setLettersOpen(!state.lettersOpen);
       });
     });
     const info = $("cc-letters-info");
