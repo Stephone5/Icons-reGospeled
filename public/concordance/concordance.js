@@ -1,6 +1,6 @@
 (function () {
   const DATA = "/concordance-data";
-  const CACHE = "v6-20261228f";
+  const CACHE = "v7-20261228a";
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -10,14 +10,16 @@
     yahweh: "lord", yhwh: "lord", jehovah: "lord", lack: "want", heaven: "heavens",
     created: "created", create: "created",
   };
-  const PICTO = {
-    Aleph: "first", Alef: "first", Bet: "house", Gimel: "camel", Dalet: "door",
-    He: "breath", Vav: "nail", Zayin: "weapon", Het: "fence", Tet: "basket",
-    Yod: "hand", Kaf: "palm", Lamed: "staff", Mem: "water", Nun: "seed",
-    Samekh: "support", Ayin: "eye", Pe: "mouth", Tsadi: "hook", Qof: "circle",
-    Resh: "head", Shin: "fire", Tav: "sign",
-  };
   const LETTER_NAME = { Aleph: "Alef" };
+  const TRANSLATION_ORDER = ["bsb", "web", "kjv", "asv", "ylt"];
+  const TRANSLATION_META = {
+    bsb: { label: "BSB", name: "Berean Standard Bible" },
+    web: { label: "WEB", name: "World English Bible" },
+    kjv: { label: "KJV", name: "King James Version" },
+    asv: { label: "ASV", name: "American Standard Version" },
+    ylt: { label: "YLT", name: "Young's Literal Translation" },
+  };
+  const LETTERS_TIP = "Ancient Hebrew letters began as simple pictures. 'Drawn as' is what the letter looked like; 'Meaning' is the idea behind it.";
   const FEATURED = {
     H7225: {
       headline: "The beginning, the firstfruit",
@@ -93,6 +95,9 @@
     navSeq: 0,
     scholarOpen: false,
     occMore: false,
+    translation: "bsb",
+    lettersOpen: false,
+    lettersTipOpen: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -456,7 +461,9 @@
       rows.push({
         l: info.l,
         n: name,
-        picto: PICTO[info.n] || PICTO[name] || String(info.t || info.o || "").split(",")[0].trim().split(" ")[0],
+        v: info.v,
+        o: info.o || "",
+        t: info.t || "",
       });
     }
     return rows;
@@ -472,7 +479,7 @@
     const rows = [];
     for (const ch of fold(word)) {
       if (!names[ch]) continue;
-      rows.push({ l: ch, n: names[ch], picto: "" });
+      rows.push({ l: ch, n: names[ch], v: "", o: "", t: "" });
     }
     return rows;
   }
@@ -620,6 +627,56 @@
     return { tokens: tokens, words: words, assigned: assigned, tokenOrig: tokenOrig };
   }
 
+  function verseEnglish(verse) {
+    if (!verse) return "";
+    return cleanEnglish(
+      verse[state.translation] || verse.bsb || verse.web || verse.kjv || verse.asv || verse.ylt || ""
+    );
+  }
+
+  function availableTranslations(verse) {
+    const src = verse || {};
+    const found = TRANSLATION_ORDER.filter((id) => src[id]);
+    return found.length ? found : ["bsb"];
+  }
+
+  function translationIndex() {
+    const ids = availableTranslations(state.versePack && state.versePack.verse);
+    const idx = ids.indexOf(state.translation);
+    return idx === -1 ? 0 : idx;
+  }
+
+  function realignVerse() {
+    const pack = state.versePack;
+    if (!pack) return;
+    pack.align = alignVerse(verseEnglish(pack.verse), pack.verse.w || []);
+    const max = pack.align.words.length - 1;
+    if (state.wordIndex > max) state.wordIndex = Math.max(0, max);
+  }
+
+  function keepWordVisible() {
+    if (state.view !== "verse" || !state.sheetOpen) return;
+    const glow = document.querySelector("#cc-anchor .cc-glow");
+    if (!glow) return;
+    const run = () => {
+      const header = $("cc-hdr-verse");
+      const sheet = $("cc-sheet");
+      const wheel = $("cc-wheel");
+      const topPad = (header && !header.hidden ? header.getBoundingClientRect().bottom : 0) + 10;
+      let bot = window.innerHeight - 12;
+      if (sheet && !sheet.hidden) bot = Math.min(bot, sheet.getBoundingClientRect().top - 8);
+      if (wheel && !wheel.hidden && getComputedStyle(wheel).display !== "none") {
+        bot = Math.min(bot, wheel.getBoundingClientRect().top - 8);
+      }
+      const box = glow.getBoundingClientRect();
+      if (box.top >= topPad && box.bottom <= bot) return;
+      const mid = (topPad + Math.max(topPad + 24, bot)) / 2;
+      const delta = (box.top + box.bottom) / 2 - mid;
+      window.scrollBy(0, delta);
+    };
+    requestAnimationFrame(() => requestAnimationFrame(run));
+  }
+
   function firstContentIndex(pack) {
     const words = pack.align.words;
     for (let i = 0; i < words.length; i++) {
@@ -750,20 +807,43 @@
   function renderWheel() {
     const pack = state.versePack;
     const track = $("cc-wheel-track");
+    const prevBtn = $("cc-wheel-prev");
+    const nextBtn = $("cc-wheel-next");
     if (!pack || !track) return;
     fillTicks();
-    const words = pack.align.words;
-    const idx = Math.max(0, state.wordIndex);
+    const translationMode = !state.sheetOpen;
+    if (prevBtn) prevBtn.setAttribute("aria-label", translationMode ? "Previous translation" : "Previous word");
+    if (nextBtn) nextBtn.setAttribute("aria-label", translationMode ? "Next translation" : "Next word");
     const prev = [];
     const next = [];
     let active = "";
-    for (let i = Math.max(0, idx - 3); i <= Math.min(words.length - 1, idx + 3); i++) {
-      const near = Math.abs(i - idx) === 1;
-      const btn = '<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
-        '" data-wi="' + i + '">' + esc(words[i].raw) + "</button>";
-      if (i < idx) prev.push(btn);
-      else if (i > idx) next.push(btn);
-      else active = btn;
+    if (translationMode) {
+      const ids = availableTranslations(pack.verse);
+      const idx = translationIndex();
+      for (let i = Math.max(0, idx - 3); i <= Math.min(ids.length - 1, idx + 3); i++) {
+        const near = Math.abs(i - idx) === 1;
+        const meta = TRANSLATION_META[ids[i]] || { label: ids[i].toUpperCase(), name: ids[i] };
+        const btn = '<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
+          '" data-tr="' + esc(ids[i]) + '" aria-label="' + esc(meta.name) + '">' + esc(meta.label) + "</button>";
+        if (i < idx) prev.push(btn);
+        else if (i > idx) next.push(btn);
+        else active = btn;
+      }
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= ids.length - 1;
+    } else {
+      const words = pack.align.words;
+      const idx = Math.max(0, state.wordIndex);
+      for (let i = Math.max(0, idx - 3); i <= Math.min(words.length - 1, idx + 3); i++) {
+        const near = Math.abs(i - idx) === 1;
+        const btn = '<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
+          '" data-wi="' + i + '">' + esc(words[i].raw) + "</button>";
+        if (i < idx) prev.push(btn);
+        else if (i > idx) next.push(btn);
+        else active = btn;
+      }
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= words.length - 1;
     }
     track.innerHTML =
       '<div class="cc-wheel-side is-prev">' + prev.join("") + "</div>" +
@@ -771,6 +851,9 @@
       '<div class="cc-wheel-side is-next">' + next.join("") + "</div>";
     track.querySelectorAll("[data-wi]").forEach((btn) => {
       btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true, true));
+    });
+    track.querySelectorAll("[data-tr]").forEach((btn) => {
+      btn.addEventListener("click", () => selectTranslation(btn.getAttribute("data-tr"), true));
     });
   }
 
@@ -808,37 +891,238 @@
     });
   }
 
-  async function renderContext() {
-    const box = $("cc-context");
+  async function fillContextBox(box, ref) {
     if (!box) return;
-    if (!state.contextOn || !state.fromRef) {
+    if (!ref) {
       box.hidden = true;
       box.innerHTML = "";
       return;
     }
-    const prev = neighborVerse(state.fromRef, -1);
-    const next = neighborVerse(state.fromRef, 1);
-    const bits = [];
-    if (prev) {
-      const shard = await bookShard(prev.split(".")[0]);
-      const v = shard.verses[prev];
-      if (v) bits.push("<p>" + esc(prettyRef(prev)) + ". " + esc(cleanEnglish(v.bsb || "")) + "</p>");
+    const shard = await bookShard(ref.split(".")[0]);
+    const v = shard.verses[ref];
+    if (!v) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
     }
-    if (next) {
-      const shard = await bookShard(next.split(".")[0]);
-      const v = shard.verses[next];
-      if (v) bits.push("<p>" + esc(prettyRef(next)) + ". " + esc(cleanEnglish(v.bsb || "")) + "</p>");
-    }
-    box.innerHTML = bits.join("");
-    box.hidden = !bits.length;
+    box.innerHTML = "<p>" + esc(prettyRef(ref)) + ". " + esc(verseEnglish(v)) + "</p>";
+    box.hidden = false;
   }
 
-  function letterTiles(rows, rtl) {
+  async function renderContext() {
+    const prevBox = $("cc-context-prev");
+    const nextBox = $("cc-context-next");
+    if (!prevBox || !nextBox) return;
+    if (!state.contextOn || !state.fromRef) {
+      prevBox.hidden = true;
+      nextBox.hidden = true;
+      prevBox.innerHTML = "";
+      nextBox.innerHTML = "";
+      return;
+    }
+    await fillContextBox(prevBox, neighborVerse(state.fromRef, -1));
+    await fillContextBox(nextBox, neighborVerse(state.fromRef, 1));
+  }
+
+  function lettersHead(lang) {
+    if (lang !== "heb") {
+      return '<div class="cc-eyebrow-row"><span class="cc-eyebrow">LETTERS</span>' +
+        '<span class="cc-rtl-cue">reads left to right</span></div>';
+    }
+    return '<div class="cc-letters-bar">' +
+      '<div class="cc-letters-bar-left">' +
+        '<div class="cc-letters-title">' +
+          '<span class="cc-eyebrow">LETTERS</span>' +
+          '<button type="button" class="cc-info" id="cc-letters-info" aria-label="About letter pictures" aria-expanded="false" aria-controls="cc-letters-tip"><span aria-hidden="true">i</span></button>' +
+        "</div>" +
+        '<span class="cc-rtl-cue">&larr; reads right to left</span>' +
+      "</div>" +
+      '<button type="button" class="cc-imagery" id="cc-imagery" aria-pressed="' + (state.lettersOpen ? "true" : "false") + '">Imagery &amp; numbers</button>' +
+      '<div class="cc-letters-tip" id="cc-letters-tip" role="tooltip" hidden>' + esc(LETTERS_TIP) + "</div>" +
+    "</div>";
+  }
+
+  function letterTiles(rows, rtl, hebrew) {
     if (!rows.length) return "";
-    return '<div class="cc-letters"' + (rtl ? ' dir="rtl"' : "") + ">" + rows.map((r) =>
-      '<div class="cc-ltile"><span class="cc-lt-char">' + esc(r.l) + '</span><span class="cc-lt-name">' +
-      esc(r.n) + "</span>" + (r.picto ? '<span class="cc-lt-def">' + esc(r.picto) + "</span>" : "") + "</div>"
-    ).join("") + "</div>";
+    const open = !!(hebrew && state.lettersOpen);
+    const slider = rows.length >= 6;
+    const tiles = rows.map((r) => {
+      const num = hebrew && r.v != null && r.v !== ""
+        ? '<span class="cc-lt-num" aria-hidden="' + (open ? "false" : "true") + '">' + esc(String(r.v)) + "</span>"
+        : "";
+      const extra = hebrew
+        ? '<span class="cc-lt-extra" aria-hidden="' + (open ? "false" : "true") + '">' +
+            '<span class="cc-lt-rule" aria-hidden="true"></span>' +
+            '<span class="cc-lt-k">DRAWN AS</span>' +
+            '<span class="cc-lt-o">' + esc(r.o) + "</span>" +
+            '<span class="cc-lt-k">MEANING</span>' +
+            '<span class="cc-lt-t">' + esc(r.t) + "</span>" +
+          "</span>"
+        : "";
+      return '<button type="button" class="cc-ltile"' + (hebrew ? ' data-ltile="1"' : "") + ">" +
+        num +
+        '<span class="cc-lt-char">' + esc(r.l) + "</span>" +
+        '<span class="cc-lt-name">' + esc(r.n) + "</span>" +
+        extra +
+        "</button>";
+    }).join("");
+    return '<div class="cc-letters-wrap' + (slider ? " is-slider" : "") + (open ? " is-open" : "") + '">' +
+      (slider ? '<button type="button" class="cc-lt-arrow is-left" aria-label="More letters to the left">&lsaquo;</button>' : "") +
+      '<div class="cc-letters' + (open ? " is-open" : "") + '"' + (rtl ? ' dir="rtl"' : "") + ">" + tiles + "</div>" +
+      (slider ? '<span class="cc-lt-fade" aria-hidden="true"></span>' : "") +
+      (slider ? '<button type="button" class="cc-lt-arrow is-right" hidden aria-label="Back toward the first letter">&rsaquo;</button>' : "") +
+      "</div>";
+  }
+
+  function placeLettersTip() {
+    const btn = $("cc-letters-info");
+    const tip = $("cc-letters-tip");
+    if (!btn || !tip || tip.hidden) return;
+    const pad = 12;
+    const br = btn.getBoundingClientRect();
+    tip.style.position = "fixed";
+    tip.style.top = Math.round(br.bottom + 8) + "px";
+    tip.style.left = "0px";
+    tip.style.right = "auto";
+    const tw = tip.offsetWidth;
+    let left = br.left + br.width / 2 - tw / 2;
+    left = Math.max(pad, Math.min(left, window.innerWidth - tw - pad));
+    tip.style.left = Math.round(left) + "px";
+  }
+
+  function setLettersTip(open) {
+    const btn = $("cc-letters-info");
+    const tip = $("cc-letters-tip");
+    state.lettersTipOpen = !!open;
+    if (!btn || !tip) return;
+    tip.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) placeLettersTip();
+  }
+
+  function setLettersOpen(open) {
+    state.lettersOpen = !!open;
+    const wrap = document.querySelector(".cc-letters-wrap");
+    const letters = wrap && wrap.querySelector(".cc-letters");
+    const btn = $("cc-imagery");
+    if (wrap) wrap.classList.toggle("is-open", state.lettersOpen);
+    if (letters) letters.classList.toggle("is-open", state.lettersOpen);
+    if (btn) btn.setAttribute("aria-pressed", state.lettersOpen ? "true" : "false");
+    document.querySelectorAll(".cc-lt-num, .cc-lt-extra").forEach((el) => {
+      el.setAttribute("aria-hidden", state.lettersOpen ? "false" : "true");
+    });
+    bindLetterSlider();
+  }
+
+  function letterBox(scroller) {
+    return scroller.getBoundingClientRect();
+  }
+
+  function anchorLettersRight(scroller) {
+    if (!scroller) return;
+    const first = scroller.querySelector(".cc-ltile");
+    if (!first) return;
+    const tryVals = [0, scroller.scrollWidth, -(scroller.scrollWidth - scroller.clientWidth)];
+    let best = 0;
+    let bestGap = Infinity;
+    tryVals.forEach((val) => {
+      scroller.scrollLeft = val;
+      const box = letterBox(scroller);
+      const fr = first.getBoundingClientRect();
+      const gap = Math.abs(box.right - fr.right);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = scroller.scrollLeft;
+      }
+    });
+    scroller.scrollLeft = best;
+  }
+
+  function updateLetterArrows() {
+    const wrap = document.querySelector(".cc-letters-wrap");
+    const scroller = wrap && wrap.querySelector(".cc-letters");
+    if (!wrap || !scroller || !wrap.classList.contains("is-slider")) return;
+    const tiles = scroller.querySelectorAll(".cc-ltile");
+    if (!tiles.length) return;
+    const box = letterBox(scroller);
+    const first = tiles[0].getBoundingClientRect();
+    const last = tiles[tiles.length - 1].getBoundingClientRect();
+    const moreLeft = last.left < box.left - 2;
+    const awayFromStart = first.right < box.right - 6;
+    const leftBtn = wrap.querySelector(".cc-lt-arrow.is-left");
+    const rightBtn = wrap.querySelector(".cc-lt-arrow.is-right");
+    const fade = wrap.querySelector(".cc-lt-fade");
+    if (leftBtn) leftBtn.hidden = !moreLeft;
+    if (fade) fade.hidden = !moreLeft;
+    if (rightBtn) rightBtn.hidden = !awayFromStart;
+  }
+
+  function bindLetterSlider() {
+    const wrap = document.querySelector(".cc-letters-wrap");
+    const scroller = wrap && wrap.querySelector(".cc-letters");
+    if (!wrap || !scroller) return;
+    const tiles = Array.from(scroller.querySelectorAll(".cc-ltile"));
+    const cramped = tiles.some((tile) => tile.getBoundingClientRect().width < 90);
+    if (tiles.length >= 6 || cramped) wrap.classList.add("is-slider");
+    if (!wrap.querySelector(".cc-lt-arrow") && wrap.classList.contains("is-slider")) {
+      wrap.insertAdjacentHTML("afterbegin", '<button type="button" class="cc-lt-arrow is-left" aria-label="More letters to the left">&lsaquo;</button>');
+      wrap.insertAdjacentHTML("beforeend", '<span class="cc-lt-fade" aria-hidden="true"></span><button type="button" class="cc-lt-arrow is-right" hidden aria-label="Back toward the first letter">&rsaquo;</button>');
+    }
+    if (!wrap.classList.contains("is-slider")) return;
+    if (scroller.getAttribute("data-bound") !== "1") {
+      scroller.setAttribute("data-bound", "1");
+      scroller.addEventListener("scroll", updateLetterArrows, { passive: true });
+      const leftBtn = wrap.querySelector(".cc-lt-arrow.is-left");
+      const rightBtn = wrap.querySelector(".cc-lt-arrow.is-right");
+      if (leftBtn) {
+        leftBtn.addEventListener("click", () => {
+          const box = letterBox(scroller);
+          const hidden = Array.from(scroller.querySelectorAll(".cc-ltile")).find((tile) => tile.getBoundingClientRect().left < box.left + 4);
+          if (hidden) hidden.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+        });
+      }
+      if (rightBtn) {
+        rightBtn.addEventListener("click", () => {
+          const first = scroller.querySelector(".cc-ltile");
+          if (first) first.scrollIntoView({ inline: "start", block: "nearest", behavior: "smooth" });
+        });
+      }
+    }
+    anchorLettersRight(scroller);
+    updateLetterArrows();
+  }
+
+  function bindLettersUi() {
+    const imagery = $("cc-imagery");
+    if (imagery) {
+      imagery.addEventListener("click", () => setLettersOpen(!state.lettersOpen));
+    }
+    document.querySelectorAll("[data-ltile]").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        if (!state.lettersOpen) setLettersOpen(true);
+      });
+    });
+    const info = $("cc-letters-info");
+    if (info) {
+      info.addEventListener("mouseenter", () => {
+        if (window.innerWidth >= 1024) setLettersTip(true);
+      });
+      info.addEventListener("mouseleave", () => {
+        if (window.innerWidth >= 1024 && document.activeElement !== info) setLettersTip(false);
+      });
+      info.addEventListener("focus", () => {
+        if (info.matches(":focus-visible")) setLettersTip(true);
+      });
+      info.addEventListener("blur", () => setLettersTip(false));
+      info.addEventListener("click", (e) => {
+        if (window.innerWidth >= 1024) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setLettersTip(!state.lettersTipOpen);
+      });
+    }
+    bindLetterSlider();
+    requestAnimationFrame(() => bindLetterSlider());
   }
 
   async function renderSheet() {
@@ -874,9 +1158,7 @@
       '<p class="cc-meaning-note">' + esc(noteOf(strong, lex)) + "</p>" +
       '<div class="cc-rule"></div>' +
       (rows.length
-        ? '<div class="cc-eyebrow-row"><span class="cc-eyebrow">LETTERS</span>' +
-          (lang === "heb" ? '<span class="cc-rtl-cue">&larr; reads right to left</span>' : '<span class="cc-rtl-cue">reads left to right</span>') +
-          "</div>" + letterTiles(rows, lang === "heb")
+        ? lettersHead(lang) + letterTiles(rows, lang === "heb", lang === "heb")
         : "") +
       (theme
         ? '<button type="button" class="cc-numline" id="cc-numline"><span class="cc-num-left"><span class="cc-num-badge">' +
@@ -894,7 +1176,10 @@
       state.sheetOpen = false;
       state.scholarOpen = false;
       state.occMore = false;
+      state.lettersOpen = false;
+      state.lettersTipOpen = false;
       renderAnchor();
+      renderWheel();
       renderSheet();
     });
     $("cc-listen").addEventListener("click", () => speakWord(surface, phone, lang));
@@ -904,6 +1189,8 @@
       state.scholarOpen = !state.scholarOpen;
       renderSheet();
     });
+    bindLettersUi();
+    keepWordVisible();
 
     if (!strong) {
       $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">No Strong\'s number is stored for this word.</p>';
@@ -934,6 +1221,7 @@
     const list = $("cc-occ-list");
     if (!list) return;
     list.innerHTML = items.join("");
+    keepWordVisible();
     list.querySelectorAll("[data-verse]").forEach((btn) => {
       btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
     });
@@ -967,13 +1255,44 @@
     const max = pack.align.words.length - 1;
     const nextIndex = Math.max(0, Math.min(max, index));
     const changed = nextIndex !== state.wordIndex;
-    if (changed) state.occMore = false;
+    if (changed) {
+      state.occMore = false;
+      state.lettersOpen = false;
+      state.lettersTipOpen = false;
+    }
     state.wordIndex = nextIndex;
     if (openSheet) state.sheetOpen = true;
     renderAnchor();
     renderWheel();
     renderSheet();
+    keepWordVisible();
     if (changed && haptic) hapticTick();
+  }
+
+  function selectTranslation(id, haptic) {
+    const pack = state.versePack;
+    if (!pack || !id) return;
+    const ids = availableTranslations(pack.verse);
+    if (ids.indexOf(id) === -1) return;
+    const changed = id !== state.translation;
+    state.translation = id;
+    if (changed) realignVerse();
+    renderAnchor();
+    renderWheel();
+    renderContext();
+    if (changed && haptic) hapticTick();
+  }
+
+  function wheelStep(dir, haptic) {
+    if (!state.versePack) return;
+    if (!state.sheetOpen) {
+      const ids = availableTranslations(state.versePack.verse);
+      const idx = translationIndex();
+      const next = ids[Math.max(0, Math.min(ids.length - 1, idx + dir))];
+      selectTranslation(next, haptic);
+      return;
+    }
+    selectWord(state.wordIndex + dir, true, haptic);
   }
 
   async function openVerse(ref, preferStrong) {
@@ -988,7 +1307,9 @@
       setStatus("No verse found for " + prettyRef(ref) + ".");
       return;
     }
-    const english = cleanEnglish(verse.bsb || verse.web || verse.kjv || "");
+    const ids = availableTranslations(verse);
+    if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
+    const english = verseEnglish(verse);
     const align = alignVerse(english, verse.w || []);
     state.versePack = { ref: ref, verse: verse, align: align };
     state.fromRef = ref;
@@ -996,6 +1317,8 @@
     state.sheetOpen = true;
     state.scholarOpen = false;
     state.occMore = false;
+    state.lettersOpen = false;
+    state.lettersTipOpen = false;
     let start = firstContentIndex(state.versePack);
     if (preferStrong) {
       const hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
@@ -1024,6 +1347,7 @@
     if (seq !== state.navSeq) return;
     setStatus("");
     window.scrollTo(0, 0);
+    keepWordVisible();
   }
 
   function fillLetters() {
@@ -1451,8 +1775,10 @@
   })();
 
   document.addEventListener("click", (e) => {
-    if (!e.target.closest || e.target.closest(".cc-search")) return;
-    hideSuggest();
+    if (!(e.target.closest && e.target.closest(".cc-search"))) hideSuggest();
+    if (state.lettersTipOpen && !(e.target.closest && (e.target.closest("#cc-letters-info") || e.target.closest("#cc-letters-tip")))) {
+      setLettersTip(false);
+    }
   });
 
   $("cc-testament").querySelectorAll("[data-testament]").forEach((btn) => {
@@ -1485,8 +1811,8 @@
     $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
     renderContext();
   });
-  $("cc-wheel-prev").addEventListener("click", () => selectWord(state.wordIndex - 1, true, true));
-  $("cc-wheel-next").addEventListener("click", () => selectWord(state.wordIndex + 1, true, true));
+  $("cc-wheel-prev").addEventListener("click", () => wheelStep(-1, true));
+  $("cc-wheel-next").addEventListener("click", () => wheelStep(1, true));
 
   (function bindWheelDrag() {
     const wheel = $("cc-wheel");
@@ -1520,7 +1846,7 @@
       if (Math.abs(dx) < STEP) return;
       const steps = Math.trunc(dx / STEP);
       if (!steps) return;
-      selectWord(state.wordIndex + (steps < 0 ? Math.abs(steps) : -steps), true, true);
+      wheelStep(steps < 0 ? Math.abs(steps) : -steps, true);
       lastX += steps * STEP;
     };
     const onEnd = () => {
@@ -1560,20 +1886,27 @@
     restoreRoute(route);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideSuggest();
+    if (e.key === "Escape") {
+      hideSuggest();
+      if (state.lettersTipOpen) setLettersTip(false);
+    }
     if (state.view !== "verse") return;
     if (e.key === "ArrowLeft") {
       if (e.shiftKey) {
         const prev = neighborVerse(state.fromRef, -1);
         if (prev) openVerse(prev);
-      } else selectWord(state.wordIndex - 1, true);
+      } else wheelStep(-1, true);
     }
     if (e.key === "ArrowRight") {
       if (e.shiftKey) {
         const next = neighborVerse(state.fromRef, 1);
         if (next) openVerse(next);
-      } else selectWord(state.wordIndex + 1, true);
+      } else wheelStep(1, true);
     }
+  });
+  window.addEventListener("resize", () => {
+    if (state.lettersTipOpen) placeLettersTip();
+    if (state.view === "verse") bindLetterSlider();
   });
 
   renderIndex();
