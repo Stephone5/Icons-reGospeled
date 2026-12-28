@@ -1,6 +1,6 @@
 (function () {
   const DATA = "/concordance-data";
-  const CACHE = "v6-20261228d";
+  const CACHE = "v6-20261228e";
   const STOP = {
     the: 1, a: 1, an: 1, of: 1, to: 1, and: 1, in: 1, for: 1, with: 1, on: 1,
     at: 1, by: 1, from: 1, he: 1, she: 1, it: 1, his: 1, her: 1, him: 1, them: 1,
@@ -92,6 +92,7 @@
     pendingSearch: "",
     backView: "home",
     scholarOpen: false,
+    occMore: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -300,6 +301,65 @@
     if (pos.indexOf("adj") !== -1) return (lang === "heb" ? "Hebrew" : "Greek") + " adjective";
     if (lex.pos) return (lang === "heb" ? "Hebrew " : "Greek ") + lex.pos.toLowerCase();
     return lang === "heb" ? "Hebrew word" : "Greek word";
+  }
+
+  function formatLexiconDef(raw) {
+    let s = cleanScholar(raw);
+    if (!s) return "";
+    s = s.replace(/\sAlso means:\s*.+$/i, "").trim();
+    const chunks = s.split(/\s*(?=\d+[a-z]?\))/i);
+    const seen = {};
+    const bits = [];
+    chunks.forEach((chunk) => {
+      const cleaned = chunk.replace(/^\d+[a-z]?\)\s*/i, "").trim();
+      cleaned.split(/,\s*/).forEach((part) => {
+        const bit = part.replace(/\s+/g, " ").trim();
+        const key = bit.toLowerCase();
+        if (!bit || seen[key]) return;
+        seen[key] = true;
+        bits.push(bit);
+      });
+    });
+    return bits.join(", ");
+  }
+
+  function formatMorphology(raw) {
+    const s = cleanScholar(raw);
+    if (!s) return "";
+    return s.split(/\s*\/\s*/).map((chunk) => {
+      return chunk.split(/\s*;\s*/).map((part) => {
+        const match = part.match(/^([^=]+)=(.*)$/);
+        const value = match ? match[2] : part;
+        return value.replace(/\(hence[^)]*\)/gi, "").replace(/\s+/g, " ").trim();
+      }).filter(Boolean).join(", ");
+    }).filter(Boolean).join("; ");
+  }
+
+  function scholarLine(label, value) {
+    if (!value) return "";
+    return "<div><dt>" + esc(label) + "</dt><dd>" + value + "</dd></div>";
+  }
+
+  function scholarBody(strong, lex, sample, lang) {
+    const lemma = cleanScholar(lex.l || "");
+    const xlit = cleanScholar(lex.xp || lex.x || "");
+    const lemmaRoot = [lemma, xlit].filter(Boolean).join(", ");
+    const morph = formatMorphology(sample[7] || "") || formatMorphology(sample[3] || "");
+    const occ = [];
+    if (lex.n) occ.push(lex.n + (lex.n === 1 ? " time" : " times"));
+    if (lex.vc) occ.push(lex.vc + (lex.vc === 1 ? " verse" : " verses"));
+    const def = formatLexiconDef(lex.def || lex.g || "");
+    const lsj = formatLexiconDef(lex.lsj || "");
+    const lexicon = [def, lsj].filter(Boolean).join(" ");
+    const rows = [
+      scholarLine("Strong's number", esc(strong)),
+      scholarLine("Lemma/Root", esc(lemmaRoot)),
+      scholarLine("Part of speech", esc(posLabel(lex, lang))),
+      scholarLine("Morphology/Grammar", esc(morph)),
+      scholarLine("Occurrences", esc(occ.join(", "))),
+      scholarLine("Lexicon/Definition", esc(lexicon)),
+    ].filter(Boolean).join("");
+    return '<div class="cc-scholar-body"><dl class="cc-scholar-dl">' + rows + "</dl></div>";
   }
 
   function hebrewBreakdown(word) {
@@ -609,13 +669,21 @@
     fillTicks();
     const words = pack.align.words;
     const idx = Math.max(0, state.wordIndex);
-    const bits = [];
+    const prev = [];
+    const next = [];
+    let active = "";
     for (let i = Math.max(0, idx - 3); i <= Math.min(words.length - 1, idx + 3); i++) {
       const near = Math.abs(i - idx) === 1;
-      bits.push('<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
-        '" data-wi="' + i + '">' + esc(words[i].raw) + "</button>");
+      const btn = '<button type="button" class="cc-ww' + (i === idx ? " is-active" : near ? " is-near" : "") +
+        '" data-wi="' + i + '">' + esc(words[i].raw) + "</button>";
+      if (i < idx) prev.push(btn);
+      else if (i > idx) next.push(btn);
+      else active = btn;
     }
-    track.innerHTML = bits.join("");
+    track.innerHTML =
+      '<div class="cc-wheel-side is-prev">' + prev.join("") + "</div>" +
+      '<div class="cc-wheel-mid">' + active + "</div>" +
+      '<div class="cc-wheel-side is-next">' + next.join("") + "</div>";
     track.querySelectorAll("[data-wi]").forEach((btn) => {
       btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
     });
@@ -626,22 +694,40 @@
     const root = $("cc-anchor");
     if (!pack || !root) return;
     const selected = state.sheetOpen ? state.wordIndex : -1;
-    const html = pack.align.tokens.map((tok, ti) => {
-      if (tok.space) return tok.raw;
-      if (!tok.word) return esc(tok.raw);
-      const wi = pack.align.words.findIndex((w) => w.i === ti);
-      const on = wi === selected;
-      if (!on) {
-        return '<button type="button" class="cc-vw" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
+    const tokens = pack.align.tokens;
+    let html = "";
+    for (let ti = 0; ti < tokens.length; ti++) {
+      const tok = tokens[ti];
+      if (tok.space) {
+        html += tok.raw;
+        continue;
       }
-      const orig = pack.verse.w[pack.align.assigned[wi]] || [];
-      const phone = speakable(orig[1] || "");
-      return '<span class="cc-annotated">' +
-        '<span class="cc-note"><strong>' + esc(plainHebrew(orig[0] || "")) + "</strong> · " + esc(phone) + "</span>" +
-        '<span class="cc-stem" aria-hidden="true"></span>' +
-        '<button type="button" class="cc-vw cc-glow" data-wi="' + wi + '">' + esc(tok.raw) + "</button>" +
-      "</span>";
-    }).join("");
+      if (!tok.word) {
+        html += esc(tok.raw);
+        continue;
+      }
+      const wordTi = ti;
+      let trail = "";
+      while (ti + 1 < tokens.length && !tokens[ti + 1].space && !tokens[ti + 1].word) {
+        ti += 1;
+        trail += esc(tokens[ti].raw);
+      }
+      const wi = pack.align.words.findIndex((w) => w.i === wordTi);
+      const on = wi === selected;
+      let inner;
+      if (!on) {
+        inner = '<button type="button" class="cc-vw" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
+      } else {
+        const orig = pack.verse.w[pack.align.assigned[wi]] || [];
+        const phone = speakable(orig[1] || "");
+        inner = '<span class="cc-annotated">' +
+          '<span class="cc-note"><strong>' + esc(plainHebrew(orig[0] || "")) + "</strong> · " + esc(phone) + "</span>" +
+          '<span class="cc-stem" aria-hidden="true"></span>' +
+          '<button type="button" class="cc-vw cc-glow" data-wi="' + wi + '">' + esc(tok.raw) + "</button>" +
+        "</span>";
+      }
+      html += '<span class="cc-wgrp">' + inner + trail + "</span>";
+    }
     root.innerHTML = '<p class="cc-verse-text' + (state.sheetOpen ? " is-spot" : "") + '">' + html + "</p>";
     root.querySelectorAll("[data-wi]").forEach((btn) => {
       btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
@@ -728,15 +814,12 @@
       '<button type="button" class="cc-scholar" id="cc-scholar" aria-expanded="' + (state.scholarOpen ? "true" : "false") + '">' +
         "<span><strong>Scholar details</strong> · " + esc(strong) + " · " + esc(posLabel(lex, lang)) + " · " + count + "×</span>" +
         "<span aria-hidden=\"true\">" + (state.scholarOpen ? "⌃" : "⌄") + "</span></button>" +
-      (state.scholarOpen
-        ? '<div class="cc-scholar-body"><p>' + esc(cleanScholar(lex.def || lex.g || "")) + "</p>" +
-          (lex.lsj ? "<p>" + esc(cleanScholar(lex.lsj)) + "</p>" : "") +
-          "<p>" + esc(xlitOf(lex, sample)) + (sample[7] ? " · " + esc(cleanScholar(sample[7])) : "") + "</p></div>"
-        : "");
+      (state.scholarOpen ? scholarBody(strong, lex, sample, lang) : "");
 
     $("cc-close").addEventListener("click", () => {
       state.sheetOpen = false;
       state.scholarOpen = false;
+      state.occMore = false;
       renderAnchor();
       renderSheet();
     });
@@ -754,13 +837,14 @@
     }
     const occ = await occFor(strong);
     if (!state.versePack || state.fromRef !== pack.ref) return;
-    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 6);
+    const ids = (occ.v || []).map((id) => state.refs[id]).filter((ref) => ref && ref !== state.fromRef).slice(0, 12);
     if (!ids.length) {
       $("cc-occ-list").innerHTML = '<p class="cc-meaning-note">This wording is unique to this verse in the tagged text.</p>';
       return;
     }
+    const shown = state.occMore ? ids : ids.slice(0, 2);
     const items = [];
-    for (const ref of ids) {
+    for (const ref of shown) {
       const shard = await bookShard(ref.split(".")[0]);
       const verse = shard.verses[ref] || {};
       const preview = cleanEnglish(verse.bsb || "");
@@ -770,12 +854,22 @@
         '<span class="cc-xref-q">"' + esc(clipped) + '"</span></span>' +
         '<span class="cc-chev" aria-hidden="true">&rsaquo;</span></button>');
     }
+    if (ids.length > 2) {
+      items.push('<button type="button" class="cc-more" id="cc-occ-more">' + (state.occMore ? "Show less" : "Show more") + "</button>");
+    }
     const list = $("cc-occ-list");
     if (!list) return;
     list.innerHTML = items.join("");
     list.querySelectorAll("[data-verse]").forEach((btn) => {
       btn.addEventListener("click", () => openVerse(btn.getAttribute("data-verse"), btn.getAttribute("data-strong")));
     });
+    const more = $("cc-occ-more");
+    if (more) {
+      more.addEventListener("click", () => {
+        state.occMore = !state.occMore;
+        renderSheet();
+      });
+    }
   }
 
   function speakWord(surface, phone, lang) {
@@ -797,7 +891,9 @@
     const pack = state.versePack;
     if (!pack) return;
     const max = pack.align.words.length - 1;
-    state.wordIndex = Math.max(0, Math.min(max, index));
+    const nextIndex = Math.max(0, Math.min(max, index));
+    if (nextIndex !== state.wordIndex) state.occMore = false;
+    state.wordIndex = nextIndex;
     if (openSheet) state.sheetOpen = true;
     renderAnchor();
     renderWheel();
@@ -821,6 +917,7 @@
     state.view = "verse";
     state.sheetOpen = true;
     state.scholarOpen = false;
+    state.occMore = false;
     let start = firstContentIndex(state.versePack);
     if (preferStrong) {
       const hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
@@ -1305,25 +1402,56 @@
   (function bindWheelDrag() {
     const wheel = $("cc-wheel");
     if (!wheel) return;
+    const THRESHOLD = 9;
+    const STEP = 40;
     let startX = 0;
+    let lastX = 0;
     let dragging = false;
-    const onStart = (x) => { startX = x; dragging = true; };
-    const onMove = (x) => {
-      if (!dragging) return;
-      const dx = x - startX;
-      if (Math.abs(dx) < 28) return;
-      selectWord(state.wordIndex + (dx < 0 ? 1 : -1), true);
+    let moved = false;
+    let suppressClick = false;
+    const onStart = (x) => {
       startX = x;
+      lastX = x;
+      dragging = true;
+      moved = false;
     };
-    const onEnd = () => { dragging = false; };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const x = e.clientX;
+      if (!moved) {
+        if (Math.abs(x - startX) < THRESHOLD) return;
+        moved = true;
+        suppressClick = true;
+        if (wheel.setPointerCapture && e.pointerId != null) {
+          try { wheel.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+      const dx = x - lastX;
+      if (Math.abs(dx) < STEP) return;
+      const steps = Math.trunc(dx / STEP);
+      if (!steps) return;
+      selectWord(state.wordIndex + (steps < 0 ? Math.abs(steps) : -steps), true);
+      lastX += steps * STEP;
+    };
+    const onEnd = () => {
+      dragging = false;
+      moved = false;
+    };
     wheel.addEventListener("pointerdown", (e) => {
-      if (e.target.closest && e.target.closest("button")) return;
-      wheel.setPointerCapture(e.pointerId);
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      suppressClick = false;
       onStart(e.clientX);
     });
-    wheel.addEventListener("pointermove", (e) => onMove(e.clientX));
+    wheel.addEventListener("pointermove", onMove);
     wheel.addEventListener("pointerup", onEnd);
     wheel.addEventListener("pointercancel", onEnd);
+    wheel.addEventListener("click", (e) => {
+      if (!suppressClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }, true);
   })();
 
   window.addEventListener("hashchange", () => {
