@@ -1041,6 +1041,26 @@ footer.site-footer .footer-bottom a:hover{text-decoration:underline;}
 }
 .cta-gap{margin-top:var(--s1);}
 .gallery-gap{margin-top:var(--s1);}
+
+.analytics-optout-note{
+  position:fixed;
+  left:50%;
+  bottom:clamp(1rem, 4vh, 2rem);
+  transform:translateX(-50%);
+  z-index:120;
+  margin:0;
+  padding:0.6rem 1rem;
+  max-width:min(90%, 24rem);
+  background:var(--ink);
+  color:var(--cream);
+  font-family:var(--sans);
+  font-size:var(--s-1);
+  line-height:1.4;
+  text-align:center;
+  border-radius:0.4rem;
+  box-shadow:var(--shadow);
+  pointer-events:none;
+}
 @media(min-width:48rem){
   .plan-steps{
     display:grid;

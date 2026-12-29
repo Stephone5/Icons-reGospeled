@@ -14,6 +14,10 @@
   ];
 
   var SIGNUP = 'https://script.google.com/macros/s/AKfycbw5yd_Cp_BY25feu8dZg9d6QXOFMklDk8KCoAiabRsUMGIZCqdVj456jDB7ZbectjD6Kg/exec';
+  var EXCLUDE_KEY = 'irg_exclude';
+  var EXCLUDE_MAX_AGE = 60 * 60 * 24 * 400;
+  var GA_ID = 'G-FCJRSLHP6V';
+  var CLARITY_ID = 'zzs20odfxv';
 
   function normalizePath(pathname) {
     var path = String(pathname || '/');
@@ -196,6 +200,114 @@
     bindFooterSignup();
   }
 
+  function readExcludeCookie() {
+    try {
+      return /(?:^|; )irg_exclude=1(?:;|$)/.test(document.cookie);
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function readExcludeStore() {
+    try {
+      return localStorage.getItem(EXCLUDE_KEY) === '1';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function isAnalyticsExcluded() {
+    return readExcludeCookie() || readExcludeStore();
+  }
+
+  function writeExcludeFlag(on) {
+    try {
+      if (on) localStorage.setItem(EXCLUDE_KEY, '1');
+      else localStorage.removeItem(EXCLUDE_KEY);
+    } catch (err) {}
+    try {
+      var secure = (root.location && root.location.protocol === 'https:') ? '; Secure' : '';
+      if (on) {
+        document.cookie = EXCLUDE_KEY + '=1; Path=/; Max-Age=' + EXCLUDE_MAX_AGE + '; SameSite=Lax' + secure;
+      } else {
+        document.cookie = EXCLUDE_KEY + '=; Path=/; Max-Age=0; SameSite=Lax' + secure;
+      }
+    } catch (err2) {}
+  }
+
+  function excludeParam() {
+    try {
+      return new URLSearchParams(root.location.search).get('exclude') || '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function showAnalyticsNote(text) {
+    function paint() {
+      if (!document.body) return;
+      var existing = document.querySelector('.analytics-optout-note');
+      if (existing) existing.remove();
+      var note = document.createElement('p');
+      note.className = 'analytics-optout-note';
+      note.setAttribute('role', 'status');
+      note.textContent = text;
+      document.body.appendChild(note);
+      root.setTimeout(function () {
+        if (note.parentNode) note.parentNode.removeChild(note);
+      }, 4000);
+    }
+    if (document.body) paint();
+    else document.addEventListener('DOMContentLoaded', paint);
+  }
+
+  function loadGa4(excluded) {
+    root.dataLayer = root.dataLayer || [];
+    root.gtag = function () { root.dataLayer.push(arguments); };
+    root.gtag('js', new Date());
+    if (excluded) root.gtag('config', GA_ID, { traffic_type: 'internal' });
+    else root.gtag('config', GA_ID);
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(tag);
+  }
+
+  function loadClarity() {
+    root.clarity = root.clarity || function () {
+      (root.clarity.q = root.clarity.q || []).push(arguments);
+    };
+    var tag = document.createElement('script');
+    tag.async = 1;
+    tag.src = 'https://www.clarity.ms/tag/' + CLARITY_ID;
+    var first = document.getElementsByTagName('script')[0];
+    if (first && first.parentNode) first.parentNode.insertBefore(tag, first);
+    else document.head.appendChild(tag);
+  }
+
+  function bootAnalytics() {
+    if (typeof document === 'undefined' || root.__irgAnalyticsBooted) return;
+    root.__irgAnalyticsBooted = true;
+
+    var param = excludeParam();
+    if (param === 'me') {
+      writeExcludeFlag(true);
+      showAnalyticsNote('Analytics off on this device');
+    } else if (param === 'off') {
+      writeExcludeFlag(false);
+      showAnalyticsNote('Analytics on for this device');
+    } else if (isAnalyticsExcluded()) {
+      writeExcludeFlag(true);
+    }
+
+    var excluded = isAnalyticsExcluded();
+    root['ga-disable-' + GA_ID] = excluded;
+    if (excluded) return;
+
+    loadGa4(false);
+    loadClarity();
+  }
+
   var api = {
     NAV_LINKS: NAV_LINKS,
     renderSiteHeader: renderSiteHeader,
@@ -208,6 +320,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
   if (typeof document !== 'undefined') {
+    bootAnalytics();
     mountSiteChrome();
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', initSiteChrome);
