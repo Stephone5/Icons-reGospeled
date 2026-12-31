@@ -1,6 +1,10 @@
 /* Concordance v7. Warm parchment canvas, gold hairlines, editorial type. */
 
 :root{
+  --cc-chrome-dur:0.22s;
+  --cc-chrome-ease:ease;
+  --cc-header-away:0;
+  --cc-wheel-away:0;
   --cc-parchment-top:#F7F5EF;
   --cc-parchment-bot:#EFECE3;
   --cc-ivory:#FCFBF8;
@@ -78,9 +82,10 @@ body.cc-verse-mode .aurora{
 .cc-sticky{
   position:sticky;top:0;z-index:40;
   background:rgba(247,245,239,.94);
-  transition:transform .22s ease;
+  transform:translateY(calc(-100% * var(--cc-header-away)));
+  transition:transform var(--cc-chrome-dur) var(--cc-chrome-ease);
 }
-.cc-sticky.is-away{transform:translateY(-100%);}
+.cc-sticky.is-away{transform:translateY(calc(-100% * var(--cc-header-away)));}
 body.nav-open .cc-sticky{z-index:60;}
 .cc-sticky .site-header{position:relative;z-index:3;}
 .cc-sticky .site-header .brand-logo,
@@ -368,6 +373,68 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
   font-weight:700;letter-spacing:0.09em;color:var(--cc-ink);
   text-align:center;flex:1;
 }
+.cc-hdr-end{
+  display:flex;align-items:center;justify-content:flex-end;gap:0.35rem;
+  min-width:var(--cc-tap);
+  flex:none;
+}
+.cc-audio-btn{
+  width:var(--cc-tap);height:var(--cc-tap);
+  padding:0;border:0;background:none;cursor:pointer;
+  color:var(--cc-gold);
+  display:flex;align-items:center;justify-content:center;
+  flex:none;
+}
+.cc-audio-btn svg{width:1.25rem;height:1.25rem;display:block;}
+.cc-audio-btn[aria-expanded="true"]{color:var(--cc-ink);}
+.cc-audio-btn:focus-visible{outline:0.125rem solid var(--cc-gold);outline-offset:0.125rem;}
+.cc-audio-menu{
+  position:absolute;
+  right:0.55rem;
+  top:calc(100% + 0.35rem);
+  z-index:6;
+  width:min(12.5rem, calc(100vw - 1.5rem));
+  padding:0.55rem 0.6rem 0.5rem;
+  background:var(--cc-ivory);
+  border:1px solid var(--cc-hairline-strong);
+  border-radius:0.9rem;
+  box-shadow:0 0.85rem 1.6rem -0.9rem rgba(38,33,27,0.34);
+}
+.cc-audio-menu[hidden]{display:none;}
+.cc-audio-row{
+  display:flex;align-items:center;justify-content:center;gap:0.35rem;
+}
+.cc-audio-skip,.cc-audio-play{
+  border:0;background:none;cursor:pointer;color:var(--cc-gold);
+  display:flex;align-items:center;justify-content:center;
+}
+.cc-audio-skip{
+  width:var(--cc-tap);height:var(--cc-tap);
+  font-size:1.35rem;font-weight:600;line-height:1;
+}
+.cc-audio-skip:disabled,.cc-audio-play:disabled{opacity:.35;cursor:default;}
+.cc-audio-play{
+  width:2.5rem;height:2.5rem;border-radius:999px;
+  background:var(--cc-gold-fill);color:var(--cc-on-gold);
+}
+.cc-audio-play svg{width:1.05rem;height:1.05rem;display:block;}
+.cc-audio-play .cc-audio-ico-pause{display:none;}
+.cc-audio-play.is-playing .cc-audio-ico-play{display:none;}
+.cc-audio-play.is-playing .cc-audio-ico-pause{display:block;}
+.cc-audio-verse{
+  margin:0.15rem 0 0;
+  text-align:center;
+  font-size:0.75rem;font-weight:700;letter-spacing:0.04em;
+  color:var(--cc-ink);
+}
+.cc-audio-note{
+  margin:0.3rem 0 0;
+  text-align:center;
+  font-size:0.72rem;line-height:1.35;
+  color:var(--cc-muted);
+}
+.cc-audio-note[hidden]{display:none;}
+#cc-audio{display:none;}
 .cc-ref-caret{font-size:0.7em;letter-spacing:0;margin-left:0.2rem;}
 .cc-hdr-trans{
   display:none;
@@ -927,7 +994,10 @@ body.cc-verse-mode::after{
   overflow:hidden;
   touch-action:none;
   user-select:none;
+  transform:translateY(calc((100% + var(--cc-wheel-gap) + env(safe-area-inset-bottom, 0px) + 0.75rem) * var(--cc-wheel-away)));
+  transition:transform var(--cc-chrome-dur) var(--cc-chrome-ease);
 }
+body.cc-chrome-away:not(.cc-sheet-open) .cc-wheel{pointer-events:none;}
 .cc-wheel[hidden]{display:none;}
 .cc-wheel-words{display:flex;align-items:center;gap:0.15rem;height:2.125rem;flex:none;}
 .cc-wheel-chev{
@@ -1032,6 +1102,7 @@ body.cc-verse-mode #cc-foot{
 @media (min-width:64rem){
   :root{--cc-max:48rem;--cc-read:38em;}
   .cc-sticky.is-away{transform:none;}
+  .cc-hdr-trans{margin-right:0.15rem;}
   .cc-verse-hdr{
     width:100%;
     padding-left:max(var(--cc-pad), calc((100% - 64rem) / 2));
@@ -1075,7 +1146,7 @@ body.cc-verse-mode #cc-foot{
 }
 @media (prefers-reduced-motion:reduce){
   .cc-status.is-busy::before{animation:none;}
-  .cc-sticky{transition:none;}
+  .cc-sticky,.cc-wheel{transition:none;}
   .cc-ltile,.cc-lt-num,.cc-lt-extra,.cc-lt-hint,.cc-lt-chev{transition:none;}
 }
 
