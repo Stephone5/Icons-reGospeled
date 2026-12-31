@@ -64,6 +64,10 @@ button{font-family:inherit;}
   position:fixed;inset:-12%;z-index:0;pointer-events:none;
   filter:blur(3.4rem);opacity:.85;
 }
+body.cc-verse-mode .aurora{
+  filter:none;
+  opacity:.42;
+}
 .aurora span{position:absolute;display:block;border-radius:50%;}
 .aurora .c1{width:min(70vw,28rem);height:min(62vw,24rem);left:-8%;top:2%;
   background:radial-gradient(circle,rgba(198,148,48,.18),transparent 65%);}
@@ -415,6 +419,8 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
   line-height:1.75;
   letter-spacing:-0.01em;
   color:var(--cc-ink);
+  content-visibility:auto;
+  contain-intrinsic-size:auto 8.5rem;
 }
 .cc-v{display:inline;}
 .cc-chapter.is-dim .cc-v{opacity:.55;}
@@ -492,11 +498,11 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
 .cc-ch-prev:disabled,.cc-ch-next:disabled{opacity:.35;cursor:default;}
 
 .cc-sheet{
-  display:flex;flex-direction:column;
+  display:block;
   background:var(--cc-ivory);
   border:1px solid var(--cc-hairline-strong);
   border-radius:1.625rem 1.625rem 0 0;
-  padding:0.55rem 1.15rem calc(var(--cc-wheel-h) + var(--cc-wheel-gap) + 1.2rem);
+  padding:0.55rem 1.15rem calc(var(--cc-wheel-h) + var(--cc-wheel-gap) + env(safe-area-inset-bottom, 0px) + 2.4rem);
   position:fixed;
   left:0;right:0;bottom:0;
   z-index:70;
@@ -520,6 +526,13 @@ body.cc-suggest-open .cc-tabs{margin-top:min(16.4rem, 44vh);}
   touch-action:none;
 }
 #cc-sheet-body{min-height:0;}
+.cc-sheet-spacer{
+  flex:none;
+  height:calc(var(--cc-wheel-h) + var(--cc-wheel-gap) + env(safe-area-inset-bottom, 0px) + 1.4rem);
+}
+@media (min-width:64rem){
+  .cc-sheet-spacer{display:none;}
+}
 
 .cc-picker{
   position:fixed;inset:0;z-index:85;
@@ -1094,7 +1107,7 @@ html.cc-boot-sub #cc-home{display:none !important;}
 html.cc-boot-verse #cc-hdr-verse[hidden]{display:flex !important;}
 html.cc-boot-verse #cc-verse[hidden]{display:block !important;}
 html.cc-boot-verse #cc-crumbs:not([hidden]){display:block !important;}
-html.cc-boot-verse #cc-sheet:not([hidden]){display:flex !important;}
+html.cc-boot-verse #cc-sheet:not([hidden]){display:block !important;}
 html.cc-boot-sub #cc-sub[hidden]{display:block !important;}
 html.cc-boot-verse #cc-wheel.cc-boot-show[hidden]{display:flex !important;}
 @media (min-width:64rem){
