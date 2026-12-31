@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261231c";
+  const BUILD = "v7-20261231d";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -254,8 +254,7 @@
       let out = "v=" + encodeURIComponent(route.ref);
       if (route.s !== 0 && typeof route.i === "number" && route.i >= 0) out += "&i=" + route.i;
       else if (route.strong) out += "&w=" + encodeURIComponent(route.strong);
-      if (route.t) out += "&t=" + encodeURIComponent(route.t);
-      if (route.s === 0) out += "&s=0";
+      if (route.t && route.t !== "bsb") out += "&t=" + encodeURIComponent(route.t);
       if (route.trail && route.trail.length) out += "&b=" + encodeTrail(route.trail);
       return out;
     }
@@ -1103,7 +1102,10 @@
     let target = Math.max(topPad, window.innerHeight * 0.3);
     if (mode === "sheet") {
       const bot = visibleBottom();
-      target = Math.max(topPad, Math.min(bot - 48, (topPad + bot) / 2 - 12));
+      const verseH = el.getBoundingClientRect().height;
+      if (target + Math.min(verseH, 48) > bot) {
+        target = Math.max(topPad, bot - Math.min(verseH, 72) - 8);
+      }
     }
     const delta = el.getBoundingClientRect().top - target;
     if (Math.abs(delta) < 1) return;
@@ -2268,6 +2270,22 @@
     syncVerseRoute();
   }
 
+  function closedVerseRoute() {
+    const route = verseRoute();
+    route.s = 0;
+    route.strong = "";
+    return route;
+  }
+
+  function seedClosedHistory() {
+    const route = closedVerseRoute();
+    const cur = history.state && history.state.cc ? history.state : null;
+    const depthNow = cur ? (cur.depth || 0) : 0;
+    state.applyingHash = true;
+    history.replaceState({ cc: 1, depth: depthNow, route: route }, "", pageUrl(routeToHash(route)));
+    setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
   function pushSheetHistory() {
     if (state.sheetPushed) {
       syncVerseRoute();
@@ -2470,13 +2488,8 @@
     setChapterHeader(ref);
     setHeaderAway(false);
     if (!sameChapter) {
-      if (wantSheet) {
-        const closed = verseRoute(strong);
-        closed.s = 0;
-        commitRoute(closed);
-      } else {
-        commitRoute(verseRoute(strong));
-      }
+      if (wantSheet) seedClosedHistory();
+      else commitRoute(verseRoute(strong));
       renderChapter();
     } else {
       paintChapterState();
@@ -2485,8 +2498,7 @@
     renderHdrTrans();
     if (seq !== state.navSeq) return;
     if (state.sheetOpen) {
-      if (openingSheet) state.readingAnchor = captureAnchor(ref);
-      await renderSheet({ followWord: true });
+      await renderSheet();
     } else {
       const sheet = $("cc-sheet");
       if (sheet) {
@@ -2504,22 +2516,26 @@
         holdHeader();
         window.scrollTo(0, 0);
       });
-    } else if (!sameChapter) {
-      scrollVerseToPlace(ref, state.sheetOpen ? "sheet" : "read");
-    } else if (state.sheetOpen) {
-      scrollVerseToPlace(ref, "sheet");
     } else {
       scrollVerseToPlace(ref, "read");
     }
     setVerseWash(ref, true);
     if (state.sheetOpen) {
-      keepWordVisible();
       if (openingSheet) pushSheetHistory();
       else syncVerseRoute();
     } else {
       state.sheetPushed = false;
       syncVerseRoute();
     }
+    const settlePlace = () => {
+      if (opts.place === "start") return;
+      scrollVerseToPlace(ref, "read");
+      if (state.sheetOpen && openingSheet) state.readingAnchor = captureAnchor(ref);
+    };
+    requestAnimationFrame(() => {
+      settlePlace();
+      requestAnimationFrame(settlePlace);
+    });
     saveVerseSnapshot();
     clearBoot();
   }
@@ -2978,6 +2994,19 @@
       renderIndex();
       setStatus("");
 
+      const hash = currentHash();
+      const params = new URLSearchParams(location.search);
+      const startRoute = params.get("q")
+        ? { view: "search", q: params.get("q") }
+        : hashToRoute(hash);
+      const verseBoot = document.documentElement.classList.contains("cc-boot-verse") && !params.get("q");
+      history.replaceState({ cc: 1, depth: 0, route: startRoute.view === "search" ? { view: "home" } : startRoute }, "", pageUrl(hash));
+      if (verseBoot && hash) {
+        await withHistoryWrite("replace", async () => {
+          await restoreRoute(hashToRoute(hash));
+        });
+      }
+
       const [letters, numbers, themes, lexicon, orig, english, explainers] = await Promise.all([
         lettersP, numbersP, themesP, lexiconP, origP, englishP, explainersP,
       ]);
@@ -2992,17 +3021,14 @@
       state.explainers = explainers.entries || {};
       buildSearchIndex();
 
-      const hash = currentHash();
-      const params = new URLSearchParams(location.search);
-      const startRoute = params.get("q")
-        ? { view: "search", q: params.get("q") }
-        : hashToRoute(hash);
-      history.replaceState({ cc: 1, depth: 0, route: startRoute.view === "search" ? { view: "home" } : startRoute }, "", pageUrl(hash));
-      await withHistoryWrite("replace", async () => {
-        if (params.get("q")) await runSearch(params.get("q"));
-        else if (state.pendingSearch) await runSearch(state.pendingSearch);
-        else if (hash) await restoreRoute(hashToRoute(hash));
-      });
+      if (verseBoot && state.sheetOpen) await renderSheet();
+      else if (!verseBoot) {
+        await withHistoryWrite("replace", async () => {
+          if (params.get("q")) await runSearch(params.get("q"));
+          else if (state.pendingSearch) await runSearch(state.pendingSearch);
+          else if (hash) await restoreRoute(hashToRoute(hash));
+        });
+      }
       clearBoot();
     } catch (err) {
       console.error(err);
