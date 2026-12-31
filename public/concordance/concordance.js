@@ -2905,6 +2905,7 @@
     state.sheetOpen = false;
     state.sheetPushed = false;
     withHistoryWrite("replace", () => showHome());
+    keepScrollAfterPaint(0);
   }
 
   async function applyVerseRouteInPlace(route) {
