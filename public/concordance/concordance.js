@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261231d";
+  const BUILD = "v7-20261231e";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -1113,6 +1113,37 @@
     window.scrollBy(0, delta);
   }
 
+  function revealSelectedWord() {
+    if (!state.sheetOpen || isDesktop() || state.occModalOpen) return;
+    const glow = document.querySelector("#cc-chapter .cc-glow");
+    const sheet = $("cc-sheet");
+    if (!glow || !sheet || sheet.hidden) return;
+    const box = glow.getBoundingClientRect();
+    const topPad = stickyBottom() + 8;
+    const limit = sheet.getBoundingClientRect().top;
+    if (box.bottom <= limit && box.top >= topPad) return;
+    let delta = 0;
+    if (box.bottom > limit) delta = box.bottom - limit + 6;
+    if (box.top - delta < topPad) delta = box.top - topPad;
+    if (Math.abs(delta) < 1) return;
+    holdHeader();
+    window.scrollBy(0, delta);
+  }
+
+  function scheduleSelectedWordReveal() {
+    const run = () => {
+      if (!state.sheetOpen) return;
+      revealSelectedWord();
+      state.readingAnchor = captureAnchor(state.fromRef);
+    };
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+    setTimeout(run, 80);
+    setTimeout(run, 280);
+  }
+
   function keepWordVisible() {
     if (state.view !== "verse" || !state.sheetOpen || state.occModalOpen) return;
     const glow = document.querySelector("#cc-chapter .cc-glow");
@@ -2214,6 +2245,7 @@
     bindLettersUi();
     if (followWord) keepWordVisible();
     else keepScrollAfterPaint(heldScroll);
+    requestAnimationFrame(() => revealSelectedWord());
     bindOccurrenceList();
 
     if (strong && !(hold && strong)) {
@@ -2224,6 +2256,7 @@
       list.innerHTML = built;
       if (followWord) keepWordVisible();
       else keepScrollAfterPaint(heldScroll);
+      requestAnimationFrame(() => revealSelectedWord());
       bindOccurrenceList();
     }
     saveVerseSnapshot();
@@ -2530,12 +2563,16 @@
     const settlePlace = () => {
       if (opts.place === "start") return;
       scrollVerseToPlace(ref, "read");
-      if (state.sheetOpen && openingSheet) state.readingAnchor = captureAnchor(ref);
+      if (state.sheetOpen && openingSheet) {
+        revealSelectedWord();
+        state.readingAnchor = captureAnchor(ref);
+      }
     };
     requestAnimationFrame(() => {
       settlePlace();
       requestAnimationFrame(settlePlace);
     });
+    if (state.sheetOpen && openingSheet) scheduleSelectedWordReveal();
     saveVerseSnapshot();
     clearBoot();
   }
@@ -3021,7 +3058,10 @@
       state.explainers = explainers.entries || {};
       buildSearchIndex();
 
-      if (verseBoot && state.sheetOpen) await renderSheet();
+      if (verseBoot && state.sheetOpen) {
+        await renderSheet();
+        scheduleSelectedWordReveal();
+      }
       else if (!verseBoot) {
         await withHistoryWrite("replace", async () => {
           if (params.get("q")) await runSearch(params.get("q"));
