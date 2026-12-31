@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261231e";
+  const BUILD = "v7-20261231f";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -485,7 +485,6 @@
         crumbsHtml: crumbs ? crumbs.innerHTML : "",
         showCrumbs: !!(crumbs && !crumbs.hidden && state.trail && state.trail.length),
         chapterHtml: ($("cc-chapter") && $("cc-chapter").innerHTML) || "",
-        navHtml: ($("cc-ch-nav") && $("cc-ch-nav").innerHTML) || "",
         sheetHtml: ($("cc-sheet-body") && $("cc-sheet-body").innerHTML) || "",
         showSheet: !!(sheet && !sheet.hidden && state.sheetOpen),
         wheelHtml: ($("cc-wheel-track") && $("cc-wheel-track").innerHTML) || "",
@@ -1500,23 +1499,6 @@
     box.hidden = !isDesktop();
   }
 
-  function renderChapterNav() {
-    const nav = $("cc-ch-nav");
-    if (!nav || !state.fromRef) return;
-    const prev = neighborChapter(state.fromRef, -1);
-    const next = neighborChapter(state.fromRef, 1);
-    let html = '<div class="cc-ch-rule" aria-hidden="true"></div>';
-    if (prev) {
-      html += '<button type="button" class="cc-ch-prev" data-chapter="' + esc(prev.book + "." + prev.chapter) +
-        '">&lsaquo; ' + esc(chapterLabel(prev.book, prev.chapter)) + "</button>";
-    }
-    if (next) {
-      html += '<button type="button" class="cc-ch-next" data-chapter="' + esc(next.book + "." + next.chapter) +
-        '"><span>' + esc(chapterLabel(next.book, next.chapter)) + '</span><span aria-hidden="true">&rsaquo;</span></button>';
-    }
-    nav.innerHTML = html;
-  }
-
   function setVerseWash(ref, persist) {
     document.querySelectorAll("#cc-chapter .cc-v").forEach((el) => {
       el.classList.remove("is-wash", "is-mark");
@@ -1589,7 +1571,6 @@
     });
     root.innerHTML = html;
     root.classList.toggle("is-dim", !!state.sheetOpen);
-    renderChapterNav();
     renderHdrTrans();
   }
 
@@ -3199,15 +3180,6 @@
       if (state.sheetOpen) closeWordSheet();
     });
   }
-  const chNav = $("cc-ch-nav");
-  if (chNav) {
-    chNav.addEventListener("click", (e) => {
-      const btn = e.target.closest && e.target.closest("[data-chapter]");
-      if (!btn) return;
-      const bits = String(btn.getAttribute("data-chapter") || "").split(".");
-      if (bits[0] && bits[1]) openChapter(bits[0], Number(bits[1]));
-    });
-  }
   const hdrTrans = $("cc-hdr-trans");
   if (hdrTrans) {
     hdrTrans.addEventListener("click", (e) => {
@@ -3363,6 +3335,116 @@
     }, true);
   })();
 
+  (function bindChapterSwipe() {
+    const chapter = $("cc-chapter");
+    if (!chapter) return;
+    const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let tracking = false;
+    let horizontal = false;
+    let suppressClick = false;
+    let turning = false;
+
+    const resetTurn = () => {
+      chapter.style.transform = "";
+      chapter.style.opacity = "";
+      chapter.classList.remove("is-turning");
+      turning = false;
+    };
+
+    const goChapter = (dir) => {
+      const next = neighborChapter(state.fromRef, dir);
+      if (!next) {
+        resetTurn();
+        return;
+      }
+      if (reduceMotion()) {
+        resetTurn();
+        openChapter(next.book, next.chapter);
+        return;
+      }
+      turning = true;
+      chapter.classList.add("is-turning");
+      chapter.style.transform = "translateX(" + (dir < 0 ? "18%" : "-18%") + ")";
+      chapter.style.opacity = "0.35";
+      setTimeout(() => {
+        openChapter(next.book, next.chapter);
+        chapter.style.transition = "none";
+        chapter.style.transform = "translateX(" + (dir < 0 ? "-12%" : "12%") + ")";
+        chapter.style.opacity = "0.35";
+        requestAnimationFrame(() => {
+          chapter.style.transition = "";
+          chapter.classList.add("is-turning");
+          chapter.style.transform = "";
+          chapter.style.opacity = "";
+          setTimeout(resetTurn, 240);
+        });
+      }, 180);
+    };
+
+    chapter.addEventListener("pointerdown", (e) => {
+      if (turning || state.view !== "verse") return;
+      if (e.pointerType === "mouse") return;
+      if (state.sheetOpen || state.pickerOpen || state.occModalOpen) return;
+      if (e.target.closest && e.target.closest("a, input, select, textarea, .cc-sheet, .cc-wheel, .cc-picker")) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      tracking = true;
+      horizontal = false;
+      suppressClick = false;
+    });
+    chapter.addEventListener("pointermove", (e) => {
+      if (!tracking) return;
+      const mx = e.clientX - startX;
+      const my = e.clientY - startY;
+      if (!horizontal) {
+        if (Math.abs(my) > 12 && Math.abs(my) >= Math.abs(mx)) {
+          tracking = false;
+          chapter.style.transform = "";
+          return;
+        }
+        if (Math.abs(mx) < 16 || Math.abs(mx) < Math.abs(my) * 1.35) return;
+        horizontal = true;
+        suppressClick = true;
+        if (chapter.setPointerCapture && e.pointerId != null) {
+          try { chapter.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+      dx = mx;
+      if (e.cancelable) e.preventDefault();
+      if (!reduceMotion()) {
+        const follow = Math.max(-36, Math.min(36, dx * 0.28));
+        chapter.style.transform = "translateX(" + follow + "px)";
+      }
+    });
+    const endSwipe = () => {
+      if (!tracking && !horizontal) return;
+      const committed = horizontal && Math.abs(dx) >= 56;
+      tracking = false;
+      horizontal = false;
+      if (!committed) {
+        chapter.style.transform = "";
+        return;
+      }
+      goChapter(dx > 0 ? -1 : 1);
+    };
+    chapter.addEventListener("pointerup", endSwipe);
+    chapter.addEventListener("pointercancel", () => {
+      tracking = false;
+      horizontal = false;
+      if (!turning) chapter.style.transform = "";
+    });
+    chapter.addEventListener("click", (e) => {
+      if (!suppressClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }, true);
+  })();
+
   window.addEventListener("popstate", (e) => {
     const route = (e.state && e.state.cc && e.state.route) ? e.state.route : hashToRoute(currentHash());
     restoreRoute(route);
@@ -3399,18 +3481,18 @@
     if (state.occModalOpen || state.pickerOpen) return;
     if (state.view !== "verse") return;
     if (e.key === "ArrowLeft") {
-      if (e.shiftKey) {
+      if (state.sheetOpen) wheelStep(-1, true);
+      else {
         const prev = neighborChapter(state.fromRef, -1);
         if (prev) openChapter(prev.book, prev.chapter);
-      } else if (state.sheetOpen) wheelStep(-1, true);
-      else wheelStep(-1, true);
+      }
     }
     if (e.key === "ArrowRight") {
-      if (e.shiftKey) {
+      if (state.sheetOpen) wheelStep(1, true);
+      else {
         const next = neighborChapter(state.fromRef, 1);
         if (next) openChapter(next.book, next.chapter);
-      } else if (state.sheetOpen) wheelStep(1, true);
-      else wheelStep(1, true);
+      }
     }
   });
   window.addEventListener("scroll", () => {
