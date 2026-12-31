@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261231f";
+  const BUILD = "v7-20261231g";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -2899,6 +2899,14 @@
     withHistoryWrite("replace", () => showHome());
   }
 
+  function leaveReader() {
+    closeOccModal();
+    closePicker();
+    state.sheetOpen = false;
+    state.sheetPushed = false;
+    withHistoryWrite("replace", () => showHome());
+  }
+
   async function applyVerseRouteInPlace(route) {
     closeOccModal();
     const closing = state.sheetOpen && route.s === 0;
@@ -3148,7 +3156,7 @@
     });
   }
 
-  $("cc-back").addEventListener("click", goBack);
+  $("cc-back").addEventListener("click", leaveReader);
   $("cc-sub-back").addEventListener("click", goBack);
   $("cc-verse-ref").addEventListener("click", () => {
     if (state.view === "verse") openPicker();
