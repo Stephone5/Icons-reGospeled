@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261228l";
+  const BUILD = "v7-20261231g";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -89,8 +89,22 @@
     wordIndex: -1,
     sheetOpen: false,
     trail: [],
-    contextOn: false,
     versePack: null,
+    chapterKey: "",
+    chapterPacks: {},
+    shardVerses: null,
+    readingAnchor: null,
+    sheetDetent: "half",
+    sheetPushed: false,
+    washTimer: 0,
+    pickerOpen: false,
+    pickerStep: "sections",
+    pickerTestament: "OT",
+    pickerSection: "",
+    pickerBook: "",
+    lastScrollY: 0,
+    headerAway: false,
+    ignoreScrollHide: 0,
     xlitIndex: {},
     xlitKeys: [],
     englishKeys: [],
@@ -160,9 +174,16 @@
     return window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
   }
 
+  function holdHeader() {
+    state.ignoreScrollHide = Date.now() + 500;
+  }
+
   function restorePageScroll(y) {
     const top = Math.max(0, Number(y) || 0);
-    if (Math.abs(pageScrollY() - top) > 0.5) window.scrollTo(0, top);
+    if (Math.abs(pageScrollY() - top) > 0.5) {
+      holdHeader();
+      window.scrollTo(0, top);
+    }
   }
 
   function keepScrollAfterPaint(y) {
@@ -231,11 +252,9 @@
     if (route.view === "chapter") return "ch=" + encodeURIComponent(route.book + "." + route.chapter);
     if (route.view === "verse") {
       let out = "v=" + encodeURIComponent(route.ref);
-      if (typeof route.i === "number" && route.i >= 0) out += "&i=" + route.i;
+      if (route.s !== 0 && typeof route.i === "number" && route.i >= 0) out += "&i=" + route.i;
       else if (route.strong) out += "&w=" + encodeURIComponent(route.strong);
-      if (route.t) out += "&t=" + encodeURIComponent(route.t);
-      if (route.c) out += "&c=1";
-      if (route.s === 0) out += "&s=0";
+      if (route.t && route.t !== "bsb") out += "&t=" + encodeURIComponent(route.t);
       if (route.trail && route.trail.length) out += "&b=" + encodeTrail(route.trail);
       return out;
     }
@@ -263,8 +282,7 @@
         strong: opts.w ? decodeURIComponent(opts.w) : "",
         i: idx,
         t: opts.t ? decodeURIComponent(opts.t) : "",
-        c: opts.c === "1" ? 1 : 0,
-        s: opts.s === "0" ? 0 : 1,
+        s: opts.s === "0" ? 0 : (opts.w || opts.i ? 1 : 0),
         trail: parseTrail(opts.b || ""),
       };
     }
@@ -311,7 +329,6 @@
       strong: preferStrong || "",
       i: state.wordIndex,
       t: state.translation,
-      c: state.contextOn ? 1 : 0,
       s: state.sheetOpen ? 1 : 0,
       trail: copyTrail(state.trail),
     };
@@ -463,24 +480,17 @@
     try {
       const sheet = $("cc-sheet");
       const crumbs = $("cc-crumbs");
-      const prev = $("cc-context-prev");
-      const next = $("cc-context-next");
       const snap = {
-        refText: ($("cc-verse-ref") && $("cc-verse-ref").textContent) || "",
+        refText: headerRef(state.fromRef),
         crumbsHtml: crumbs ? crumbs.innerHTML : "",
         showCrumbs: !!(crumbs && !crumbs.hidden && state.trail && state.trail.length),
-        anchorHtml: ($("cc-anchor") && $("cc-anchor").innerHTML) || "",
+        chapterHtml: ($("cc-chapter") && $("cc-chapter").innerHTML) || "",
         sheetHtml: ($("cc-sheet-body") && $("cc-sheet-body").innerHTML) || "",
         showSheet: !!(sheet && !sheet.hidden && state.sheetOpen),
-        contextOn: !!state.contextOn,
-        prevHtml: prev ? prev.innerHTML : "",
-        nextHtml: next ? next.innerHTML : "",
-        showPrev: !!(prev && !prev.hidden),
-        showNext: !!(next && !next.hidden),
         wheelHtml: ($("cc-wheel-track") && $("cc-wheel-track").innerHTML) || "",
       };
       const raw = JSON.stringify(snap);
-      if (raw.length > 200000) return;
+      if (raw.length > 450000) return;
       const key = snapKey(location.hash);
       try {
         sessionStorage.setItem(key, raw);
@@ -573,8 +583,53 @@
   }
 
   function headerRef(ref) {
-    const [b, c, v] = String(ref).split(".");
-    return (bookDisplayName(b) + " " + c + ":" + v).toUpperCase();
+    const [b, c] = String(ref).split(".");
+    return (bookDisplayName(b) + " " + c).toUpperCase();
+  }
+
+  function chapterId(ref) {
+    const parts = String(ref || "").split(".");
+    return parts[0] && parts[1] ? parts[0] + "." + parts[1] : "";
+  }
+
+  function firstVerseOf(book, chapter) {
+    const verses = state.verseNums[book + "." + chapter] || [];
+    return verses.length ? book + "." + chapter + "." + verses[0] : "";
+  }
+
+  function neighborChapter(ref, dir) {
+    const parts = String(ref || "").split(".");
+    const book = parts[0];
+    const chapter = Number(parts[1]);
+    const books = state.books || [];
+    const bookIndex = books.findIndex((b) => b.id === book);
+    if (bookIndex === -1) return null;
+    const chs = state.chapters[book] || [];
+    const ci = chs.indexOf(chapter);
+    if (dir > 0) {
+      if (ci !== -1 && ci < chs.length - 1) return { book: book, chapter: chs[ci + 1] };
+      if (bookIndex < books.length - 1) {
+        const nextBook = books[bookIndex + 1].id;
+        const nextChapters = state.chapters[nextBook] || [];
+        if (nextChapters.length) return { book: nextBook, chapter: nextChapters[0] };
+      }
+      return null;
+    }
+    if (ci > 0) return { book: book, chapter: chs[ci - 1] };
+    if (bookIndex > 0) {
+      const prevBook = books[bookIndex - 1].id;
+      const prevChapters = state.chapters[prevBook] || [];
+      if (prevChapters.length) return { book: prevBook, chapter: prevChapters[prevChapters.length - 1] };
+    }
+    return null;
+  }
+
+  function chapterLabel(book, chapter) {
+    return bookDisplayName(book) + " " + chapter;
+  }
+
+  function isDesktop() {
+    return window.innerWidth >= 1024;
   }
 
   function shortRef(ref) {
@@ -992,22 +1047,111 @@
     if (state.wordIndex > max) state.wordIndex = Math.max(0, max);
   }
 
+  function stickyBottom() {
+    const sticky = $("cc-sticky");
+    if (!sticky) return 0;
+    if (sticky.classList.contains("is-away")) return 0;
+    return sticky.getBoundingClientRect().bottom;
+  }
+
+  function visibleBottom() {
+    let bot = window.innerHeight - 12;
+    const sheet = $("cc-sheet");
+    const wheel = $("cc-wheel");
+    if (sheet && !sheet.hidden && !isDesktop()) bot = Math.min(bot, sheet.getBoundingClientRect().top - 8);
+    if (wheel && !wheel.hidden && getComputedStyle(wheel).display !== "none") {
+      bot = Math.min(bot, wheel.getBoundingClientRect().top - 8);
+    }
+    return bot;
+  }
+
+  function verseEl(ref) {
+    return document.querySelector('.cc-v[data-verse="' + String(ref || "").replace(/"/g, "") + '"]');
+  }
+
+  function captureAnchor(ref) {
+    const id = ref || state.fromRef;
+    const el = verseEl(id);
+    if (!el) return { ref: id, offset: stickyBottom() + 16 };
+    return { ref: id, offset: el.getBoundingClientRect().top };
+  }
+
+  function restoreAnchor(anchor) {
+    if (!anchor || !anchor.ref) return;
+    const el = verseEl(anchor.ref);
+    if (!el) return;
+    const delta = el.getBoundingClientRect().top - (Number(anchor.offset) || 0);
+    if (Math.abs(delta) < 1) return;
+    holdHeader();
+    window.scrollBy(0, delta);
+  }
+
+  function keepAnchorAfterPaint(anchor) {
+    restoreAnchor(anchor);
+    requestAnimationFrame(() => {
+      restoreAnchor(anchor);
+      requestAnimationFrame(() => restoreAnchor(anchor));
+    });
+  }
+
+  function scrollVerseToPlace(ref, mode) {
+    const el = verseEl(ref);
+    if (!el) return;
+    const topPad = stickyBottom() + 24;
+    let target = Math.max(topPad, window.innerHeight * 0.3);
+    if (mode === "sheet") {
+      const bot = visibleBottom();
+      const verseH = el.getBoundingClientRect().height;
+      if (target + Math.min(verseH, 48) > bot) {
+        target = Math.max(topPad, bot - Math.min(verseH, 72) - 8);
+      }
+    }
+    const delta = el.getBoundingClientRect().top - target;
+    if (Math.abs(delta) < 1) return;
+    holdHeader();
+    window.scrollBy(0, delta);
+  }
+
+  function revealSelectedWord() {
+    if (!state.sheetOpen || isDesktop() || state.occModalOpen) return;
+    const glow = document.querySelector("#cc-chapter .cc-glow");
+    const sheet = $("cc-sheet");
+    if (!glow || !sheet || sheet.hidden) return;
+    const box = glow.getBoundingClientRect();
+    const topPad = stickyBottom() + 8;
+    const limit = sheet.getBoundingClientRect().top;
+    if (box.bottom <= limit && box.top >= topPad) return;
+    let delta = 0;
+    if (box.bottom > limit) delta = box.bottom - limit + 6;
+    if (box.top - delta < topPad) delta = box.top - topPad;
+    if (Math.abs(delta) < 1) return;
+    holdHeader();
+    window.scrollBy(0, delta);
+  }
+
+  function scheduleSelectedWordReveal() {
+    const run = () => {
+      if (!state.sheetOpen) return;
+      revealSelectedWord();
+      state.readingAnchor = captureAnchor(state.fromRef);
+    };
+    requestAnimationFrame(() => {
+      run();
+      requestAnimationFrame(run);
+    });
+    setTimeout(run, 80);
+    setTimeout(run, 280);
+  }
+
   function keepWordVisible() {
     if (state.view !== "verse" || !state.sheetOpen || state.occModalOpen) return;
-    const glow = document.querySelector("#cc-anchor .cc-glow");
+    const glow = document.querySelector("#cc-chapter .cc-glow");
     if (!glow) return;
     const run = () => {
       if (state.occModalOpen) return;
-      const sticky = $("cc-sticky");
-      const sheet = $("cc-sheet");
-      const wheel = $("cc-wheel");
-      const verseText = document.querySelector("#cc-anchor .cc-verse-text");
-      const topPad = (sticky ? sticky.getBoundingClientRect().bottom : 0) + 16;
-      let bot = window.innerHeight - 12;
-      if (sheet && !sheet.hidden) bot = Math.min(bot, sheet.getBoundingClientRect().top - 8);
-      if (wheel && !wheel.hidden && getComputedStyle(wheel).display !== "none") {
-        bot = Math.min(bot, wheel.getBoundingClientRect().top - 8);
-      }
+      const verseText = glow.closest(".cc-v");
+      const topPad = stickyBottom() + 16;
+      const bot = visibleBottom();
       const box = glow.getBoundingClientRect();
       const lo = box.bottom - bot;
       const hiGlow = box.top - topPad;
@@ -1022,6 +1166,7 @@
         delta = lo <= hiGlow ? lo : hiGlow;
       }
       if (Math.abs(delta) < 1) return;
+      holdHeader();
       window.scrollBy(0, delta);
     };
     requestAnimationFrame(() => requestAnimationFrame(run));
@@ -1088,6 +1233,8 @@
     hideTrail();
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
+    closePicker();
+    setHeaderAway(false);
     renderIndex();
     commitRoute({ view: "home" });
     clearBoot();
@@ -1106,6 +1253,8 @@
     hideTrail();
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
+    closePicker();
+    setHeaderAway(false);
     $("cc-sub-title").textContent = title;
     $("cc-sub-body").innerHTML = html;
     clearBoot();
@@ -1166,17 +1315,9 @@
   }
 
   function openChapter(book, chapter) {
-    const verses = state.verseNums[book + "." + chapter] || [];
-    const title = bookDisplayName(book) + (chaptersLen(book) === 1 ? "" : " " + chapter);
-    showSub(title, '<div class="cc-verse-grid">' + verses.map((n) =>
-      '<button type="button" class="cc-pick" data-verse="' + n + '">' + n + "</button>"
-    ).join("") + "</div>");
-    $("cc-sub-body").querySelectorAll("[data-verse]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        openVerse(book + "." + chapter + "." + Number(btn.getAttribute("data-verse")));
-      });
-    });
-    commitRoute({ view: "chapter", book: book, chapter: chapter });
+    const ref = firstVerseOf(book, chapter);
+    if (!ref) return;
+    openVerse(ref, "", { s: 0, place: "start" });
   }
 
   function chaptersLen(book) {
@@ -1237,12 +1378,16 @@
 
   function fillTicks() {
     const ticks = $("cc-ticks");
-    if (!ticks || ticks.childNodes.length) return;
+    if (!ticks) return;
+    const pack = state.versePack;
+    const atBound = !!(state.sheetOpen && pack && pack.align && pack.align.words.length &&
+      (state.wordIndex <= 0 || state.wordIndex >= pack.align.words.length - 1));
     let html = "";
     for (let i = 0; i < 29; i++) {
       const center = i === 14;
       const mid = i % 4 === 3;
-      html += '<span class="cc-t' + (center ? " is-center" : mid ? " is-m" : "") + '"></span>';
+      const bound = atBound && (i === 10 || i === 18);
+      html += '<span class="cc-t' + (center ? " is-center" : bound ? " is-bound" : mid ? " is-m" : "") + '"></span>';
     }
     ticks.innerHTML = html;
   }
@@ -1285,8 +1430,12 @@
         else if (i > idx) next.push(btn);
         else active = btn;
       }
-      if (prevBtn) prevBtn.disabled = idx <= 0;
-      if (nextBtn) nextBtn.disabled = idx >= words.length - 1;
+      const prevVerse = neighborVerse(state.fromRef, -1);
+      const nextVerse = neighborVerse(state.fromRef, 1);
+      const canPrevVerse = !!(prevVerse && chapterId(prevVerse) === chapterId(state.fromRef));
+      const canNextVerse = !!(nextVerse && chapterId(nextVerse) === chapterId(state.fromRef));
+      if (prevBtn) prevBtn.disabled = idx <= 0 && !canPrevVerse;
+      if (nextBtn) nextBtn.disabled = idx >= words.length - 1 && !canNextVerse;
     }
     track.innerHTML =
       '<div class="cc-wheel-side is-prev">' + prev.join("") + "</div>" +
@@ -1300,11 +1449,7 @@
     });
   }
 
-  function renderAnchor() {
-    const pack = state.versePack;
-    const root = $("cc-anchor");
-    if (!pack || !root) return;
-    const selected = state.sheetOpen ? state.wordIndex : -1;
+  function verseWordsHtml(ref, pack, selected) {
     const tokens = pack.align.tokens;
     let html = "";
     for (let ti = 0; ti < tokens.length; ti++) {
@@ -1324,54 +1469,181 @@
         trail += esc(tokens[ti].raw);
       }
       const wi = pack.align.words.findIndex((w) => w.i === wordTi);
-      const on = wi === selected;
-      const inner = '<button type="button" class="cc-vw' + (on ? " cc-glow" : "") + '" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
+      const on = selected && wi === state.wordIndex && ref === state.fromRef;
+      const inner = '<button type="button" class="cc-vw' + (on ? " cc-glow" : "") +
+        '" data-verse="' + esc(ref) + '" data-wi="' + wi + '">' + esc(tok.raw) + "</button>";
       html += '<span class="cc-wgrp">' + inner + trail + "</span>";
     }
-    root.innerHTML = '<p class="cc-verse-text' + (state.sheetOpen ? " is-spot" : "") + '">' + html + "</p>";
-    root.querySelectorAll("[data-wi]").forEach((btn) => {
-      btn.addEventListener("click", () => selectWord(Number(btn.getAttribute("data-wi")), true));
+    return html;
+  }
+
+  function packForVerse(ref, verse) {
+    const key = ref + ":" + state.translation;
+    if (state.chapterPacks[key] && state.chapterPacks[key].verse === verse) return state.chapterPacks[key];
+    const english = verseEnglish(verse);
+    const pack = { ref: ref, verse: verse, align: alignVerse(english, verse.w || []) };
+    state.chapterPacks[key] = pack;
+    return pack;
+  }
+
+  function renderHdrTrans() {
+    const box = $("cc-hdr-trans");
+    if (!box) return;
+    const pack = state.versePack;
+    const ids = availableTranslations(pack && pack.verse);
+    box.innerHTML = ids.map((id) => {
+      const meta = TRANSLATION_META[id] || { label: id.toUpperCase(), name: id };
+      return '<button type="button" class="cc-tr' + (id === state.translation ? " is-on" : "") +
+        '" data-tr="' + esc(id) + '" aria-label="' + esc(meta.name) + '">' + esc(meta.label) + "</button>";
+    }).join("");
+    box.hidden = !isDesktop();
+  }
+
+  function setVerseWash(ref, persist) {
+    document.querySelectorAll("#cc-chapter .cc-v").forEach((el) => {
+      el.classList.remove("is-wash", "is-mark");
+    });
+    const el = verseEl(ref);
+    if (!el) return;
+    el.classList.add("is-wash");
+    clearTimeout(state.washTimer);
+    if (persist) {
+      state.washTimer = setTimeout(() => {
+        const live = verseEl(ref);
+        if (!live) return;
+        live.classList.remove("is-wash");
+        live.classList.add("is-mark");
+      }, 2500);
+    }
+  }
+
+  function paintChapterState() {
+    const chapter = $("cc-chapter");
+    if (!chapter) return;
+    chapter.classList.toggle("is-dim", !!state.sheetOpen);
+    chapter.querySelectorAll(".cc-v").forEach((el) => {
+      const on = el.getAttribute("data-verse") === state.fromRef;
+      el.classList.toggle("is-on", on);
+    });
+    chapter.querySelectorAll(".cc-vw").forEach((btn) => {
+      const on = state.sheetOpen &&
+        btn.getAttribute("data-verse") === state.fromRef &&
+        Number(btn.getAttribute("data-wi")) === state.wordIndex;
+      btn.classList.toggle("cc-glow", on);
     });
   }
 
-  async function fillContextBox(box, ref) {
-    if (!box) return;
-    if (!ref) {
-      box.hidden = true;
-      box.innerHTML = "";
-      return;
-    }
-    const shard = await bookShard(ref.split(".")[0], ref);
-    const v = shard.verses[ref];
-    if (!v) {
-      box.hidden = true;
-      box.innerHTML = "";
-      return;
-    }
-    box.innerHTML = "<p>" + esc(prettyRef(ref)) + ". " + esc(verseEnglish(v)) + "</p>";
-    box.hidden = false;
+  function renderChapter() {
+    const root = $("cc-chapter");
+    const shard = state.shardVerses;
+    if (!root || !state.fromRef || !shard) return;
+    const parts = state.fromRef.split(".");
+    const book = parts[0];
+    const chapter = parts[1];
+    const nums = state.verseNums[book + "." + chapter] || [];
+    const paras = [];
+    let current = [];
+    nums.forEach((n, idx) => {
+      current.push(n);
+      if (current.length >= 5 || idx === nums.length - 1) {
+        paras.push(current);
+        current = [];
+      }
+    });
+    let html = '<span class="cc-drop" aria-hidden="true">' + esc(chapter) + "</span>";
+    paras.forEach((group) => {
+      html += '<p class="cc-prose">';
+      group.forEach((n) => {
+        const ref = book + "." + chapter + "." + n;
+        const verse = shard[ref];
+        if (!verse) return;
+        const pack = packForVerse(ref, verse);
+        const on = ref === state.fromRef;
+        html += '<span class="cc-v' + (on ? " is-on" : "") + '" data-verse="' + esc(ref) + '" id="v-' + esc(ref) + '">';
+        if (n !== 1) {
+          html += '<button type="button" class="cc-vn" data-vn="' + esc(ref) + '" aria-label="' +
+            esc(prettyRef(ref)) + '">' + n + "</button> ";
+        }
+        html += verseWordsHtml(ref, pack, state.sheetOpen);
+        html += " </span>";
+      });
+      html += "</p>";
+    });
+    root.innerHTML = html;
+    root.classList.toggle("is-dim", !!state.sheetOpen);
+    renderHdrTrans();
   }
 
-  async function renderContext() {
-    const prevBox = $("cc-context-prev");
-    const nextBox = $("cc-context-next");
-    if (!prevBox || !nextBox) return;
-    const y = pageScrollY();
-    const prevBefore = prevBox.hidden ? 0 : prevBox.offsetHeight;
-    if (!state.contextOn || !state.fromRef) {
-      prevBox.hidden = true;
-      nextBox.hidden = true;
-      prevBox.innerHTML = "";
-      nextBox.innerHTML = "";
-      restorePageScroll(Math.max(0, y - prevBefore));
-      saveVerseSnapshot();
+  function setHeaderAway(away) {
+    const sticky = $("cc-sticky");
+    state.headerAway = !!away && !isDesktop() && state.view === "verse" && !state.pickerOpen && !state.occModalOpen;
+    if (sticky) sticky.classList.toggle("is-away", state.headerAway);
+  }
+
+  function closePicker() {
+    const picker = $("cc-picker");
+    state.pickerOpen = false;
+    if (picker) picker.hidden = true;
+  }
+
+  function pickerSectionList() {
+    return SECTIONS[state.pickerTestament] || [];
+  }
+
+  function renderPicker() {
+    const body = $("cc-picker-body");
+    const title = $("cc-picker-title");
+    const back = $("cc-picker-back");
+    if (!body || !title) return;
+    if (back) back.hidden = state.pickerStep === "sections";
+    if (state.pickerStep === "sections") {
+      title.textContent = "BOOKS";
+      body.innerHTML =
+        '<div class="cc-tabs" role="tablist" aria-label="Testament">' +
+          '<button type="button" class="cc-tab' + (state.pickerTestament === "OT" ? " is-active" : "") +
+            '" data-picker-testament="OT">OLD TESTAMENT <span>(39)</span></button>' +
+          '<button type="button" class="cc-tab' + (state.pickerTestament === "NT" ? " is-active" : "") +
+            '" data-picker-testament="NT">NEW TESTAMENT <span>(27)</span></button>' +
+        "</div>" +
+        pickerSectionList().map((sec) =>
+          '<button type="button" class="cc-index-row" data-picker-section="' + esc(sec.id) + '">' +
+            '<span class="cc-ir-copy"><span class="cc-ir-title">' + esc(sec.title) +
+            '</span><span class="cc-ir-range">' + esc(sec.range) + "</span></span>" +
+            '<span class="cc-ir-right"><span class="cc-ir-count">' + sec.books.length +
+            ' books</span><span class="cc-chev" aria-hidden="true">&rsaquo;</span></span>' +
+          "</button>"
+        ).join("");
       return;
     }
-    await fillContextBox(prevBox, neighborVerse(state.fromRef, -1));
-    await fillContextBox(nextBox, neighborVerse(state.fromRef, 1));
-    const prevAfter = prevBox.hidden ? 0 : prevBox.offsetHeight;
-    restorePageScroll(Math.max(0, y + (prevAfter - prevBefore)));
-    saveVerseSnapshot();
+    if (state.pickerStep === "books") {
+      const sec = pickerSectionList().find((item) => item.id === state.pickerSection) || pickerSectionList()[0];
+      title.textContent = sec ? sec.title.toUpperCase() : "BOOKS";
+      body.innerHTML = ((sec && sec.books) || []).map((id) =>
+        '<button type="button" class="cc-book-row" data-picker-book="' + esc(id) + '">' +
+          '<span class="cc-book-name">' + esc(bookDisplayName(id)) + "</span>" +
+          '<span class="cc-chev" aria-hidden="true">&rsaquo;</span>' +
+        "</button>"
+      ).join("");
+      return;
+    }
+    const book = state.pickerBook;
+    const chapters = state.chapters[book] || [];
+    title.textContent = bookDisplayName(book).toUpperCase();
+    body.innerHTML = '<div class="cc-num-grid">' + chapters.map((n) =>
+      '<button type="button" class="cc-pick" data-picker-chapter="' + n + '">' + n + "</button>"
+    ).join("") + "</div>";
+  }
+
+  function openPicker() {
+    const picker = $("cc-picker");
+    if (!picker) return;
+    state.pickerOpen = true;
+    state.pickerStep = "sections";
+    const meta = bookMeta((state.fromRef || "").split(".")[0]);
+    state.pickerTestament = meta && meta.t === "NT" ? "NT" : "OT";
+    setHeaderAway(false);
+    renderPicker();
+    picker.hidden = false;
   }
 
   function lettersHead(lang) {
@@ -1913,6 +2185,8 @@
       occInner = built;
     }
     sheet.hidden = false;
+    if (!isDesktop()) sheet.classList.toggle("is-full", state.sheetDetent === "full");
+    else sheet.classList.remove("is-full");
     body.innerHTML =
       '<div class="cc-word-head"><div>' +
         '<div class="cc-orig-word' + (lang === "heb" ? "" : " is-greek") + '"' + (lang === "heb" ? ' dir="rtl"' : "") + ">" + esc(surface) + "</div>" +
@@ -1940,15 +2214,7 @@
       (state.scholarOpen ? scholarBody(strong, lex, sample, lang) : "");
 
     $("cc-close").addEventListener("click", () => {
-      state.sheetOpen = false;
-      state.scholarOpen = false;
-      state.lettersOpen = false;
-      state.lettersTipOpen = false;
-      closeOccModal();
-      renderAnchor();
-      renderWheel();
-      renderSheet();
-      syncVerseRoute();
+      closeWordSheet();
     });
     $("cc-listen").addEventListener("click", () => speakWord(surface, phone, lang));
     const numBtn = $("cc-numline");
@@ -1960,6 +2226,7 @@
     bindLettersUi();
     if (followWord) keepWordVisible();
     else keepScrollAfterPaint(heldScroll);
+    requestAnimationFrame(() => revealSelectedWord());
     bindOccurrenceList();
 
     if (strong && !(hold && strong)) {
@@ -1970,6 +2237,7 @@
       list.innerHTML = built;
       if (followWord) keepWordVisible();
       else keepScrollAfterPaint(heldScroll);
+      requestAnimationFrame(() => revealSelectedWord());
       bindOccurrenceList();
     }
     saveVerseSnapshot();
@@ -1990,6 +2258,101 @@
     window.speechSynthesis.speak(utter);
   }
 
+  function closeWordSheet(fromHistory) {
+    if (!state.sheetOpen && !fromHistory) return;
+    const anchor = state.readingAnchor;
+    state.sheetOpen = false;
+    state.scholarOpen = false;
+    state.lettersOpen = false;
+    state.lettersTipOpen = false;
+    state.sheetDetent = "half";
+    closeOccModal();
+    const sheet = $("cc-sheet");
+    if (sheet) {
+      sheet.hidden = true;
+      sheet.classList.remove("is-full");
+    }
+    paintChapterState();
+    renderWheel();
+    if (anchor) keepAnchorAfterPaint(anchor);
+    if (!fromHistory && state.sheetPushed) {
+      state.sheetPushed = false;
+      history.back();
+      return;
+    }
+    state.sheetPushed = false;
+    syncVerseRoute();
+  }
+
+  function closedVerseRoute() {
+    const route = verseRoute();
+    route.s = 0;
+    route.strong = "";
+    return route;
+  }
+
+  function seedClosedHistory() {
+    const route = closedVerseRoute();
+    const cur = history.state && history.state.cc ? history.state : null;
+    const depthNow = cur ? (cur.depth || 0) : 0;
+    state.applyingHash = true;
+    history.replaceState({ cc: 1, depth: depthNow, route: route }, "", pageUrl(routeToHash(route)));
+    setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
+  function pushSheetHistory() {
+    if (state.sheetPushed) {
+      syncVerseRoute();
+      return;
+    }
+    const cur = history.state && history.state.cc ? history.state : null;
+    const depthNow = cur ? (cur.depth || 0) : 0;
+    const route = verseRoute();
+    state.applyingHash = true;
+    history.pushState({ cc: 1, depth: depthNow + 1, route: route, sheet: 1 }, "", pageUrl(routeToHash(route)));
+    state.sheetPushed = true;
+    setTimeout(() => { state.applyingHash = false; }, 0);
+  }
+
+  async function activateVerse(ref, opts) {
+    opts = opts || {};
+    if (!ref || !state.shardVerses || !state.shardVerses[ref]) return;
+    const same = ref === state.fromRef && state.versePack && state.versePack.ref === ref;
+    const verse = state.shardVerses[ref];
+    const pack = packForVerse(ref, verse);
+    state.fromRef = ref;
+    state.versePack = pack;
+    if (typeof opts.i === "number" && opts.i >= 0 && pack.align.words.length) {
+      state.wordIndex = Math.min(opts.i, pack.align.words.length - 1);
+    } else if (opts.strong) {
+      const hits = strongHitTokens(pack.align.tokens, verse.w || [], opts.strong);
+      let hit = pack.align.words.findIndex((word) => hits[word.i]);
+      if (hit === -1) {
+        hit = pack.align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === opts.strong);
+      }
+      state.wordIndex = hit !== -1 ? hit : firstContentIndex(pack);
+    } else if (!same || opts.resetWord) {
+      state.wordIndex = firstContentIndex(pack);
+    }
+    if (opts.sheet) {
+      if (!state.sheetOpen) state.readingAnchor = captureAnchor(ref);
+      state.sheetOpen = true;
+    }
+    paintChapterState();
+    if (opts.wash) setVerseWash(ref, true);
+    renderWheel();
+    if (state.sheetOpen) {
+      await renderSheet({ followWord: !!opts.followWord });
+      if (opts.followWord) keepWordVisible();
+      else scrollVerseToPlace(ref, "sheet");
+      if (opts.pushSheet) pushSheetHistory();
+      else syncVerseRoute();
+    } else {
+      syncVerseRoute();
+    }
+    saveVerseSnapshot();
+  }
+
   function selectWord(index, openSheet, haptic) {
     const pack = state.versePack;
     if (!pack) return;
@@ -2001,13 +2364,20 @@
       state.lettersTipOpen = false;
       closeOccModal();
     }
+    const opening = openSheet && !state.sheetOpen;
+    if (opening) {
+      state.readingAnchor = captureAnchor();
+      state.sheetDetent = "half";
+    }
     state.wordIndex = nextIndex;
     if (openSheet) state.sheetOpen = true;
-    renderAnchor();
+    paintChapterState();
+    setVerseWash(state.fromRef, false);
     renderWheel();
     renderSheet({ followWord: true });
     keepWordVisible();
-    syncVerseRoute();
+    if (opening) pushSheetHistory();
+    else syncVerseRoute();
     if (changed && haptic) hapticTick();
   }
 
@@ -2017,13 +2387,22 @@
     const ids = availableTranslations(pack.verse);
     if (ids.indexOf(id) === -1) return;
     const changed = id !== state.translation;
+    if (!changed) return;
+    const anchor = captureAnchor();
     state.translation = id;
-    if (changed) realignVerse();
-    renderAnchor();
+    state.chapterPacks = {};
+    renderChapter();
+    const verse = state.shardVerses && state.shardVerses[state.fromRef];
+    if (verse) state.versePack = packForVerse(state.fromRef, verse);
+    realignVerse();
+    paintChapterState();
+    setVerseWash(state.fromRef, false);
     renderWheel();
-    renderContext();
+    renderHdrTrans();
+    if (state.sheetOpen) renderSheet();
+    keepAnchorAfterPaint(anchor);
     syncVerseRoute();
-    if (changed && haptic) hapticTick();
+    if (haptic) hapticTick();
   }
 
   function wheelStep(dir, haptic) {
@@ -2035,17 +2414,41 @@
       selectTranslation(next, haptic);
       return;
     }
-    selectWord(state.wordIndex + dir, true, haptic);
+    const nextIndex = state.wordIndex + dir;
+    const max = state.versePack.align.words.length - 1;
+    if (nextIndex >= 0 && nextIndex <= max) {
+      selectWord(nextIndex, true, haptic);
+      return;
+    }
+    const neighbor = neighborVerse(state.fromRef, dir);
+    if (!neighbor || chapterId(neighbor) !== chapterId(state.fromRef)) return;
+    const verse = state.shardVerses && state.shardVerses[neighbor];
+    if (!verse) return;
+    const pack = packForVerse(neighbor, verse);
+    const word = dir > 0 ? 0 : Math.max(0, pack.align.words.length - 1);
+    activateVerse(neighbor, { sheet: true, i: word, followWord: true, wash: true });
+    if (haptic) hapticTick();
+  }
+
+  function setChapterHeader(ref) {
+    const btn = $("cc-verse-ref");
+    if (!btn) return;
+    btn.innerHTML = esc(headerRef(ref)) + ' <span class="cc-ref-caret" aria-hidden="true">&#8964;</span>';
   }
 
   async function openVerse(ref, preferStrong, opts) {
     if (!ref) return;
+    opts = opts || {};
     const seq = ++state.navSeq;
-    if (!document.documentElement.classList.contains("cc-boot-verse")) setStatus("Loading verse.", true);
     const book = ref.split(".")[0];
-    const shard = await bookShard(book, ref);
+    const nextChapter = chapterId(ref);
+    const sameChapter = state.view === "verse" && state.chapterKey === nextChapter && state.shardVerses;
+    if (!sameChapter && !document.documentElement.classList.contains("cc-boot-verse")) {
+      setStatus("Loading chapter.", true);
+    }
+    const shard = sameChapter ? { verses: state.shardVerses } : await fullBookShard(book);
     if (seq !== state.navSeq) return;
-    const verse = shard.verses[ref];
+    const verse = shard && shard.verses ? shard.verses[ref] : null;
     if (!verse) {
       setStatus("No verse found for " + prettyRef(ref) + ".");
       if (document.documentElement.classList.contains("cc-boot-verse") || document.documentElement.classList.contains("cc-boot-sub")) {
@@ -2053,34 +2456,39 @@
       }
       return;
     }
-    if (opts && opts.t) state.translation = opts.t;
-    if (opts && typeof opts.c !== "undefined") state.contextOn = !!opts.c;
+    if (opts.t) state.translation = opts.t;
     const ids = availableTranslations(verse);
     if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
-    const english = verseEnglish(verse);
-    const align = alignVerse(english, verse.w || []);
-    state.versePack = { ref: ref, verse: verse, align: align };
+    if (!sameChapter) state.chapterPacks = {};
+    state.shardVerses = shard.verses;
+    state.chapterKey = nextChapter;
+    const pack = packForVerse(ref, verse);
+    state.versePack = pack;
     state.fromRef = ref;
     state.view = "verse";
-    state.sheetOpen = !(opts && opts.s === 0);
+    const wantSheet = opts.s === 0 ? false : !!(preferStrong || opts.strong || (typeof opts.i === "number" && opts.i >= 0) || opts.s === 1);
+    const openingSheet = wantSheet && !state.sheetOpen;
+    state.sheetOpen = wantSheet;
     state.scholarOpen = false;
     state.lettersOpen = false;
     state.lettersTipOpen = false;
     closeOccModal();
-    let start = firstContentIndex(state.versePack);
-    if (preferStrong) {
-      const hits = strongHitTokens(align.tokens, verse.w || [], preferStrong);
-      let hit = align.words.findIndex((word) => hits[word.i]);
+    closePicker();
+    let start = firstContentIndex(pack);
+    const strong = preferStrong || opts.strong || "";
+    if (strong) {
+      const hits = strongHitTokens(pack.align.tokens, verse.w || [], strong);
+      let hit = pack.align.words.findIndex((word) => hits[word.i]);
       if (hit === -1) {
-        hit = align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === preferStrong);
+        hit = pack.align.assigned.findIndex((oi) => verse.w[oi] && verse.w[oi][2] === strong);
       }
       if (hit !== -1) start = hit;
     }
-    if (opts && typeof opts.i === "number" && opts.i >= 0 && align.words.length) {
-      start = Math.min(opts.i, align.words.length - 1);
+    if (typeof opts.i === "number" && opts.i >= 0 && pack.align.words.length) {
+      start = Math.min(opts.i, pack.align.words.length - 1);
     }
     state.wordIndex = start;
-    state.trail = (opts && Array.isArray(opts.trail)) ? copyTrail(opts.trail).slice(0, 8) : [];
+    state.trail = Array.isArray(opts.trail) ? copyTrail(opts.trail).slice(0, 8) : [];
     document.body.classList.add("cc-verse-mode");
     document.body.classList.remove("cc-sub-mode");
     $("cc-home").hidden = true;
@@ -2090,22 +2498,62 @@
     $("cc-hdr-verse").hidden = false;
     renderTrail();
     $("cc-wheel").hidden = false;
-    $("cc-foot").hidden = true;
-    $("cc-verse-ref").textContent = headerRef(ref);
-    $("cc-prev").disabled = !neighborVerse(ref, -1);
-    $("cc-next").disabled = !neighborVerse(ref, 1);
-    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
-    commitRoute(verseRoute(preferStrong));
-    renderAnchor();
+    $("cc-foot").hidden = false;
+    setChapterHeader(ref);
+    setHeaderAway(false);
+    if (!sameChapter) {
+      if (wantSheet) seedClosedHistory();
+      else commitRoute(verseRoute(strong));
+      renderChapter();
+    } else {
+      paintChapterState();
+    }
     renderWheel();
-    await renderContext();
+    renderHdrTrans();
     if (seq !== state.navSeq) return;
-    await renderSheet({ followWord: true });
+    if (state.sheetOpen) {
+      await renderSheet();
+    } else {
+      const sheet = $("cc-sheet");
+      if (sheet) {
+        sheet.hidden = true;
+        sheet.classList.remove("is-full");
+      }
+    }
     if (seq !== state.navSeq) return;
     setStatus("");
-    window.scrollTo(0, 0);
     syncStackHeight();
-    keepWordVisible();
+    if (opts.place === "start") {
+      holdHeader();
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        holdHeader();
+        window.scrollTo(0, 0);
+      });
+    } else {
+      scrollVerseToPlace(ref, "read");
+    }
+    setVerseWash(ref, true);
+    if (state.sheetOpen) {
+      if (openingSheet) pushSheetHistory();
+      else syncVerseRoute();
+    } else {
+      state.sheetPushed = false;
+      syncVerseRoute();
+    }
+    const settlePlace = () => {
+      if (opts.place === "start") return;
+      scrollVerseToPlace(ref, "read");
+      if (state.sheetOpen && openingSheet) {
+        revealSelectedWord();
+        state.readingAnchor = captureAnchor(ref);
+      }
+    };
+    requestAnimationFrame(() => {
+      settlePlace();
+      requestAnimationFrame(settlePlace);
+    });
+    if (state.sheetOpen && openingSheet) scheduleSelectedWordReveal();
     saveVerseSnapshot();
     clearBoot();
   }
@@ -2145,7 +2593,6 @@
     openVerse(crumb.ref, crumb.strong || "", {
       i: crumb.i,
       t: crumb.t || state.translation,
-      c: state.contextOn ? 1 : 0,
       s: 1,
       trail: copyTrail(state.trail).slice(0, index),
     });
@@ -2452,11 +2899,30 @@
     withHistoryWrite("replace", () => showHome());
   }
 
+  function leaveReader() {
+    closeOccModal();
+    closePicker();
+    state.sheetOpen = false;
+    state.sheetPushed = false;
+    withHistoryWrite("replace", () => showHome());
+    keepScrollAfterPaint(0);
+  }
+
   async function applyVerseRouteInPlace(route) {
     closeOccModal();
-    const y = pageScrollY();
-    if (route.t) state.translation = route.t;
-    if (typeof route.c !== "undefined") state.contextOn = !!route.c;
+    const closing = state.sheetOpen && route.s === 0;
+    const anchor = closing ? state.readingAnchor : captureAnchor(route.ref || state.fromRef);
+    if (route.t && route.t !== state.translation) {
+      state.translation = route.t;
+      state.chapterPacks = {};
+      renderChapter();
+    }
+    const ref = route.ref || state.fromRef;
+    const verse = state.shardVerses && state.shardVerses[ref];
+    if (verse) {
+      state.fromRef = ref;
+      state.versePack = packForVerse(ref, verse);
+    }
     const ids = availableTranslations(state.versePack && state.versePack.verse);
     if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
     realignVerse();
@@ -2470,15 +2936,20 @@
       }
       if (hit !== -1) state.wordIndex = hit;
     }
-    state.sheetOpen = route.s !== 0;
     if (Array.isArray(route.trail)) state.trail = copyTrail(route.trail).slice(0, 8);
-    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
+    setChapterHeader(state.fromRef);
     renderTrail();
-    renderAnchor();
+    if (route.s === 0) {
+      closeWordSheet(true);
+      keepAnchorAfterPaint(anchor);
+      return;
+    }
+    state.sheetOpen = true;
+    paintChapterState();
+    setVerseWash(state.fromRef, false);
     renderWheel();
-    await renderContext();
     await renderSheet();
-    keepScrollAfterPaint(y);
+    keepAnchorAfterPaint(anchor);
   }
 
   async function restoreRoute(route) {
@@ -2490,12 +2961,17 @@
         return;
       }
       if (route.view === "chapter" && route.book) {
-        openChapter(route.book, Number(route.chapter));
+        const first = firstVerseOf(route.book, Number(route.chapter));
+        if (first) await openVerse(first, "", { s: 0, place: "start" });
         return;
       }
       if (route.view === "verse" && route.ref) {
-        if (state.view === "verse" && state.fromRef === route.ref && state.versePack && state.versePack.ref === route.ref) {
-          await applyVerseRouteInPlace(route);
+        if (state.view === "verse" && chapterId(state.fromRef) === chapterId(route.ref) && state.shardVerses) {
+          if (state.fromRef === route.ref && state.versePack && state.versePack.ref === route.ref) {
+            await applyVerseRouteInPlace(route);
+            return;
+          }
+          await openVerse(route.ref, route.strong || "", route);
           return;
         }
         await openVerse(route.ref, route.strong || "", route);
@@ -2545,6 +3021,19 @@
       renderIndex();
       setStatus("");
 
+      const hash = currentHash();
+      const params = new URLSearchParams(location.search);
+      const startRoute = params.get("q")
+        ? { view: "search", q: params.get("q") }
+        : hashToRoute(hash);
+      const verseBoot = document.documentElement.classList.contains("cc-boot-verse") && !params.get("q");
+      history.replaceState({ cc: 1, depth: 0, route: startRoute.view === "search" ? { view: "home" } : startRoute }, "", pageUrl(hash));
+      if (verseBoot && hash) {
+        await withHistoryWrite("replace", async () => {
+          await restoreRoute(hashToRoute(hash));
+        });
+      }
+
       const [letters, numbers, themes, lexicon, orig, english, explainers] = await Promise.all([
         lettersP, numbersP, themesP, lexiconP, origP, englishP, explainersP,
       ]);
@@ -2559,17 +3048,17 @@
       state.explainers = explainers.entries || {};
       buildSearchIndex();
 
-      const hash = currentHash();
-      const params = new URLSearchParams(location.search);
-      const startRoute = params.get("q")
-        ? { view: "search", q: params.get("q") }
-        : hashToRoute(hash);
-      history.replaceState({ cc: 1, depth: 0, route: startRoute.view === "search" ? { view: "home" } : startRoute }, "", pageUrl(hash));
-      await withHistoryWrite("replace", async () => {
-        if (params.get("q")) await runSearch(params.get("q"));
-        else if (state.pendingSearch) await runSearch(state.pendingSearch);
-        else if (hash) await restoreRoute(hashToRoute(hash));
-      });
+      if (verseBoot && state.sheetOpen) {
+        await renderSheet();
+        scheduleSelectedWordReveal();
+      }
+      else if (!verseBoot) {
+        await withHistoryWrite("replace", async () => {
+          if (params.get("q")) await runSearch(params.get("q"));
+          else if (state.pendingSearch) await runSearch(state.pendingSearch);
+          else if (hash) await restoreRoute(hashToRoute(hash));
+        });
+      }
       clearBoot();
     } catch (err) {
       console.error(err);
@@ -2668,24 +3157,137 @@
     });
   }
 
-  $("cc-back").addEventListener("click", goBack);
+  $("cc-back").addEventListener("click", leaveReader);
   $("cc-sub-back").addEventListener("click", goBack);
-  $("cc-prev").addEventListener("click", () => {
-    const prev = neighborVerse(state.fromRef, -1);
-    if (prev) openVerse(prev);
-  });
-  $("cc-next").addEventListener("click", () => {
-    const next = neighborVerse(state.fromRef, 1);
-    if (next) openVerse(next);
-  });
-  $("cc-ctx").addEventListener("click", () => {
-    state.contextOn = !state.contextOn;
-    $("cc-ctx").setAttribute("aria-pressed", state.contextOn ? "true" : "false");
-    renderContext();
-    syncVerseRoute();
+  $("cc-verse-ref").addEventListener("click", () => {
+    if (state.view === "verse") openPicker();
   });
   $("cc-wheel-prev").addEventListener("click", () => wheelStep(-1, true));
   $("cc-wheel-next").addEventListener("click", () => wheelStep(1, true));
+
+  const chapterRoot = $("cc-chapter");
+  if (chapterRoot) {
+    chapterRoot.addEventListener("click", (e) => {
+      const vn = e.target.closest && e.target.closest("[data-vn]");
+      if (vn) {
+        const ref = vn.getAttribute("data-vn");
+        if (state.sheetOpen) closeWordSheet();
+        activateVerse(ref, { sheet: false, wash: true });
+        return;
+      }
+      const word = e.target.closest && e.target.closest("[data-wi]");
+      if (word) {
+        const ref = word.getAttribute("data-verse");
+        const wi = Number(word.getAttribute("data-wi"));
+        if (ref !== state.fromRef) {
+          activateVerse(ref, { sheet: true, i: wi, followWord: true, wash: true, pushSheet: !state.sheetOpen });
+        } else {
+          selectWord(wi, true);
+        }
+        return;
+      }
+      if (state.sheetOpen) closeWordSheet();
+    });
+  }
+  const hdrTrans = $("cc-hdr-trans");
+  if (hdrTrans) {
+    hdrTrans.addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest("[data-tr]");
+      if (btn) selectTranslation(btn.getAttribute("data-tr"), true);
+    });
+  }
+  const picker = $("cc-picker");
+  if (picker) {
+    picker.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest("[data-picker-close], #cc-picker-close")) {
+        closePicker();
+        return;
+      }
+      const testament = e.target.closest && e.target.closest("[data-picker-testament]");
+      if (testament) {
+        state.pickerTestament = testament.getAttribute("data-picker-testament") || "OT";
+        state.pickerStep = "sections";
+        renderPicker();
+        return;
+      }
+      const section = e.target.closest && e.target.closest("[data-picker-section]");
+      if (section) {
+        state.pickerSection = section.getAttribute("data-picker-section") || "";
+        state.pickerStep = "books";
+        renderPicker();
+        return;
+      }
+      const bookBtn = e.target.closest && e.target.closest("[data-picker-book]");
+      if (bookBtn) {
+        state.pickerBook = bookBtn.getAttribute("data-picker-book") || "";
+        const chapters = state.chapters[state.pickerBook] || [];
+        if (chapters.length === 1) {
+          closePicker();
+          openChapter(state.pickerBook, chapters[0]);
+          return;
+        }
+        state.pickerStep = "chapters";
+        renderPicker();
+        return;
+      }
+      const chapterBtn = e.target.closest && e.target.closest("[data-picker-chapter]");
+      if (chapterBtn) {
+        closePicker();
+        openChapter(state.pickerBook, Number(chapterBtn.getAttribute("data-picker-chapter")));
+      }
+    });
+  }
+  const pickerBack = $("cc-picker-back");
+  if (pickerBack) {
+    pickerBack.addEventListener("click", () => {
+      if (state.pickerStep === "chapters") state.pickerStep = "books";
+      else state.pickerStep = "sections";
+      renderPicker();
+    });
+  }
+  const pickerClose = $("cc-picker-close");
+  if (pickerClose) pickerClose.addEventListener("click", closePicker);
+
+  (function bindSheetDrag() {
+    const sheet = $("cc-sheet");
+    const grab = $("cc-grab");
+    if (!sheet || !grab) return;
+    let startY = 0;
+    let dragging = false;
+    const onStart = (y) => {
+      if (isDesktop() || sheet.hidden) return;
+      startY = y;
+      dragging = true;
+    };
+    const onEnd = (y) => {
+      if (!dragging) return;
+      dragging = false;
+      const dy = y - startY;
+      if (dy < -36) {
+        state.sheetDetent = "full";
+        sheet.classList.add("is-full");
+        keepWordVisible();
+        return;
+      }
+      if (dy > 36) {
+        if (state.sheetDetent === "full") {
+          state.sheetDetent = "half";
+          sheet.classList.remove("is-full");
+          keepWordVisible();
+        } else {
+          closeWordSheet();
+        }
+      }
+    };
+    grab.addEventListener("pointerdown", (e) => {
+      onStart(e.clientY);
+      if (grab.setPointerCapture && e.pointerId != null) {
+        try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    grab.addEventListener("pointerup", (e) => onEnd(e.clientY));
+    grab.addEventListener("pointercancel", () => { dragging = false; });
+  })();
 
   (function bindWheelDrag() {
     const wheel = $("cc-wheel");
@@ -2742,6 +3344,116 @@
     }, true);
   })();
 
+  (function bindChapterSwipe() {
+    const chapter = $("cc-chapter");
+    if (!chapter) return;
+    const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let tracking = false;
+    let horizontal = false;
+    let suppressClick = false;
+    let turning = false;
+
+    const resetTurn = () => {
+      chapter.style.transform = "";
+      chapter.style.opacity = "";
+      chapter.classList.remove("is-turning");
+      turning = false;
+    };
+
+    const goChapter = (dir) => {
+      const next = neighborChapter(state.fromRef, dir);
+      if (!next) {
+        resetTurn();
+        return;
+      }
+      if (reduceMotion()) {
+        resetTurn();
+        openChapter(next.book, next.chapter);
+        return;
+      }
+      turning = true;
+      chapter.classList.add("is-turning");
+      chapter.style.transform = "translateX(" + (dir < 0 ? "18%" : "-18%") + ")";
+      chapter.style.opacity = "0.35";
+      setTimeout(() => {
+        openChapter(next.book, next.chapter);
+        chapter.style.transition = "none";
+        chapter.style.transform = "translateX(" + (dir < 0 ? "-12%" : "12%") + ")";
+        chapter.style.opacity = "0.35";
+        requestAnimationFrame(() => {
+          chapter.style.transition = "";
+          chapter.classList.add("is-turning");
+          chapter.style.transform = "";
+          chapter.style.opacity = "";
+          setTimeout(resetTurn, 240);
+        });
+      }, 180);
+    };
+
+    chapter.addEventListener("pointerdown", (e) => {
+      if (turning || state.view !== "verse") return;
+      if (e.pointerType === "mouse") return;
+      if (state.sheetOpen || state.pickerOpen || state.occModalOpen) return;
+      if (e.target.closest && e.target.closest("a, input, select, textarea, .cc-sheet, .cc-wheel, .cc-picker")) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      tracking = true;
+      horizontal = false;
+      suppressClick = false;
+    });
+    chapter.addEventListener("pointermove", (e) => {
+      if (!tracking) return;
+      const mx = e.clientX - startX;
+      const my = e.clientY - startY;
+      if (!horizontal) {
+        if (Math.abs(my) > 12 && Math.abs(my) >= Math.abs(mx)) {
+          tracking = false;
+          chapter.style.transform = "";
+          return;
+        }
+        if (Math.abs(mx) < 16 || Math.abs(mx) < Math.abs(my) * 1.35) return;
+        horizontal = true;
+        suppressClick = true;
+        if (chapter.setPointerCapture && e.pointerId != null) {
+          try { chapter.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      }
+      dx = mx;
+      if (e.cancelable) e.preventDefault();
+      if (!reduceMotion()) {
+        const follow = Math.max(-36, Math.min(36, dx * 0.28));
+        chapter.style.transform = "translateX(" + follow + "px)";
+      }
+    });
+    const endSwipe = () => {
+      if (!tracking && !horizontal) return;
+      const committed = horizontal && Math.abs(dx) >= 56;
+      tracking = false;
+      horizontal = false;
+      if (!committed) {
+        chapter.style.transform = "";
+        return;
+      }
+      goChapter(dx > 0 ? -1 : 1);
+    };
+    chapter.addEventListener("pointerup", endSwipe);
+    chapter.addEventListener("pointercancel", () => {
+      tracking = false;
+      horizontal = false;
+      if (!turning) chapter.style.transform = "";
+    });
+    chapter.addEventListener("click", (e) => {
+      if (!suppressClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }, true);
+  })();
+
   window.addEventListener("popstate", (e) => {
     const route = (e.state && e.state.cc && e.state.route) ? e.state.route : hashToRoute(currentHash());
     restoreRoute(route);
@@ -2766,22 +3478,47 @@
         closeOccModal();
         return;
       }
+      if (state.pickerOpen) {
+        closePicker();
+        return;
+      }
+      if (state.sheetOpen) {
+        closeWordSheet();
+        return;
+      }
     }
-    if (state.occModalOpen) return;
+    if (state.occModalOpen || state.pickerOpen) return;
     if (state.view !== "verse") return;
     if (e.key === "ArrowLeft") {
-      if (e.shiftKey) {
-        const prev = neighborVerse(state.fromRef, -1);
-        if (prev) openVerse(prev);
-      } else wheelStep(-1, true);
+      if (state.sheetOpen) wheelStep(-1, true);
+      else {
+        const prev = neighborChapter(state.fromRef, -1);
+        if (prev) openChapter(prev.book, prev.chapter);
+      }
     }
     if (e.key === "ArrowRight") {
-      if (e.shiftKey) {
-        const next = neighborVerse(state.fromRef, 1);
-        if (next) openVerse(next);
-      } else wheelStep(1, true);
+      if (state.sheetOpen) wheelStep(1, true);
+      else {
+        const next = neighborChapter(state.fromRef, 1);
+        if (next) openChapter(next.book, next.chapter);
+      }
     }
   });
+  window.addEventListener("scroll", () => {
+    if (state.view !== "verse" || isDesktop() || state.pickerOpen || state.occModalOpen || Date.now() < state.ignoreScrollHide) {
+      state.lastScrollY = pageScrollY();
+      return;
+    }
+    const y = pageScrollY();
+    const dy = y - (state.lastScrollY || 0);
+    state.lastScrollY = y;
+    if (y < 24) {
+      setHeaderAway(false);
+      return;
+    }
+    if (dy > 8) setHeaderAway(true);
+    else if (dy < -8) setHeaderAway(false);
+  }, { passive: true });
   window.addEventListener("resize", () => {
     const width = window.innerWidth;
     const widthChanged = !state.lastViewportW || width !== state.lastViewportW;
@@ -2789,7 +3526,11 @@
     if (state.lettersTipOpen) placeLettersTip();
     if (widthChanged) {
       syncStackHeight();
-      if (state.view === "verse") bindLetterSlider();
+      if (state.view === "verse") {
+        bindLetterSlider();
+        renderHdrTrans();
+        if (isDesktop()) setHeaderAway(false);
+      }
     }
   });
 
