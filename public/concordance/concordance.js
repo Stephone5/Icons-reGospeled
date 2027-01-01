@@ -1,7 +1,7 @@
 (function () {
   const DATA = "/concordance-data";
   const CACHE = "v7-20261228a";
-  const BUILD = "v7-20261231g";
+  const BUILD = "v7-20261231h";
   const OCC_INLINE = 2;
   const OCC_CHUNK = 48;
   const STOP = {
@@ -125,6 +125,23 @@
     occModalBusy: false,
     occModalSeq: 0,
     lastViewportW: 0,
+    audioMenuOpen: false,
+    audioTimes: [],
+    audioVerses: [],
+    audioVerseIndex: 0,
+    audioBook: "",
+    audioChapter: 0,
+    audioReader: "hays",
+    audioHasTimings: false,
+    audioHasFile: false,
+    audioNote: "",
+    audioSeq: 0,
+    audioWantPlay: false,
+    audioLoading: false,
+    lastManualScroll: 0,
+    audioProgrammaticUntil: 0,
+    audioSuppressClick: false,
+    audioCache: {},
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1234,6 +1251,8 @@
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
     closePicker();
+    closeAudioMenu();
+    stopChapterAudio(true);
     setHeaderAway(false);
     renderIndex();
     commitRoute({ view: "home" });
@@ -1254,6 +1273,8 @@
     $("cc-wheel").hidden = true;
     $("cc-foot").hidden = false;
     closePicker();
+    closeAudioMenu();
+    stopChapterAudio(true);
     setHeaderAway(false);
     $("cc-sub-title").textContent = title;
     $("cc-sub-body").innerHTML = html;
@@ -1572,12 +1593,24 @@
     root.innerHTML = html;
     root.classList.toggle("is-dim", !!state.sheetOpen);
     renderHdrTrans();
+    if (chapterAudioActive()) paintAudioVerse(false);
+  }
+
+  function syncChromeAway() {
+    const headerAway = !!state.headerAway;
+    const wheelAway = headerAway && !state.sheetOpen;
+    const root = document.documentElement;
+    root.style.setProperty("--cc-header-away", headerAway ? "1" : "0");
+    root.style.setProperty("--cc-wheel-away", wheelAway ? "1" : "0");
+    document.body.classList.toggle("cc-chrome-away", headerAway);
+    document.body.classList.toggle("cc-sheet-open", !!state.sheetOpen);
+    const sticky = $("cc-sticky");
+    if (sticky) sticky.classList.toggle("is-away", headerAway);
   }
 
   function setHeaderAway(away) {
-    const sticky = $("cc-sticky");
     state.headerAway = !!away && !isDesktop() && state.view === "verse" && !state.pickerOpen && !state.occModalOpen;
-    if (sticky) sticky.classList.toggle("is-away", state.headerAway);
+    syncChromeAway();
   }
 
   function closePicker() {
@@ -2274,6 +2307,7 @@
     }
     paintChapterState();
     renderWheel();
+    syncChromeAway();
     if (anchor) keepAnchorAfterPaint(anchor);
     if (!fromHistory && state.sheetPushed) {
       state.sheetPushed = false;
@@ -2338,6 +2372,7 @@
       if (!state.sheetOpen) state.readingAnchor = captureAnchor(ref);
       state.sheetOpen = true;
     }
+    syncChromeAway();
     paintChapterState();
     if (opts.wash) setVerseWash(ref, true);
     renderWheel();
@@ -2374,6 +2409,7 @@
     paintChapterState();
     setVerseWash(state.fromRef, false);
     renderWheel();
+    syncChromeAway();
     renderSheet({ followWord: true });
     keepWordVisible();
     if (opening) pushSheetHistory();
@@ -2388,6 +2424,7 @@
     if (ids.indexOf(id) === -1) return;
     const changed = id !== state.translation;
     if (!changed) return;
+    if (id !== "bsb") pauseChapterAudio();
     const anchor = captureAnchor();
     state.translation = id;
     state.chapterPacks = {};
@@ -2457,6 +2494,7 @@
       return;
     }
     if (opts.t) state.translation = opts.t;
+    if (state.translation !== "bsb") pauseChapterAudio();
     const ids = availableTranslations(verse);
     if (ids.indexOf(state.translation) === -1) state.translation = ids[0];
     if (!sameChapter) state.chapterPacks = {};
@@ -2501,6 +2539,13 @@
     $("cc-foot").hidden = false;
     setChapterHeader(ref);
     setHeaderAway(false);
+    syncChromeAway();
+    if (!sameChapter) {
+      const resume = state.audioWantPlay;
+      prepareChapterAudio(book, Number(nextChapter.split(".")[1])).then((ready) => {
+        if (resume && ready) playChapterAudio();
+      });
+    }
     if (!sameChapter) {
       if (wantSheet) seedClosedHistory();
       else commitRoute(verseRoute(strong));
@@ -2902,6 +2947,8 @@
   function leaveReader() {
     closeOccModal();
     closePicker();
+    closeAudioMenu();
+    stopChapterAudio(true);
     state.sheetOpen = false;
     state.sheetPushed = false;
     withHistoryWrite("replace", () => showHome());
@@ -2913,6 +2960,7 @@
     const closing = state.sheetOpen && route.s === 0;
     const anchor = closing ? state.readingAnchor : captureAnchor(route.ref || state.fromRef);
     if (route.t && route.t !== state.translation) {
+      if (route.t !== "bsb") pauseChapterAudio();
       state.translation = route.t;
       state.chapterPacks = {};
       renderChapter();
@@ -2945,6 +2993,7 @@
       return;
     }
     state.sheetOpen = true;
+    syncChromeAway();
     paintChapterState();
     setVerseWash(state.fromRef, false);
     renderWheel();
@@ -3473,6 +3522,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       hideSuggest();
+      if (state.audioMenuOpen) closeAudioMenu();
       if (state.lettersTipOpen) setLettersTip(false);
       if (state.occModalOpen) {
         closeOccModal();
@@ -3534,6 +3584,412 @@
     }
   });
 
+  const AUDIO_API = "https://bible.helloao.org/api";
+  const AUDIO_READERS = ["hays", "david", "souer"];
+
+  function chapterAudioActive() {
+    const audio = $("cc-audio");
+    return !!(audio && state.audioHasFile && (!audio.paused || state.audioWantPlay));
+  }
+
+  function usfmBook(book) {
+    return String(book || "").toUpperCase();
+  }
+
+  function currentChapterParts() {
+    const parts = String(state.fromRef || state.chapterKey || "").split(".");
+    return { book: parts[0] || "", chapter: Number(parts[1]) || 0 };
+  }
+
+  async function fetchRemoteJSON(url) {
+    if (state.audioCache[url]) return state.audioCache[url];
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      state.audioCache[url] = data;
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function verseNumbersFromChapter(data) {
+    const content = data && data.chapter && data.chapter.content;
+    if (!Array.isArray(content)) return [];
+    const nums = [];
+    content.forEach((item) => {
+      if (item && item.type === "verse" && item.number) nums.push(Number(item.number));
+    });
+    return nums;
+  }
+
+  function pickAudioReader(links, timings) {
+    const linkMap = links || {};
+    const timeMap = timings || {};
+    for (let i = 0; i < AUDIO_READERS.length; i++) {
+      const reader = AUDIO_READERS[i];
+      if (linkMap[reader] && timeMap[reader]) return reader;
+    }
+    for (let i = 0; i < AUDIO_READERS.length; i++) {
+      const reader = AUDIO_READERS[i];
+      if (linkMap[reader]) return reader;
+    }
+    return "";
+  }
+
+  function audioVerseRef(index) {
+    const n = state.audioVerses[index];
+    if (!state.audioBook || !state.audioChapter || !n) return "";
+    return state.audioBook + "." + state.audioChapter + "." + n;
+  }
+
+  function audioIndexForRef(ref) {
+    const parts = String(ref || "").split(".");
+    const n = Number(parts[2]);
+    const idx = state.audioVerses.indexOf(n);
+    return idx;
+  }
+
+  function setAudioNote(text) {
+    state.audioNote = String(text || "");
+    const note = $("cc-audio-note");
+    if (!note) return;
+    note.textContent = state.audioNote;
+    note.hidden = !state.audioNote;
+  }
+
+  function renderAudioMenu() {
+    const playBtn = $("cc-audio-play");
+    const prevBtn = $("cc-audio-prev");
+    const nextBtn = $("cc-audio-next");
+    const verseEl = $("cc-audio-verse");
+    const audio = $("cc-audio");
+    const playing = !!(audio && !audio.paused && !audio.ended);
+    if (playBtn) {
+      playBtn.classList.toggle("is-playing", playing);
+      playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+      playBtn.disabled = !state.audioHasFile || state.audioLoading;
+    }
+    const canSkip = state.audioHasTimings && state.audioTimes.length > 0;
+    if (prevBtn) prevBtn.disabled = !canSkip;
+    if (nextBtn) nextBtn.disabled = !canSkip;
+    if (verseEl) {
+      const n = state.audioVerses[state.audioVerseIndex];
+      verseEl.textContent = n ? "Verse " + n : "Verse 1";
+    }
+    setAudioNote(state.audioNote);
+  }
+
+  function openAudioMenu() {
+    const menu = $("cc-audio-menu");
+    const btn = $("cc-audio-btn");
+    state.audioMenuOpen = true;
+    if (menu) menu.hidden = false;
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    const parts = currentChapterParts();
+    if (parts.book && parts.chapter) prepareChapterAudio(parts.book, parts.chapter);
+    renderAudioMenu();
+  }
+
+  function closeAudioMenu() {
+    const menu = $("cc-audio-menu");
+    const btn = $("cc-audio-btn");
+    state.audioMenuOpen = false;
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleAudioMenu() {
+    if (state.audioMenuOpen) closeAudioMenu();
+    else openAudioMenu();
+  }
+
+  function markAudioScroll() {
+    state.audioProgrammaticUntil = Date.now() + 700;
+  }
+
+  function paintAudioVerse(follow) {
+    const ref = audioVerseRef(state.audioVerseIndex);
+    if (!ref || !verseEl(ref)) return;
+    setVerseWash(ref, false);
+    if (!follow) return;
+    if (Date.now() - (state.lastManualScroll || 0) < 3000) return;
+    const el = verseEl(ref);
+    const topPad = stickyBottom() + 16;
+    const bot = visibleBottom();
+    const box = el.getBoundingClientRect();
+    if (box.top >= topPad && box.bottom <= bot) return;
+    markAudioScroll();
+    holdHeader();
+    scrollVerseToPlace(ref, "read");
+  }
+
+  function verseIndexAtTime(t) {
+    const times = state.audioTimes;
+    if (!times.length) return 0;
+    let idx = 0;
+    for (let i = 0; i < times.length; i++) {
+      if (t + 0.04 >= times[i]) idx = i;
+      else break;
+    }
+    return idx;
+  }
+
+  function updateMediaSession() {
+    if (!navigator.mediaSession) return;
+    const parts = currentChapterParts();
+    const title = parts.book && parts.chapter ? chapterLabel(parts.book, parts.chapter) : "Bible audio";
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title,
+        artist: "Berean Standard Bible",
+        album: "Icons reGospeled",
+        artwork: [{ src: location.origin + "/assets/icon-512.png", sizes: "512x512", type: "image/png" }],
+      });
+    } catch (err) {}
+    const audio = $("cc-audio");
+    navigator.mediaSession.playbackState = audio && !audio.paused ? "playing" : "paused";
+  }
+
+  function bindMediaSession() {
+    if (!navigator.mediaSession || bindMediaSession.done) return;
+    bindMediaSession.done = true;
+    const set = (name, fn) => {
+      try { navigator.mediaSession.setActionHandler(name, fn); } catch (err) {}
+    };
+    set("play", () => { playChapterAudio(); });
+    set("pause", () => { pauseChapterAudio(); });
+    set("previoustrack", () => { jumpAudioVerse(-1); });
+    set("nexttrack", () => { jumpAudioVerse(1); });
+    set("stop", () => { pauseChapterAudio(); });
+  }
+
+  async function prepareChapterAudio(book, chapter) {
+    const seq = ++state.audioSeq;
+    state.audioLoading = true;
+    state.audioBook = book;
+    state.audioChapter = chapter;
+    renderAudioMenu();
+    const usfm = usfmBook(book);
+    const chapterData = await fetchRemoteJSON(AUDIO_API + "/BSB/" + usfm + "/" + chapter + ".json");
+    if (seq !== state.audioSeq) return false;
+    const links = (chapterData && chapterData.thisChapterAudioLinks) || {};
+    let timingsMap = (chapterData && chapterData.thisChapterAudioTimings) || {};
+    if (!Object.keys(timingsMap).length) {
+      const aab = await fetchRemoteJSON(AUDIO_API + "/AAB/" + usfm + "/" + chapter + ".json");
+      if (seq !== state.audioSeq) return false;
+      timingsMap = (aab && aab.thisChapterAudioTimings) || {};
+    }
+    const reader = pickAudioReader(links, timingsMap);
+    state.audioReader = reader || "hays";
+    state.audioHasFile = !!(reader && links[reader]);
+    state.audioHasTimings = false;
+    state.audioTimes = [];
+    state.audioVerses = verseNumbersFromChapter(chapterData);
+    if (!state.audioHasFile) {
+      state.audioLoading = false;
+      state.audioNote = "No audio for this chapter.";
+      renderAudioMenu();
+      return false;
+    }
+    const audio = $("cc-audio");
+    const src = links[reader];
+    if (audio && audio.getAttribute("data-src") !== src) {
+      audio.setAttribute("data-src", src);
+      audio.src = src;
+    }
+    if (timingsMap[reader]) {
+      const path = String(timingsMap[reader] || "");
+      const timingUrl = path.indexOf("http") === 0 ? path : "https://bible.helloao.org" + path;
+      const timings = await fetchRemoteJSON(timingUrl);
+      if (seq !== state.audioSeq) return false;
+      const times = timings && Array.isArray(timings.verses) ? timings.verses.map(Number) : [];
+      if (times.length) {
+        state.audioTimes = times;
+        if (!state.audioVerses.length) {
+          state.audioVerses = times.map((_, i) => i + 1);
+        } else if (state.audioVerses.length > times.length) {
+          state.audioVerses = state.audioVerses.slice(0, times.length);
+        }
+        state.audioHasTimings = true;
+        state.audioNote = "";
+      }
+    }
+    if (!state.audioHasTimings) {
+      state.audioNote = "Verse timing is not available for this chapter.";
+    }
+    const startIdx = audioIndexForRef(state.fromRef);
+    state.audioVerseIndex = startIdx >= 0 ? startIdx : 0;
+    state.audioLoading = false;
+    renderAudioMenu();
+    updateMediaSession();
+    return true;
+  }
+
+  function pauseChapterAudio() {
+    const audio = $("cc-audio");
+    state.audioWantPlay = false;
+    if (audio && !audio.paused) audio.pause();
+    renderAudioMenu();
+    updateMediaSession();
+  }
+
+  function stopChapterAudio(reset) {
+    pauseChapterAudio();
+    const audio = $("cc-audio");
+    if (reset && audio) {
+      audio.removeAttribute("src");
+      audio.removeAttribute("data-src");
+      try { audio.load(); } catch (err) {}
+    }
+  }
+
+  async function playChapterAudio() {
+    const parts = currentChapterParts();
+    if (!parts.book || !parts.chapter) return;
+    if (state.translation !== "bsb") selectTranslation("bsb", false);
+    const ready = await prepareChapterAudio(parts.book, parts.chapter);
+    if (!ready) {
+      renderAudioMenu();
+      return;
+    }
+    const audio = $("cc-audio");
+    if (!audio) return;
+    bindMediaSession();
+    state.audioWantPlay = true;
+    if (state.audioHasTimings) {
+      const idx = audioIndexForRef(state.fromRef);
+      const useIdx = idx >= 0 ? idx : state.audioVerseIndex;
+      const start = state.audioTimes[useIdx] || 0;
+      if (audio.currentTime < start - 0.2 || audio.paused) {
+        try { audio.currentTime = start; } catch (err) {}
+      }
+      state.audioVerseIndex = useIdx;
+    }
+    try {
+      await audio.play();
+    } catch (err) {
+      state.audioWantPlay = false;
+    }
+    paintAudioVerse(true);
+    renderAudioMenu();
+    updateMediaSession();
+  }
+
+  async function jumpAudioVerse(dir) {
+    if (!state.audioHasTimings || !state.audioTimes.length) return;
+    const audio = $("cc-audio");
+    if (!audio) return;
+    if (dir < 0) {
+      if (state.audioVerseIndex <= 0) {
+        state.audioVerseIndex = 0;
+        try { audio.currentTime = state.audioTimes[0] || 0; } catch (err) {}
+      } else {
+        state.audioVerseIndex -= 1;
+        try { audio.currentTime = state.audioTimes[state.audioVerseIndex] || 0; } catch (err) {}
+      }
+    } else if (state.audioVerseIndex >= state.audioTimes.length - 1) {
+      await continueNextChapterAudio();
+      return;
+    } else {
+      state.audioVerseIndex += 1;
+      try { audio.currentTime = state.audioTimes[state.audioVerseIndex] || 0; } catch (err) {}
+    }
+    paintAudioVerse(true);
+    renderAudioMenu();
+    updateMediaSession();
+  }
+
+  async function continueNextChapterAudio() {
+    const next = neighborChapter(state.fromRef, 1);
+    if (!next) {
+      pauseChapterAudio();
+      const audio = $("cc-audio");
+      if (audio) {
+        try { audio.currentTime = audio.duration || audio.currentTime; } catch (err) {}
+      }
+      return;
+    }
+    const keepPlaying = state.audioWantPlay || ( $("cc-audio") && !$("cc-audio").paused );
+    await openVerse(firstVerseOf(next.book, next.chapter), "", { s: 0, place: "start" });
+    const ready = await prepareChapterAudio(next.book, next.chapter);
+    if (!ready) {
+      pauseChapterAudio();
+      return;
+    }
+    state.audioVerseIndex = 0;
+    const audio = $("cc-audio");
+    if (audio && state.audioHasTimings) {
+      try { audio.currentTime = state.audioTimes[0] || 0; } catch (err) {}
+    }
+    if (keepPlaying) await playChapterAudio();
+    else renderAudioMenu();
+  }
+
+  function onAudioTime() {
+    const audio = $("cc-audio");
+    if (!audio || !state.audioHasTimings) return;
+    const idx = verseIndexAtTime(audio.currentTime || 0);
+    if (idx !== state.audioVerseIndex) {
+      state.audioVerseIndex = idx;
+      paintAudioVerse(true);
+      renderAudioMenu();
+    }
+  }
+
+  (function bindChapterAudio() {
+    const btn = $("cc-audio-btn");
+    const menu = $("cc-audio-menu");
+    const playBtn = $("cc-audio-play");
+    const prevBtn = $("cc-audio-prev");
+    const nextBtn = $("cc-audio-next");
+    const audio = $("cc-audio");
+    if (btn) btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleAudioMenu();
+    });
+    if (playBtn) playBtn.addEventListener("click", () => {
+      const el = $("cc-audio");
+      if (el && !el.paused) pauseChapterAudio();
+      else playChapterAudio();
+    });
+    if (prevBtn) prevBtn.addEventListener("click", () => jumpAudioVerse(-1));
+    if (nextBtn) nextBtn.addEventListener("click", () => jumpAudioVerse(1));
+    if (audio) {
+      audio.addEventListener("timeupdate", onAudioTime);
+      audio.addEventListener("play", () => { renderAudioMenu(); updateMediaSession(); });
+      audio.addEventListener("pause", () => { renderAudioMenu(); updateMediaSession(); });
+      audio.addEventListener("ended", () => { continueNextChapterAudio(); });
+    }
+    document.addEventListener("pointerdown", (e) => {
+      if (!state.audioMenuOpen) return;
+      if (e.target.closest && e.target.closest("#cc-audio-menu, #cc-audio-btn")) return;
+      closeAudioMenu();
+      state.audioSuppressClick = true;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    document.addEventListener("click", (e) => {
+      if (!state.audioSuppressClick) return;
+      state.audioSuppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    const markManual = () => {
+      if (Date.now() < state.audioProgrammaticUntil) return;
+      state.lastManualScroll = Date.now();
+    };
+    window.addEventListener("wheel", markManual, { passive: true });
+    window.addEventListener("touchmove", markManual, { passive: true });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "PageDown" || e.key === "PageUp" || e.key === "Home" || e.key === "End" || e.key === " " || e.key === "ArrowUp" || e.key === "ArrowDown") {
+        markManual();
+      }
+    });
+  })();
+
+  bindMediaSession();
   state.lastViewportW = window.innerWidth;
   renderIndex();
   boot();
